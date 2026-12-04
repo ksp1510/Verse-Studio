@@ -1,0 +1,8 @@
+# Local development over plain HTTP. Activate with SPRING_PROFILES_ACTIVE=local.
+verse:
+  security:
+    cookie-secure: false
+
+logging:
+  level:
+    com.versestudio: DEBUG

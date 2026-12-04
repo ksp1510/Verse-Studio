@@ -1,0 +1,59 @@
+/** Navigation groups from TDD §13. `phase` is the PRD roadmap phase that delivers the screen. */
+export interface NavItem {
+  label: string;
+  href: string;
+  phase: number;
+  description: string;
+}
+
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const navigation: NavGroup[] = [
+  {
+    label: "Companion",
+    items: [
+      { label: "Companion Home", href: "/", phase: 4, description: "Conversation, recent work, suggestions and task entry." },
+    ],
+  },
+  {
+    label: "Create",
+    items: [
+      { label: "Writing Studio", href: "/write", phase: 1, description: "Editor, autosave, versions and the AI panel." },
+      { label: "Poetry Library", href: "/library", phase: 1, description: "Search, filters, status, tags and poem details." },
+      { label: "Collections", href: "/collections", phase: 2, description: "Sections, ordered poems, manuscript preview and export." },
+      { label: "Inspiration", href: "/inspiration", phase: 6, description: "Themes, prompts, metaphors and saved inspiration." },
+      { label: "Design Studio", href: "/design", phase: 7, description: "Canvas, typography, brand controls and export." },
+    ],
+  },
+  {
+    label: "Publish",
+    items: [
+      { label: "Publishing Manager", href: "/publishing", phase: 8, description: "Post drafts, captions, hashtags and approval." },
+      { label: "Content Calendar", href: "/calendar", phase: 8, description: "Scheduled and planned content." },
+    ],
+  },
+  {
+    label: "Discover",
+    items: [
+      { label: "Creative Insights", href: "/insights", phase: 9, description: "Activity, trends, collection progress and timeline." },
+    ],
+  },
+  {
+    label: "Settings",
+    items: [
+      { label: "Memory", href: "/settings/memory", phase: 5, description: "Inspect, edit, exclude and delete creative memories." },
+    ],
+  },
+];
+
+export function findNavItem(href: string): NavItem | undefined {
+  return navigation.flatMap((group) => group.items).find((item) => item.href === href);
+}
+
+export function isActive(itemHref: string, pathname: string): boolean {
+  if (itemHref === "/") return pathname === "/";
+  return pathname === itemHref || pathname.startsWith(`${itemHref}/`);
+}

@@ -1,0 +1,89 @@
+# Verse Studio
+
+A private, AI-powered creative companion for poetry: write, organise, refine and publish, while the writer keeps their voice and ownership.
+
+Single-user, web first (iOS later). See the PRD and TDD in the project documents; decisions made since then are in [`docs/adr`](docs/adr).
+
+## Repository layout
+
+```
+apps/
+  api/   Java 21 · Spring Boot 4.2 · MongoDB   (modular monolith, com.versestudio.*)
+  web/   Next.js 16 · React 19 · TypeScript · Tailwind CSS 4
+docs/
+  adr/                 Architecture decision records
+  api-conventions.md   Envelope, error codes, request IDs, rules for new endpoints
+.github/workflows/ci.yml
+docker-compose.yml     Optional local MongoDB
+```
+
+## Prerequisites
+
+- Java 21 and Maven 3.9+
+- Node.js 22+
+- Docker (for the local MongoDB and the API integration tests)
+
+## First run
+
+1. **Database.** Either start the local one:
+
+   ```bash
+   docker compose up -d mongo
+   ```
+
+   or set `VERSE_MONGODB_URI` to your Atlas development cluster.
+
+2. **API** (port 8080):
+
+   ```bash
+   cd apps/api
+   cp .env.example .env        # then edit: owner email, a 12+ character password
+   set -a; source .env; set +a
+   mvn spring-boot:run
+   ```
+
+   On first start the API creates your owner account from `VERSE_OWNER_EMAIL` and `VERSE_OWNER_PASSWORD`. Once you see `Created owner account`, delete `VERSE_OWNER_PASSWORD` from `.env`. There is no sign-up page.
+
+3. **Web** (port 3000):
+
+   ```bash
+   cd apps/web
+   cp .env.example .env.local
+   npm install
+   npm run dev
+   ```
+
+   Open http://localhost:3000 and sign in. The browser only talks to Next.js; `/api/*` is forwarded to the API, so cookies stay first-party.
+
+Optional: run `mvn -N wrapper:wrapper` once in `apps/api` to add the Maven wrapper (`./mvnw`) and commit it.
+
+## Checks
+
+| | Command |
+| --- | --- |
+| API unit + integration tests (needs Docker) | `cd apps/api && mvn verify` |
+| API unit tests only | `cd apps/api && mvn test` |
+| Web lint / types / tests / build | `cd apps/web && npm run lint && npm run typecheck && npm test && npm run build` |
+
+CI runs all of these on every push to `main` and every pull request.
+
+## Configuration
+
+| Variable | Where | Default | Purpose |
+| --- | --- | --- | --- |
+| `VERSE_MONGODB_URI` | api | `mongodb://localhost:27017/verse_studio` | Database connection |
+| `VERSE_OWNER_EMAIL` / `VERSE_OWNER_PASSWORD` | api | — | First-run owner account only |
+| `VERSE_OWNER_DISPLAY_NAME` | api | `Writer` | Shown in the app |
+| `VERSE_COOKIE_SECURE` | api | `true` | `false` only for plain-HTTP local dev (the `local` profile sets it) |
+| `SPRING_PROFILES_ACTIVE` | api | — | `local` for development, `prod` for JSON logs |
+| `VERSE_API_ORIGIN` | web | `http://localhost:8080` | Where Next.js forwards `/api/*` |
+
+Secrets (database credentials, later OpenAI and AWS keys) live only in the environment or a secrets manager, never in the repository or the browser.
+
+## Roadmap status
+
+| Phase | Focus | Status |
+| --- | --- | --- |
+| 0 | Foundation: skeletons, conventions, CI, authentication | **In review** |
+| 1 | Writing foundation: poems, editor, versions, library, search, exports | Next |
+| 2–10 | Collections, offline sync, companion, memory, literary intelligence, design, publishing, insights, iOS | Planned |

@@ -1,0 +1,5 @@
+# Production: JSON logs (MDC, including requestId, is included automatically).
+logging:
+  structured:
+    format:
+      console: ecs

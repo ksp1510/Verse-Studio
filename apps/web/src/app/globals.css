@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/*
+ * Verse Studio base theme. System fonts for now so the UI renders English,
+ * Gujarati and Hindi without a build-time font download; self-hosted
+ * Noto families can replace these in the Writing Studio phase.
+ */
+:root {
+  --background: #faf8f4;
+  --surface: #ffffff;
+  --foreground: #1f1d1a;
+  --muted: #6b665e;
+  --border: #e6e1d8;
+  --accent: #7a3e2b;
+  --accent-foreground: #ffffff;
+  --danger: #a12622;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #151412;
+    --surface: #1d1b18;
+    --foreground: #ece8e1;
+    --muted: #a39d93;
+    --border: #34302b;
+    --accent: #d98c6e;
+    --accent-foreground: #151412;
+    --danger: #f07a72;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-danger: var(--danger);
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "Noto Serif Gujarati", "Noto Serif Devanagari", serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

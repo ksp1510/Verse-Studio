@@ -1,0 +1,12 @@
+# Optional local MongoDB for offline development. The TDD's default dev database is
+# a MongoDB Atlas development cluster; point VERSE_MONGODB_URI there instead if you prefer.
+services:
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:

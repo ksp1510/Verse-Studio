@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: verse-studio-api
+  mongodb:
+    uri: ${VERSE_MONGODB_URI:mongodb://localhost:27017/verse_studio}
+  data:
+    mongodb:
+      auto-index-creation: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  # Trust X-Forwarded-* only from internal proxies (the Next.js server / load balancer).
+  forward-headers-strategy: native
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+verse:
+  owner:
+    email: ${VERSE_OWNER_EMAIL:}
+    password: ${VERSE_OWNER_PASSWORD:}
+    display-name: ${VERSE_OWNER_DISPLAY_NAME:Writer}
+  security:
+    cookie-secure: ${VERSE_COOKIE_SECURE:true}
+
+logging:
+  pattern:
+    # Adds the request ID to Spring Boot's default console pattern.
+    level: "%5p [%X{requestId:-}]"
