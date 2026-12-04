@@ -1,0 +1,143 @@
+# Verse Studio guide
+
+What the app can do today and how to use it. This guide is updated with every phase; the roadmap in the [README](../README.md#roadmap-status) shows what's coming.
+
+**Contents**
+
+1. [Signing in](#1-signing-in)
+2. [Writing Studio](#2-writing-studio)
+3. [Versions](#3-versions)
+4. [Poetry Library](#4-poetry-library)
+5. [Trash](#5-trash)
+6. [Collections](#6-collections)
+7. [Exporting and printing](#7-exporting-and-printing)
+8. [Importing from Diaro](#8-importing-from-diaro)
+9. [Working in more than one tab or device](#9-working-in-more-than-one-tab-or-device)
+10. [Privacy and your data](#10-privacy-and-your-data)
+11. [Coming next](#11-coming-next)
+
+---
+
+## 1. Signing in
+
+Verse Studio has one account: yours. Open http://localhost:3000 and sign in with your email and password. There is no sign-up page.
+
+- You stay signed in until you sign out or the session expires; the session is shared by all tabs.
+- After several wrong passwords, sign-in is paused for a while to stop guessing.
+- Pages that need you to be signed in send you to the sign-in page and bring you back afterwards.
+
+## 2. Writing Studio
+
+**Where:** *Create → Writing Studio*, or open any poem from the library.
+
+- **New poem** starts a blank poem and opens it.
+- **Title and body.** Write freely; line breaks and blank lines between stanzas are kept exactly.
+- **Autosave.** Your poem saves itself a moment after you stop typing. The status at the top shows *Unsaved changes*, *Saving…* or *Saved a moment ago*. **Ctrl+S** (**⌘S** on a Mac) saves immediately. If the connection drops, it keeps retrying, and the browser warns you before you close a tab with unsaved text.
+- **Status:** *Draft*, *Revising* or *Finished*.
+- **Language:** English, ગુજરાતી (Gujarati) or हिन्दी (Hindi). This sets the right fonts, spellcheck and screen-reader voice.
+- **Tags:** type a tag and press **Enter** or **,**. **Backspace** in an empty tag box removes the last one. Tags are stored in lower case.
+- The footer shows the **word and line count**, the **Export** options (see [section 7](#7-exporting-and-printing)) and **Move to trash**.
+- **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 6](#6-collections)).
+
+## 3. Versions
+
+Open **Versions** in the editor to see the poem's history.
+
+| Kind | When it's made |
+| --- | --- |
+| **Autosaved** | Automatically while you write, at most every 10 minutes, when the text has changed. |
+| **Saved** | When you type an optional name (such as "sent to workshop") at the top of the panel and click **Save**. |
+| **Before restore** | Just before you restore an older version, so restoring is never destructive. |
+| **From another tab or device** | When two places edited the poem at once; the other copy is kept here (see [section 9](#9-working-in-more-than-one-tab-or-device)). |
+
+Click a version to read it, then **Restore this version** to make it the current text.
+
+## 4. Poetry Library
+
+**Where:** *Create → Poetry Library*.
+
+- **Search** finds words in titles and lines, in any script.
+- **Filter** by status and by tag.
+- **Sort** by *Recently edited*, *Date written* or *Title*. *Date written* uses the original date for poems imported from Diaro.
+- Each card shows the title, the first lines, the status, the tags, when it was written and its word count.
+- Filters live in the address bar, so a filtered view survives a reload and can be bookmarked.
+- **Import** and **Export all** are at the top (see sections [7](#7-exporting-and-printing) and [8](#8-importing-from-diaro)).
+
+## 5. Trash
+
+**Move to trash** in the editor hides a poem from the library without deleting it.
+
+- **Library → Trash** lists trashed poems. Open one to **Restore** it or **Delete forever**.
+- *Delete forever* removes the poem and all its versions, and takes it out of every collection. It can't be undone.
+- A trashed poem stays in its collections, crossed out and marked *In trash*, but is left out of manuscripts. Restoring it brings it back.
+
+## 6. Collections
+
+**Where:** *Create → Collections*. A collection is a chapbook, manuscript or any group of poems in an order you choose.
+
+- **New collection** creates one and opens it. Give it a title and an optional description. Changes save automatically.
+- **Sections:** a collection starts with one section; **Add section** adds more. Name a section by typing in its title. Use **↑/↓** to reorder sections and **✕** to remove one; its poems move into the section above, so nothing is lost.
+- **Add poems** opens a search panel next to the collection, newest poems first. Choose which section to add to, then click **Add**. Poems already in the collection show *Added*. A poem can be in many collections but only once in each.
+- **Ordering poems:** **↑/↓** moves a poem; at the top or bottom of a section it moves into the neighbouring section. With more than one section, the dropdown on each poem sends it straight to another section.
+- **✕** on a poem removes it from the collection only; it stays in your library.
+- **From the poem editor:** use *Add to collection…* below the footer.
+- **Delete collection** (at the bottom) deletes only the collection, never its poems.
+
+## 7. Exporting and printing
+
+Your poems are always yours to take elsewhere.
+
+| What | Where | Formats |
+| --- | --- | --- |
+| One poem | Editor footer → **Export** | Text, Markdown, PDF / Print |
+| Whole library | Library → **Export all** | A `.zip` of Markdown files, one per poem, named `2023-07-26 title.md`; the trash is left out |
+| A collection as a manuscript | Collection → bottom of the page | Markdown, Text, **Preview manuscript / PDF** |
+
+- **Text** is the title, a blank line, then the poem exactly as written.
+- **Markdown** starts with a header block (title, date written, status, language, tags) and keeps every line and stanza break. Lines starting with `-`, `#` or `1.` are escaped so they don't turn into lists or headings.
+- **PDF:** the print view opens in a new tab; click **Print or save as PDF** and choose *Save as PDF* as the printer. Gujarati and Hindi come out correctly because the browser does the typesetting.
+- **Manuscript preview** looks like a book: a title page, contents, then the poems in order. When printed, each section title and each poem starts on a new page.
+- Dates in exports use your computer's time zone, so they match what the app shows.
+
+## 8. Importing from Diaro
+
+**Where:** *Library → Import*.
+
+1. In Diaro, make an **unencrypted** backup (`.zip`). Encrypted `.denc` backups can't be read.
+2. Choose the file in Verse Studio. You'll see a preview: which entries will be imported, which are skipped and why, and which were imported before.
+3. Click **Import N poems**.
+
+What happens to each entry:
+
+- Its Diaro date becomes the poem's *date written*.
+- Diaro tags and the folder become tags (the tags "poem", "poems" and "poetry" are dropped).
+- Entries tagged *posted* become **Finished**; everything else is a **Draft**.
+- The language is detected from the script (Gujarati, Hindi or English).
+- **Skipped:** empty entries, archived entries, and long prose (paragraphs rather than lines).
+- **Never duplicated:** each poem remembers its Diaro entry, so you can import a newer backup at any time and only new entries are added. This holds even for poems you've edited or trashed since.
+
+## 9. Working in more than one tab or device
+
+Every save carries the version the page started from, so two places can never silently overwrite each other.
+
+- **A poem edited in two places:** the second save stops with *Not saved* and offers to load the latest text. The text you had is kept as a *From another tab or device* version, so nothing is lost.
+- **A collection edited in two places** (for example, a poem added from the editor while the collection is open in another tab): the collection stops saving and asks you to **Reload collection**. Changes made there since its last save are lost on reload.
+
+## 10. Privacy and your data
+
+- Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
+- The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
+- An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
+
+## 11. Coming next
+
+| Phase | What it adds |
+| --- | --- |
+| 3 (in progress) | **Offline sync**: keep writing without a connection; changes sync when you're back online |
+| 4 | Companion: conversation, recent work, suggestions |
+| 5 | Memory: what the companion knows about your work, under your control |
+| 6 | Literary intelligence and Inspiration |
+| 7 | Design Studio: poems as designed images |
+| 8 | Publishing Manager and Content Calendar |
+| 9 | Creative Insights |
+| 10 | iOS app |
