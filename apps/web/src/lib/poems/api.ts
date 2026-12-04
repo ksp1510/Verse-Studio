@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api/client";
+import { API_BASE, apiFetch } from "@/lib/api/client";
 import type { Page } from "@/lib/api/types";
 
 /** Mirrors com.versestudio.poems.domain.PoemStatus. */
@@ -141,6 +141,23 @@ export function restoreVersion(id: string, versionId: string, expectedRevision: 
     `/poems/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
     { method: "POST", body: { expectedRevision } },
   );
+}
+
+export type ExportFormat = "txt" | "md";
+
+/** The browser's time zone, so exported dates match the dates shown in the app. */
+function timeZoneParam(): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return zone ? `&tz=${encodeURIComponent(zone)}` : "";
+}
+
+/** Plain links: the browser downloads the file with the session cookie. */
+export function exportUrl(id: string, format: ExportFormat) {
+  return `${API_BASE}/poems/${encodeURIComponent(id)}/export?format=${format}${timeZoneParam()}`;
+}
+
+export function libraryExportUrl(format: ExportFormat) {
+  return `${API_BASE}/poems/export?format=${format}${timeZoneParam()}`;
 }
 
 export function draftOf(poem: Poem): PoemDraft {

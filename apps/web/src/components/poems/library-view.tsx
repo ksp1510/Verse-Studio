@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   deletePoemForever,
+  libraryExportUrl,
   listPoems,
   listTags,
   poemKeys,
@@ -80,9 +81,19 @@ export function LibraryView() {
         <h1 className="font-serif text-3xl">{trashed ? "Trash" : "Poetry Library"}</h1>
         <div className="flex items-center gap-3 text-sm">
           {!trashed && (
-            <Link href="/library/import" className="text-muted underline-offset-2 hover:underline">
-              Import
-            </Link>
+            <>
+              <Link href="/library/import" className="text-muted underline-offset-2 hover:underline">
+                Import
+              </Link>
+              <a
+                href={libraryExportUrl("md")}
+                download
+                title="Every poem outside the trash, as Markdown files in a zip"
+                className="text-muted underline-offset-2 hover:underline"
+              >
+                Export all
+              </a>
+            </>
           )}
           <Link
             href={trashed ? "/library" : "/library?trashed=true"}

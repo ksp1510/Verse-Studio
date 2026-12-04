@@ -73,6 +73,14 @@ public class PoemService {
                 .collect(java.util.stream.Collectors.toMap(Poem::getImportId, Poem::getId, (a, b) -> a));
     }
 
+    /** Every poem outside the trash, oldest first, for a library export. */
+    public List<Poem> allForExport(String userId) {
+        List<Poem> all = poems.findByUserIdAndDeletedAtIsNull(userId,
+                org.springframework.data.domain.Sort.by("writtenAt", "createdAt"));
+        audit.record(userId, "poems.exported", "poem", null, Map.of("count", String.valueOf(all.size())));
+        return all;
+    }
+
     /** Includes poems in the trash, so the trash view can open them. */
     public Poem get(String userId, String poemId) {
         return poems.findByIdAndUserId(poemId, userId)

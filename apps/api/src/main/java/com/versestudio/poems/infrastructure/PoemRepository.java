@@ -3,6 +3,7 @@ package com.versestudio.poems.infrastructure;
 import com.versestudio.poems.domain.Poem;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
@@ -10,6 +11,9 @@ import org.springframework.data.mongodb.repository.Query;
 public interface PoemRepository extends MongoRepository<Poem, String> {
 
     Optional<Poem> findByIdAndUserId(String id, String userId);
+
+    /** Every poem outside the trash. */
+    List<Poem> findByUserIdAndDeletedAtIsNull(String userId, Sort sort);
 
     /** Only id and importId are loaded. Includes poems in the trash. */
     @Query(value = "{ 'userId': ?0, 'importSource': ?1 }", fields = "{ '_id': 1, 'importId': 1 }")

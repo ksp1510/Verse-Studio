@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -265,6 +266,59 @@ class PoemsIT extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("MALFORMED_REQUEST"));
         perform(get("/api/v1/poems").param("size", "500")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void exportsAPoemAsTextOrMarkdown() throws Exception {
+        String id = create("""
+                {"title":"ख़ुद को खोकर","body":"ख़ुद को खोकर\\nतुझे पाया","language":"hi","tags":["%s"]}
+                """.formatted(marker)).read("$.data.id");
+
+        var text = perform(get("/api/v1/poems/" + id + "/export").param("format", "txt"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/plain;charset=UTF-8"))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse();
+        assertThat(text.getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo("ख़ुद को खोकर\n\nख़ुद को खोकर\nतुझे पाया\n");
+        assertThat(text.getHeader("Content-Disposition"))
+                .startsWith("attachment; filename=")
+                .contains("filename*=UTF-8''%E0%A4%96");
+
+        var markdown = perform(get("/api/v1/poems/" + id + "/export"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/markdown;charset=UTF-8"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(markdown).startsWith("---\ntitle: \"ख़ुद को खोकर\"\n").contains("language: hi\n");
+
+        perform(get("/api/v1/poems/" + id + "/export").param("tz", "Mars/Olympus"))
+                .andExpect(status().isBadRequest());
+        perform(get("/api/v1/poems/" + id + "/export").param("tz", "Asia/Kolkata")).andExpect(status().isOk());
+        perform(get("/api/v1/poems/" + id + "/export").param("format", "pdf"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"));
+        perform(get("/api/v1/poems/nope/export")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void exportsTheLibraryWithoutTheTrash() throws Exception {
+        create("{\"title\":\"%s kept\",\"body\":\"stays\"}".formatted(marker));
+        String trashed = create("{\"title\":\"%s binned\",\"body\":\"gone\"}".formatted(marker)).read("$.data.id");
+        perform(delete("/api/v1/poems/" + trashed)).andExpect(status().isNoContent());
+
+        byte[] zip = perform(get("/api/v1/poems/export").param("format", "txt"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/zip"))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        List<String> names = new java.util.ArrayList<>();
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                names.add(entry.getName());
+            }
+        }
+        assertThat(names).anyMatch(name -> name.endsWith(" " + marker + "-kept.txt"));
+        assertThat(names).noneMatch(name -> name.contains(marker + "-binned"));
     }
 
     @Test

@@ -84,12 +84,16 @@ All require a session; mutations also need the CSRF header.
 | PUT | `/api/v1/poems/{id}` | `{title, body, language, status, tags, expectedRevision}` replaces the editable fields. 409 `REVISION_CONFLICT` if stale. |
 | DELETE | `/api/v1/poems/{id}` | Moves to the trash (204). `?permanent=true` deletes a poem already in the trash, with its versions. |
 | POST | `/api/v1/poems/{id}/restore` | Takes a poem out of the trash. |
+| GET | `/api/v1/poems/{id}/export` | Downloads the poem. `format` `md` (default) or `txt`; `tz` an IANA time zone such as `Asia/Kolkata` for dates (default UTC). |
+| GET | `/api/v1/poems/export` | Every poem outside the trash as a zip, one file per poem named `YYYY-MM-DD title.md`. Same `format` and `tz`. |
 | GET | `/api/v1/poems/{id}/versions` | Newest first → `PageResponse<VersionSummary>` (`size` default 50). |
 | POST | `/api/v1/poems/{id}/versions` | `{label?}` saves the current text as a MANUAL version → 201. |
 | GET | `/api/v1/poems/{id}/versions/{versionId}` | Full version text. |
 | POST | `/api/v1/poems/{id}/versions/{versionId}/restore` | `{expectedRevision}` puts that version's title and body back → poem. |
 
 Field rules: title ≤ 200 characters, body ≤ 100,000, up to 20 tags of ≤ 40 characters (trimmed, lower-cased, de-duplicated), `language` a code such as `en`, `gu`, `hi`, `status` one of `DRAFT`, `REVISING`, `FINISHED`. Line endings are stored as `\n`.
+
+Exports are the only responses that aren't the JSON envelope (errors still are): `Content-Disposition: attachment` with a UTF-8 file name, `Cache-Control: no-store`. Markdown has YAML front matter (`title`, `written`, `status`, `language`, `tags`), hard line breaks so every line survives rendering, and escaped line starts that Markdown would read as lists or headings. PDF is made in the browser from `/print/poems/{id}`, which shapes Gujarati and Devanagari correctly.
 
 Every save increments `revision`, including moving to and from the trash.
 

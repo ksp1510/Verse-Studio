@@ -8,11 +8,13 @@ import { ApiError } from "@/lib/api/client";
 import {
   deletePoemForever,
   draftOf,
+  exportUrl,
   getPoem,
   poemKeys,
   restorePoem,
   trashPoem,
   updatePoem,
+  type ExportFormat,
   type Poem,
   type PoemDraft,
   type PoemStatus,
@@ -149,6 +151,17 @@ function PoemEditor({
     saverRef.current?.update(next);
   }
 
+  /** Saves pending edits first so the file has the latest text. */
+  async function download(format: ExportFormat) {
+    await saverRef.current?.flush();
+    const link = document.createElement("a");
+    link.href = exportUrl(id, format);
+    link.download = "";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
   const trash = useMutation({
     mutationFn: async () => {
       await saverRef.current?.flush();
@@ -266,6 +279,24 @@ function PoemEditor({
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted">
             <span>
               {countWords(draft.body)} words · {countLines(draft.body)} lines
+            </span>
+            <span className="flex items-center gap-3">
+              <span>Export</span>
+              <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("txt")}>
+                Text
+              </button>
+              <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("md")}>
+                Markdown
+              </button>
+              <a
+                href={`/print/poems/${id}`}
+                target="_blank"
+                rel="noopener"
+                className="hover:text-foreground hover:underline"
+                onClick={() => void saverRef.current?.flush()}
+              >
+                PDF / Print
+              </a>
             </span>
             <button
               type="button"

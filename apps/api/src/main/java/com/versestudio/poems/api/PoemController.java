@@ -21,7 +21,19 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Locale;
+import com.versestudio.poems.application.PoemExporter;
+import com.versestudio.poems.domain.Poem;
+import com.versestudio.common.error.DomainException;
+import com.versestudio.common.error.ErrorCode;
+import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -66,6 +78,48 @@ public class PoemController {
         var filter = new PoemSearch.Filter(q, status, tag, language, trashed);
         var order = PoemSearch.SortOrder.valueOf(sort.toUpperCase(Locale.ROOT));
         return ApiResponse.ok(PageResponse.from(service.list(owner.id(), filter, order, page, size), PoemSummary::from));
+    }
+
+    /** The whole library (outside the trash) as a zip with one file per poem. */
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportLibrary(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                @RequestParam(defaultValue = "md") @Pattern(regexp = "txt|md") String format,
+                                                @RequestParam(required = false) String tz) {
+        PoemExporter.Format fileFormat = PoemExporter.Format.valueOf(format.toUpperCase(Locale.ROOT));
+        byte[] zip = PoemExporter.zip(service.allForExport(owner.id()), fileFormat, zone(tz));
+        return download(zip, "application/zip", "verse-studio-poems-" + fileFormat.extension + ".zip");
+    }
+
+    @GetMapping("/{id}/export")
+    public ResponseEntity<byte[]> export(@AuthenticationPrincipal VerseUserPrincipal owner, @PathVariable String id,
+                                         @RequestParam(defaultValue = "md") @Pattern(regexp = "txt|md") String format,
+                                         @RequestParam(required = false) String tz) {
+        PoemExporter.Format fileFormat = PoemExporter.Format.valueOf(format.toUpperCase(Locale.ROOT));
+        Poem poem = service.get(owner.id(), id);
+        byte[] body = PoemExporter.render(poem, fileFormat, zone(tz)).getBytes(StandardCharsets.UTF_8);
+        return download(body, fileFormat.mediaType + ";charset=UTF-8", PoemExporter.fileName(poem, fileFormat));
+    }
+
+    /** The browser's IANA time zone (e.g. Asia/Kolkata), so dates match what the writer sees; else UTC. */
+    private static ZoneId zone(String tz) {
+        if (tz == null || tz.isBlank()) {
+            return ZoneOffset.UTC;
+        }
+        try {
+            return ZoneId.of(tz.strip());
+        } catch (DateTimeException ex) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown time zone.");
+        }
+    }
+
+    /** Files are the one response that isn't the JSON envelope (errors still are). */
+    private static ResponseEntity<byte[]> download(byte[] body, String mediaType, String fileName) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(mediaType))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fileName, StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(body);
     }
 
     @GetMapping("/tags")
