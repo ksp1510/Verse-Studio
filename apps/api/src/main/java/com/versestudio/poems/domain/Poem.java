@@ -1,0 +1,156 @@
+package com.versestudio.poems.domain;
+
+import java.time.Instant;
+import java.util.List;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+/**
+ * A poem (TDD §6 poems). {@code revision} is the optimistic-concurrency token
+ * clients send back as {@code expectedRevision}; every save increments it.
+ * A trashed poem has {@code deletedAt} set and is read-only until restored.
+ */
+@Document("poems")
+@CompoundIndexes({
+    @CompoundIndex(name = "user_trash_updated", def = "{'userId': 1, 'deletedAt': 1, 'updatedAt': -1}"),
+    @CompoundIndex(name = "user_tags", def = "{'userId': 1, 'tags': 1}")
+})
+public class Poem {
+
+    @Id
+    private String id;
+
+    private String userId;
+
+    private String title;
+
+    private String body;
+
+    private String language;
+
+    private PoemStatus status;
+
+    private List<String> tags;
+
+    private int wordCount;
+
+    private int lineCount;
+
+    @Version
+    private Long revision;
+
+    @CreatedDate
+    private Instant createdAt;
+
+    @LastModifiedDate
+    private Instant updatedAt;
+
+    private Instant deletedAt;
+
+    protected Poem() {
+        // for persistence
+    }
+
+    public Poem(String userId, PoemContent content) {
+        this.userId = userId;
+        apply(content);
+    }
+
+    public void apply(PoemContent content) {
+        this.title = content.title();
+        this.body = content.body();
+        this.language = content.language();
+        this.status = content.status();
+        this.tags = content.tags();
+        measure();
+    }
+
+    /** Replaces only the text, e.g. when restoring a saved version. */
+    public void replaceText(String title, String body) {
+        this.title = title;
+        this.body = body;
+        measure();
+    }
+
+    public boolean hasSameText(String otherTitle, String otherBody) {
+        return title.equals(otherTitle) && body.equals(otherBody);
+    }
+
+    public boolean isEmpty() {
+        return title.isEmpty() && body.isBlank();
+    }
+
+    public void moveToTrash(Instant now) {
+        this.deletedAt = now;
+    }
+
+    public void restoreFromTrash() {
+        this.deletedAt = null;
+    }
+
+    public boolean isTrashed() {
+        return deletedAt != null;
+    }
+
+    private void measure() {
+        this.wordCount = PoemText.wordCount(body);
+        this.lineCount = PoemText.lineCount(body);
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public PoemStatus getStatus() {
+        return status;
+    }
+
+    public List<String> getTags() {
+        return tags == null ? List.of() : tags;
+    }
+
+    public int getWordCount() {
+        return wordCount;
+    }
+
+    public int getLineCount() {
+        return lineCount;
+    }
+
+    public long getRevision() {
+        return revision == null ? 0 : revision;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+}

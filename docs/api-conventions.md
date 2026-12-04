@@ -68,3 +68,32 @@ Every response carries `X-Request-Id`. A well-formed incoming `X-Request-Id` (8�
 | GET | `/api/v1/auth/me` | session | Current user. |
 | POST | `/api/v1/auth/logout` | session + CSRF | 204. |
 | GET | `/actuator/health` | none | `{"status":"UP"}`. |
+
+## Poem endpoints
+
+All require a session; mutations also need the CSRF header.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/v1/poems` | `{title?, body?, language?, status?, tags?}` → 201 poem. Title and body may be omitted to start an empty poem. |
+| GET | `/api/v1/poems` | Library list → `PageResponse<PoemSummary>`. Query: `q` (case-insensitive substring of title or body), `status`, `tag`, `language`, `trashed` (default false), `sort` (`updated` \| `created` \| `title`), `page`, `size` (1–100, default 20). |
+| GET | `/api/v1/poems/tags` | Tags in use outside the trash, alphabetical. |
+| GET | `/api/v1/poems/{id}` | Full poem, including one in the trash. |
+| PUT | `/api/v1/poems/{id}` | `{title, body, language, status, tags, expectedRevision}` replaces the editable fields. 409 `REVISION_CONFLICT` if stale. |
+| DELETE | `/api/v1/poems/{id}` | Moves to the trash (204). `?permanent=true` deletes a poem already in the trash, with its versions. |
+| POST | `/api/v1/poems/{id}/restore` | Takes a poem out of the trash. |
+| GET | `/api/v1/poems/{id}/versions` | Newest first → `PageResponse<VersionSummary>` (`size` default 50). |
+| POST | `/api/v1/poems/{id}/versions` | `{label?}` saves the current text as a MANUAL version → 201. |
+| GET | `/api/v1/poems/{id}/versions/{versionId}` | Full version text. |
+| POST | `/api/v1/poems/{id}/versions/{versionId}/restore` | `{expectedRevision}` puts that version's title and body back → poem. |
+
+Field rules: title ≤ 200 characters, body ≤ 100,000, up to 20 tags of ≤ 40 characters (trimmed, lower-cased, de-duplicated), `language` a code such as `en`, `gu`, `hi`, `status` one of `DRAFT`, `REVISING`, `FINISHED`. Line endings are stored as `\n`.
+
+Every save increments `revision`, including moving to and from the trash.
+
+Versions are never lost silently:
+
+- **AUTO**: before an edit changes the text, the previous text is saved if the newest version is older than `verse.poems.auto-version-interval` (default 10 minutes).
+- **MANUAL**: saved by the writer.
+- **BEFORE_RESTORE**: the text just before a restore, unless the newest version already holds it.
+- **CONFLICT**: the text of an edit rejected with 409, so the writer can recover it.

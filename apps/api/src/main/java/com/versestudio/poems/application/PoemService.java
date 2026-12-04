@@ -1,0 +1,198 @@
+package com.versestudio.poems.application;
+
+import com.versestudio.common.audit.AuditLogService;
+import com.versestudio.common.error.ResourceNotFoundException;
+import com.versestudio.common.error.RevisionConflictException;
+import com.versestudio.poems.domain.Poem;
+import com.versestudio.poems.domain.PoemContent;
+import com.versestudio.poems.domain.PoemVersion;
+import com.versestudio.poems.domain.VersionKind;
+import com.versestudio.poems.infrastructure.PoemRepository;
+import com.versestudio.poems.infrastructure.PoemSearch;
+import com.versestudio.poems.infrastructure.PoemVersionRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+/**
+ * Poem lifecycle and version history. Every operation is scoped to the owner's
+ * {@code userId}; another user's poem is reported as not found.
+ *
+ * <p>Version rules:
+ * <ul>
+ *   <li>Before an edit changes the text, the previous text is saved as an AUTO
+ *       version if the newest version is older than {@code autoVersionInterval}.</li>
+ *   <li>An edit based on a stale revision is rejected, and its text is kept as a
+ *       CONFLICT version so nothing the writer typed is lost.</li>
+ *   <li>Restoring a version first saves the current text as BEFORE_RESTORE.</li>
+ * </ul>
+ */
+@Service
+public class PoemService {
+
+    private static final String POEM = "Poem";
+    private static final String VERSION = "Version";
+
+    private final PoemRepository poems;
+    private final PoemVersionRepository versions;
+    private final PoemSearch search;
+    private final AuditLogService audit;
+    private final PoemProperties properties;
+    private final Clock clock;
+
+    public PoemService(PoemRepository poems, PoemVersionRepository versions, PoemSearch search,
+                       AuditLogService audit, PoemProperties properties, Clock clock) {
+        this.poems = poems;
+        this.versions = versions;
+        this.search = search;
+        this.audit = audit;
+        this.properties = properties;
+        this.clock = clock;
+    }
+
+    public Poem create(String userId, PoemContent content) {
+        Poem poem = poems.save(new Poem(userId, content));
+        audit.record(userId, "poem.created", "poem", poem.getId(), Map.of());
+        return poem;
+    }
+
+    /** Includes poems in the trash, so the trash view can open them. */
+    public Poem get(String userId, String poemId) {
+        return poems.findByIdAndUserId(poemId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException(POEM));
+    }
+
+    public Page<Poem> list(String userId, PoemSearch.Filter filter, PoemSearch.SortOrder order, int page, int size) {
+        return search.find(userId, filter, order, page, size);
+    }
+
+    public List<String> tags(String userId) {
+        return search.tags(userId);
+    }
+
+    public Poem update(String userId, String poemId, PoemContent content, long expectedRevision) {
+        Poem poem = active(userId, poemId);
+        if (poem.getRevision() != expectedRevision) {
+            throw conflict(poem, content, expectedRevision);
+        }
+        if (!poem.hasSameText(content.title(), content.body())) {
+            saveAutoVersionIfDue(poem);
+        }
+        poem.apply(content);
+        try {
+            return poems.save(poem);
+        } catch (OptimisticLockingFailureException ex) {
+            // Another save landed between our read and write.
+            throw conflict(active(userId, poemId), content, expectedRevision);
+        }
+    }
+
+    public void moveToTrash(String userId, String poemId) {
+        Poem poem = active(userId, poemId);
+        poem.moveToTrash(Instant.now(clock));
+        poems.save(poem);
+        audit.record(userId, "poem.trashed", "poem", poemId, Map.of());
+    }
+
+    public Poem restoreFromTrash(String userId, String poemId) {
+        Poem poem = trashed(userId, poemId);
+        poem.restoreFromTrash();
+        Poem saved = poems.save(poem);
+        audit.record(userId, "poem.restored", "poem", poemId, Map.of());
+        return saved;
+    }
+
+    /** Permanent: only for poems already in the trash. Removes their versions too. */
+    public void deletePermanently(String userId, String poemId) {
+        Poem poem = trashed(userId, poemId);
+        versions.deleteByUserIdAndPoemId(userId, poemId);
+        poems.delete(poem);
+        audit.record(userId, "poem.deleted", "poem", poemId, Map.of());
+    }
+
+    public Page<PoemVersion> versions(String userId, String poemId, int page, int size) {
+        get(userId, poemId);
+        return versions.findByUserIdAndPoemIdOrderByCreatedAtDesc(userId, poemId, PageRequest.of(page, size));
+    }
+
+    public PoemVersion version(String userId, String poemId, String versionId) {
+        get(userId, poemId);
+        return versions.findByIdAndUserIdAndPoemId(versionId, userId, poemId)
+                .orElseThrow(() -> new ResourceNotFoundException(VERSION));
+    }
+
+    public PoemVersion saveVersion(String userId, String poemId, String label) {
+        Poem poem = active(userId, poemId);
+        String cleanLabel = label == null || label.isBlank() ? null : label.strip();
+        return versions.save(PoemVersion.of(poem, VersionKind.MANUAL, cleanLabel, Instant.now(clock)));
+    }
+
+    public Poem restoreVersion(String userId, String poemId, String versionId, long expectedRevision) {
+        Poem poem = active(userId, poemId);
+        PoemVersion version = versions.findByIdAndUserIdAndPoemId(versionId, userId, poemId)
+                .orElseThrow(() -> new ResourceNotFoundException(VERSION));
+        if (poem.getRevision() != expectedRevision) {
+            throw new RevisionConflictException(POEM, expectedRevision, poem.getRevision());
+        }
+        if (poem.hasSameText(version.title(), version.body())) {
+            return poem;
+        }
+        if (!poem.isEmpty() && !latestVersionHasText(poem)) {
+            versions.save(PoemVersion.of(poem, VersionKind.BEFORE_RESTORE, null, Instant.now(clock)));
+        }
+        poem.replaceText(version.title(), version.body());
+        try {
+            return poems.save(poem);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new RevisionConflictException(POEM, expectedRevision, active(userId, poemId).getRevision());
+        }
+    }
+
+    private void saveAutoVersionIfDue(Poem poem) {
+        if (poem.isEmpty()) {
+            return;
+        }
+        Instant now = Instant.now(clock);
+        Optional<PoemVersion> latest = versions.findFirstByUserIdAndPoemIdOrderByCreatedAtDesc(
+                poem.getUserId(), poem.getId());
+        boolean recent = latest.isPresent()
+                && latest.get().createdAt().isAfter(now.minus(properties.autoVersionInterval()));
+        boolean alreadySaved = latest.isPresent() && latest.get().hasSameText(poem.getTitle(), poem.getBody());
+        if (!recent && !alreadySaved) {
+            versions.save(PoemVersion.of(poem, VersionKind.AUTO, null, now));
+        }
+    }
+
+    private boolean latestVersionHasText(Poem poem) {
+        return versions.findFirstByUserIdAndPoemIdOrderByCreatedAtDesc(poem.getUserId(), poem.getId())
+                .map(latest -> latest.hasSameText(poem.getTitle(), poem.getBody()))
+                .orElse(false);
+    }
+
+    /** Keeps the rejected edit as a CONFLICT version, then reports the conflict. */
+    private RevisionConflictException conflict(Poem current, PoemContent rejected, long expectedRevision) {
+        if (!current.hasSameText(rejected.title(), rejected.body())) {
+            versions.save(new PoemVersion(null, current.getUserId(), current.getId(), expectedRevision,
+                    rejected.title(), rejected.body(), VersionKind.CONFLICT, null, Instant.now(clock)));
+        }
+        return new RevisionConflictException(POEM, expectedRevision, current.getRevision());
+    }
+
+    private Poem active(String userId, String poemId) {
+        return poems.findByIdAndUserId(poemId, userId)
+                .filter(poem -> !poem.isTrashed())
+                .orElseThrow(() -> new ResourceNotFoundException(POEM));
+    }
+
+    private Poem trashed(String userId, String poemId) {
+        return poems.findByIdAndUserId(poemId, userId)
+                .filter(Poem::isTrashed)
+                .orElseThrow(() -> new ResourceNotFoundException("Poem in trash"));
+    }
+}
