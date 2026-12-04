@@ -6,7 +6,9 @@ import com.versestudio.collections.domain.Collection;
 import com.versestudio.collections.domain.Collection.Section;
 import com.versestudio.poems.api.PoemDtos.PoemSummary;
 import jakarta.validation.Valid;
+import com.versestudio.poems.api.PoemDtos;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -20,7 +22,8 @@ public final class CollectionDtos {
 
     public record CreateCollectionRequest(
             @NotNull @Size(max = 200) String title,
-            @Size(max = 2_000) String description) {
+            @Size(max = 2_000) String description,
+            @Pattern(regexp = PoemDtos.CLIENT_ID, message = "must be a UUID") String clientId) {
     }
 
     public record SectionRequest(
@@ -56,7 +59,8 @@ public final class CollectionDtos {
             int poemCount,
             long revision,
             Instant createdAt,
-            Instant updatedAt) {
+            Instant updatedAt,
+            String clientId) {
 
         public static CollectionResponse from(Loaded loaded) {
             Collection collection = loaded.collection();
@@ -71,7 +75,7 @@ public final class CollectionDtos {
             int poemCount = sections.stream().mapToInt(section -> section.poems().size()).sum();
             return new CollectionResponse(collection.getId(), collection.getTitle(), collection.getDescription(),
                     sections, poemCount, collection.getRevision(), collection.getCreatedAt(),
-                    collection.getUpdatedAt());
+                    collection.getUpdatedAt(), collection.getClientId());
         }
     }
 

@@ -55,11 +55,13 @@ public class PoemController {
         this.service = service;
     }
 
+    /** 201 for a new poem; 200 when {@code clientId} was seen before (a retried offline create). */
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<PoemResponse> create(@AuthenticationPrincipal VerseUserPrincipal owner,
-                                            @Valid @RequestBody CreatePoemRequest body) {
-        return ApiResponse.ok(PoemResponse.from(service.create(owner.id(), body.toContent())));
+    public ResponseEntity<ApiResponse<PoemResponse>> create(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                            @Valid @RequestBody CreatePoemRequest body) {
+        var result = service.create(owner.id(), body.toContent(), body.clientId(), body.writtenAt());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(ApiResponse.ok(PoemResponse.from(result.poem())));
     }
 
     @GetMapping

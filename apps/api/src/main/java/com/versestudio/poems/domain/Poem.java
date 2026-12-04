@@ -17,6 +17,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * {@code writtenAt} is when the poem was written: its creation time, or the
  * original date of an imported poem. {@code importSource}/{@code importId}
  * identify where an imported poem came from, so re-imports skip it.
+ * {@code clientId} is the id an offline client gave the poem before the server saw it (ADR 0004).
  */
 @Document("poems")
 @CompoundIndexes({
@@ -24,7 +25,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
     @CompoundIndex(name = "user_trash_written", def = "{'userId': 1, 'deletedAt': 1, 'writtenAt': -1}"),
     @CompoundIndex(name = "user_tags", def = "{'userId': 1, 'tags': 1}"),
     @CompoundIndex(name = "user_import", def = "{'userId': 1, 'importSource': 1, 'importId': 1}", unique = true,
-            partialFilter = "{'importId': {'$exists': true}}")
+            partialFilter = "{'importId': {'$exists': true}}"),
+    @CompoundIndex(name = "user_client", def = "{'userId': 1, 'clientId': 1}", unique = true,
+            partialFilter = "{'clientId': {'$exists': true}}"),
+    @CompoundIndex(name = "user_updated_id", def = "{'userId': 1, 'updatedAt': 1, '_id': 1}")
 })
 public class Poem {
 
@@ -63,6 +67,8 @@ public class Poem {
     private String importSource;
 
     private String importId;
+
+    private String clientId;
 
     protected Poem() {
         // for persistence
@@ -185,5 +191,15 @@ public class Poem {
 
     public String getImportId() {
         return importId;
+    }
+
+    public String getClientId() {
+        return clientId;
+    }
+
+    /** Set once, at creation, from an offline client. */
+    public Poem withClientId(String clientId) {
+        this.clientId = clientId;
+        return this;
     }
 }

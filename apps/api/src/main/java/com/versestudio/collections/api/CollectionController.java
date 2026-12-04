@@ -47,12 +47,13 @@ public class CollectionController {
         this.service = service;
     }
 
+    /** 201 for a new collection; 200 when {@code clientId} was seen before (a retried offline create). */
     @PostMapping(BASE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<CollectionResponse> create(@AuthenticationPrincipal VerseUserPrincipal owner,
-                                                  @Valid @RequestBody CreateCollectionRequest body) {
-        var collection = service.create(owner.id(), body.title(), body.description());
-        return ApiResponse.ok(CollectionResponse.from(service.get(owner.id(), collection.getId())));
+    public ResponseEntity<ApiResponse<CollectionResponse>> create(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                                  @Valid @RequestBody CreateCollectionRequest body) {
+        var result = service.create(owner.id(), body.title(), body.description(), body.clientId());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(ApiResponse.ok(CollectionResponse.from(service.get(owner.id(), result.collection().getId()))));
     }
 
     @GetMapping(BASE)

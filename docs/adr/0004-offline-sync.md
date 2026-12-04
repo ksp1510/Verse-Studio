@@ -1,6 +1,6 @@
 # ADR 0004: Offline writing and sync (phase 3)
 
-- Status: Proposed
+- Status: Accepted (owner approved 2026-12-04)
 - Date: 2026-12-04
 
 ## Context
@@ -35,7 +35,7 @@ What's missing: the browser forgets everything on reload, new poems need the ser
 
 ## Delivery slices
 
-1. API: `clientId` idempotent creates, deletion tombstones, `GET /sync/changes`, tests.
+1. API: `clientId` idempotent creates, deletion tombstones, `GET /sync/changes`, tests. **Done.**
 2. Web: IndexedDB store, outbox and sync worker (framework-free, unit-tested with fake IndexedDB), online/offline status in the shell.
 3. Web: editor, library and collections read and write through the store; offline creates.
 4. Web: service worker for the app shell; online-only actions disabled offline.

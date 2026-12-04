@@ -12,6 +12,8 @@ public interface PoemRepository extends MongoRepository<Poem, String> {
 
     Optional<Poem> findByIdAndUserId(String id, String userId);
 
+    Optional<Poem> findByUserIdAndClientId(String userId, String clientId);
+
     /** The owner's poems among {@code ids}, trashed ones included; unknown ids are ignored. */
     List<Poem> findByUserIdAndIdIn(String userId, java.util.Collection<String> ids);
 

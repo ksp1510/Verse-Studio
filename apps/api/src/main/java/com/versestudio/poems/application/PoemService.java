@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -62,9 +63,37 @@ public class PoemService {
     }
 
     public Poem create(String userId, PoemContent content) {
-        Poem poem = poems.save(new Poem(userId, content, Instant.now(clock)));
+        return create(userId, content, null, null).poem();
+    }
+
+    /** {@code created} is false when {@code clientId} was seen before and the existing poem is returned. */
+    public record Created(Poem poem, boolean created) {
+    }
+
+    /**
+     * Creates a poem. With a {@code clientId} (an offline client's own id) the
+     * call is idempotent: repeating it returns the poem made the first time.
+     * {@code writtenAt} lets an offline client keep the time the poem was
+     * actually started; it can't be in the future.
+     */
+    public Created create(String userId, PoemContent content, String clientId, Instant writtenAt) {
+        if (clientId != null) {
+            Optional<Poem> existing = poems.findByUserIdAndClientId(userId, clientId);
+            if (existing.isPresent()) {
+                return new Created(existing.get(), false);
+            }
+        }
+        Instant now = Instant.now(clock);
+        Instant written = writtenAt == null || writtenAt.isAfter(now) ? now : writtenAt;
+        Poem poem;
+        try {
+            poem = poems.save(new Poem(userId, content, written).withClientId(clientId));
+        } catch (DuplicateKeyException ex) {
+            // The same clientId raced in from a retry.
+            return new Created(poems.findByUserIdAndClientId(userId, clientId).orElseThrow(() -> ex), false);
+        }
         audit.record(userId, "poem.created", "poem", poem.getId(), Map.of());
-        return poem;
+        return new Created(poem, true);
     }
 
     /** Creates a poem from another app's entry, keeping its original date and identity. */

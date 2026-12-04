@@ -40,6 +40,7 @@ Every JSON response, success or failure:
 | `NOT_FOUND` | 404 | No such resource, or it belongs to another user. |
 | `METHOD_NOT_ALLOWED` | 405 | |
 | `REVISION_CONFLICT` | 409 | `expectedRevision` is stale. The server keeps both versions. |
+| `SYNC_RESET` | 410 | The sync cursor is older than the 90-day deletion record; download everything again (call `/sync/changes` without `since`). |
 | `PAYLOAD_TOO_LARGE` | 413 | Upload over 50 MB. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json` (or `multipart/form-data` for uploads). |
 | `TOO_MANY_ATTEMPTS` | 429 | Login throttled. |
@@ -77,7 +78,7 @@ All require a session; mutations also need the CSRF header.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | `/api/v1/poems` | `{title?, body?, language?, status?, tags?}` → 201 poem. Title and body may be omitted to start an empty poem. |
+| POST | `/api/v1/poems` | `{title?, body?, language?, status?, tags?, clientId?, writtenAt?}` → 201 poem. Title and body may be omitted to start an empty poem. With `clientId` (a UUID) the call is idempotent: a repeat returns 200 and the poem made the first time. `writtenAt` keeps when an offline poem was started (a future time becomes now). |
 | GET | `/api/v1/poems` | Library list → `PageResponse<PoemSummary>`. Query: `q` (case-insensitive substring of title or body), `status`, `tag`, `language`, `trashed` (default false), `sort` (`updated` \| `written` \| `title`), `page`, `size` (1–100, default 20). |
 | GET | `/api/v1/poems/tags` | Tags in use outside the trash, alphabetical. |
 | GET | `/api/v1/poems/{id}` | Full poem, including one in the trash. |
@@ -118,7 +119,7 @@ Diaro rules: empty, archived and prose entries (average line over 150 characters
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | `/api/v1/collections` | `{title, description}`; starts with one untitled section. |
+| POST | `/api/v1/collections` | `{title, description, clientId?}`; starts with one untitled section. `clientId` makes it idempotent, as for poems (repeat → 200). |
 | GET | `/api/v1/collections` | Most recently edited first; summaries with `poemCount` and `sectionCount`. |
 | GET | `/api/v1/collections/{id}` | Sections in order, each with its poems as summaries. Trashed poems are included with `deletedAt` set. |
 | PUT | `/api/v1/collections/{id}` | Saves title, description and the whole structure: `sections: [{id, title, poemIds}]` and `expectedRevision`. A missing section id gets a new one. |
@@ -130,3 +131,18 @@ Diaro rules: empty, archived and prose entries (average line over 150 characters
 | GET | `/api/v1/poems/{poemId}/collections` | `[{id, title}]` of the collections containing the poem. |
 
 Rules: a poem appears at most once per collection (any section) but can be in many collections; every poem must be the owner's (otherwise `VALIDATION_FAILED`). Limits: 200 sections, 2,000 poems. Moving a poem to the trash keeps it in its collections (shown as trashed, left out of the manuscript); deleting it for good removes it from every collection. Adding a poem bumps the collection's `revision`, so an editor open elsewhere gets `REVISION_CONFLICT` on its next save and must reload.
+
+## Sync endpoint
+
+For offline clients ([ADR 0004](adr/0004-offline-sync.md)).
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/v1/sync/changes` | `since` (an opaque cursor; omit for everything) and `limit` (per kind, 1–500, default 200). Returns `{poems[], collections[], deletions[], cursor, hasMore}`. |
+
+- `poems` are full poems (as `GET /poems/{id}`), trashed ones included with `deletedAt` set. `collections` carry their structure as `sections: [{id, title, poemIds}]`. `deletions` are `{kind: POEM | COLLECTION, id, deletedAt}` for items deleted for good.
+- Store `cursor` and send it next time. While `hasMore` is true, call again straight away with the new cursor.
+- Each change is sent once per cursor; repeating a call with the same cursor is safe. Apply changes by `revision` (keep the higher one).
+- Changes from the last 2 seconds are held back until the next call, so a save that's still being written can't be skipped.
+- Deletion records are kept 90 days. An older cursor gets `410 SYNC_RESET`.
+- Poems and collections include `clientId` when an offline client created them, so the client can match its local item to the server's id.

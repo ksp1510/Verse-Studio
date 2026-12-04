@@ -20,7 +20,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document("collections")
 @CompoundIndexes({
     @CompoundIndex(name = "user_updated", def = "{'userId': 1, 'updatedAt': -1}"),
-    @CompoundIndex(name = "user_poems", def = "{'userId': 1, 'sections.poemIds': 1}")
+    @CompoundIndex(name = "user_poems", def = "{'userId': 1, 'sections.poemIds': 1}"),
+    @CompoundIndex(name = "user_client", def = "{'userId': 1, 'clientId': 1}", unique = true,
+            partialFilter = "{'clientId': {'$exists': true}}"),
+    @CompoundIndex(name = "user_updated_id", def = "{'userId': 1, 'updatedAt': 1, '_id': 1}")
 })
 public class Collection {
 
@@ -43,6 +46,9 @@ public class Collection {
     private String description;
 
     private List<Section> sections;
+
+    /** An offline client's own id, set at creation (ADR 0004). */
+    private String clientId;
 
     @Version
     private Long revision;
@@ -90,6 +96,15 @@ public class Collection {
 
     public String getId() {
         return id;
+    }
+
+    public String getClientId() {
+        return clientId;
+    }
+
+    public Collection withClientId(String clientId) {
+        this.clientId = clientId;
+        return this;
     }
 
     public String getUserId() {

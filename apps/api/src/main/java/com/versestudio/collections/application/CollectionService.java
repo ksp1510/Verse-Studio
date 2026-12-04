@@ -17,7 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.versestudio.collections.domain.CollectionDeletedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -38,22 +41,40 @@ public class CollectionService {
     private final CollectionRepository collections;
     private final PoemService poems;
     private final AuditLogService audit;
+    private final ApplicationEventPublisher events;
 
-    public CollectionService(CollectionRepository collections, PoemService poems, AuditLogService audit) {
+    public CollectionService(CollectionRepository collections, PoemService poems, AuditLogService audit,
+                             ApplicationEventPublisher events) {
         this.collections = collections;
         this.poems = poems;
         this.audit = audit;
+        this.events = events;
     }
 
     /** A collection with its poems loaded; poems deleted meanwhile are left out. */
     public record Loaded(Collection collection, Map<String, Poem> poems) {
     }
 
-    public Collection create(String userId, String title, String description) {
-        Collection collection = collections.save(new Collection(userId, title, description,
-                List.of(new Section(newSectionId(), "", List.of()))));
+    public record Created(Collection collection, boolean created) {
+    }
+
+    /** With a {@code clientId}, repeating the call returns the collection made the first time. */
+    public Created create(String userId, String title, String description, String clientId) {
+        if (clientId != null) {
+            var existing = collections.findByUserIdAndClientId(userId, clientId);
+            if (existing.isPresent()) {
+                return new Created(existing.get(), false);
+            }
+        }
+        Collection collection;
+        try {
+            collection = collections.save(new Collection(userId, title, description,
+                    List.of(new Section(newSectionId(), "", List.of()))).withClientId(clientId));
+        } catch (DuplicateKeyException ex) {
+            return new Created(collections.findByUserIdAndClientId(userId, clientId).orElseThrow(() -> ex), false);
+        }
         audit.record(userId, "collection.created", "collection", collection.getId(), Map.of());
-        return collection;
+        return new Created(collection, true);
     }
 
     public Page<Collection> list(String userId, int page, int size) {
@@ -121,6 +142,7 @@ public class CollectionService {
     public void delete(String userId, String collectionId) {
         collections.delete(owned(userId, collectionId));
         audit.record(userId, "collection.deleted", "collection", collectionId, Map.of());
+        events.publishEvent(new CollectionDeletedEvent(userId, collectionId));
     }
 
     @EventListener

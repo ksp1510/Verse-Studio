@@ -28,7 +28,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
     "verse.owner.display-name=Test Poet",
     "verse.security.cookie-secure=false",
     "verse.security.max-login-failures=3",
-    "verse.poems.auto-version-interval=0s"
+    "verse.poems.auto-version-interval=0s",
+    "verse.sync.settle=0s"
 })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {

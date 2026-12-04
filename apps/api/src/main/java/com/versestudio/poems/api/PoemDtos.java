@@ -22,6 +22,9 @@ public final class PoemDtos {
     static final int MAX_TAGS = 20;
     static final int MAX_TAG = 40;
     /** A BCP 47 language tag such as en, gu, hi or en-IN. */
+    /** An offline client's own id for a new item: a UUID (ADR 0004). */
+    public static final String CLIENT_ID = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+
     static final String LANGUAGE = "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$";
 
     private PoemDtos() {
@@ -33,7 +36,9 @@ public final class PoemDtos {
             @Size(max = MAX_BODY) String body,
             @Pattern(regexp = LANGUAGE, message = "must be a language code such as en, gu or hi") String language,
             PoemStatus status,
-            @Size(max = MAX_TAGS) List<@NotBlank @Size(max = MAX_TAG) String> tags) {
+            @Size(max = MAX_TAGS) List<@NotBlank @Size(max = MAX_TAG) String> tags,
+            @Pattern(regexp = CLIENT_ID, message = "must be a UUID") String clientId,
+            Instant writtenAt) {
 
         public PoemContent toContent() {
             return new PoemContent(title, body, language, status, tags);
@@ -73,13 +78,14 @@ public final class PoemDtos {
             Instant createdAt,
             Instant updatedAt,
             Instant deletedAt,
-            Instant writtenAt) {
+            Instant writtenAt,
+            String clientId) {
 
         public static PoemResponse from(Poem poem) {
             return new PoemResponse(poem.getId(), poem.getTitle(), poem.getBody(), poem.getLanguage(),
                     poem.getStatus(), poem.getTags(), poem.getWordCount(), poem.getLineCount(),
                     poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(), poem.getDeletedAt(),
-                    poem.getWrittenAt());
+                    poem.getWrittenAt(), poem.getClientId());
         }
     }
 
