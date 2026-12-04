@@ -14,6 +14,7 @@ docs/
   adr/                 Architecture decision records
   api-conventions.md   Envelope, error codes, request IDs, rules for new endpoints
   user-guide.md        What the app can do, for the writer (updated every phase)
+  offline-testing.md   Checklist for trying offline writing by hand
 .github/workflows/ci.yml
 docker-compose.yml     Optional local MongoDB
 ```

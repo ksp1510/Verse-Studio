@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
-import { isLocalId } from "@/lib/offline/db";
+import { isLocalId, type LocalPoem } from "@/lib/offline/db";
 import { useRouteId } from "@/lib/route-id";
-import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId } from "@/lib/offline/provider";
+import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId, useSyncOnOpen } from "@/lib/offline/provider";
 import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
 import { sameDraft } from "@/lib/offline/sync-engine";
 import {
@@ -32,6 +32,7 @@ const poemPath = (id: string) => `/write/${id}`;
 export function PoemEditorRoute() {
   const id = useRouteId();
   const current = useStableId("poem", id, poemPath);
+  useSyncOnOpen(current);
   return <PoemLoader key={current} id={current} />;
 }
 
@@ -116,7 +117,7 @@ function PoemEditor({
   onReload,
 }: {
   id: string;
-  initial: Poem;
+  initial: LocalPoem;
   studio: Studio;
   onReload: (notice?: string | null) => Promise<void>;
 }) {
@@ -162,13 +163,15 @@ function PoemEditor({
         const latest = await studio.getPoem(id).catch(() => null);
         if (!latest || latest.deletedAt || sameDraft(draftOf(latest), basedOn.current)) return;
         if (saver.hasUnsavedChanges) return; // started typing meanwhile
+        // Decided by the poem, not the event: both events of one sync may get here, in either order.
+        const lostToNewer = Boolean(latest.conflictAt) && latest.conflictAt !== initial.conflictAt;
         await onReload(
-          conflict
+          lostToNewer
             ? "This poem was changed on another device while you were offline. This is the newer text; yours is kept in Versions."
             : null,
         );
       }),
-    [sync, studio, id, onReload],
+    [sync, studio, id, onReload, initial.conflictAt],
   );
 
   useEffect(() => {

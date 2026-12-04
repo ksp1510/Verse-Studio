@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { PoemDraft } from "@/lib/poems/api";
 import { FakeServer } from "@/test/fake-server";
 import { openOfflineDb } from "./db";
-import { LocalConflictError, type SyncEvent, SyncEngine } from "./sync-engine";
+import { draftOfPoem as draftOf, LocalConflictError, type SyncEvent, SyncEngine } from "./sync-engine";
 
 let dbCount = 0;
 async function setup() {
@@ -259,6 +259,30 @@ describe("SyncEngine", () => {
     await engine.createPoem({ title: "Theirs" });
     await engine.forget();
     expect(await engine.allPoems()).toHaveLength(0);
+  });
+
+  it("fetches a newer copy of an opened item straight away, unless changes here are waiting", async () => {
+    const { server, engine, events } = await setup();
+    const poem = await server.createPoem({ title: "T", body: "old", language: null, status: "DRAFT", tags: [], clientId: "c1", writtenAt: "2026-12-01T00:00:00Z" });
+    await engine.sync();
+    server.editElsewhere(poem.id, "new"); // too recent for the feed's settle window, in real life
+    events.length = 0;
+
+    await engine.refreshPoem(poem.id);
+    expect((await engine.getPoem(poem.id))?.body).toBe("new");
+    expect(events).toContainEqual({ type: "data-changed", source: "server" });
+
+    server.editElsewhere(poem.id, "newer");
+    await engine.refreshPoem(poem.id);
+    expect((await engine.getPoem(poem.id))?.body).toBe("new"); // asked moments ago: not again yet
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 11_000);
+    const local = await engine.getPoem(poem.id);
+    await engine.updatePoem(poem.id, { ...draftOf(local!), body: "mine" }, draftOf(local!));
+    await engine.refreshPoem(poem.id);
+    expect((await engine.getPoem(poem.id))?.body).toBe("mine"); // unsent text is never replaced
+    vi.useRealTimers();
   });
 
   it("remembers whose copy it holds, for opening offline, until sign-out", async () => {

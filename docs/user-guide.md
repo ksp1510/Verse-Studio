@@ -132,7 +132,7 @@ You can keep working when the connection drops (a train, a café, a laptop wakin
 - **Organise:** change status, language and tags, move poems to the trash and back, build and reorder collections, add poems to collections.
 - **Search and browse the library**, including the trash.
 
-When the connection returns, your changes are sent in the order you made them. If someone (you, on another device) changed the same poem meanwhile, the newer text wins and yours is kept in Versions as *From another tab or device*; the editor tells you when this happens.
+When the connection returns, your changes are sent in the order you made them. Opening a poem or collection, or switching back to the Verse Studio window, also fetches the latest from the server straight away; otherwise changes from other devices arrive within about 30 seconds. If someone (you, on another device) changed the same poem meanwhile, the newer text wins and yours is kept in Versions as *From another tab or device*; the editor tells you when this happens.
 
 **These need a connection**, and are greyed out while you're offline (hover for *Needs a connection*): version history, exports and PDF/print, Delete forever, deleting a collection (unless it was made offline and never synced), Export all, and importing from Diaro. A poem that has never been on this device (for example, one written elsewhere a moment ago) can't be opened offline.
 

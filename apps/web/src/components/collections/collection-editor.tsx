@@ -15,7 +15,7 @@ import {
 } from "@/lib/collections/api";
 import { isLocalId } from "@/lib/offline/db";
 import { useRouteId } from "@/lib/route-id";
-import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId } from "@/lib/offline/provider";
+import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId, useSyncOnOpen } from "@/lib/offline/provider";
 import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
 import type { CollectionBody } from "@/lib/offline/sync-api";
 import { collectionBody } from "@/lib/offline/sync-engine";
@@ -58,6 +58,7 @@ export function CollectionEditorRoute() {
   const routeId = useRouteId();
   const studio = useStudio();
   const id = useStableId("collection", routeId, collectionPath);
+  useSyncOnOpen(id);
 
   const collection = useQuery({
     queryKey: collectionKeys.detail(id),

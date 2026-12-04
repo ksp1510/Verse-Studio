@@ -193,6 +193,44 @@ export class SyncEngine {
     return (await this.db.get("poems", poem.id)) ?? poem;
   }
 
+  /**
+   * Opening an item: the change feed holds back the last couple of seconds
+   * (ADR 0004), so ask the server for this one directly. A newer copy replaces
+   * the local one unless changes here are waiting to be sent; screens hear
+   * about it as a server change. Fails quietly offline.
+   */
+  async refreshPoem(id: string): Promise<void> {
+    const resolved = await this.resolveId(id);
+    if (isLocalId(resolved) || !this.dueForRefresh(resolved)) return;
+    const server = await this.api.getPoem(resolved).catch(() => null);
+    if (!server || (await this.hasPendingChanges(resolved))) return;
+    const local = await this.db.get("poems", resolved);
+    if (local && local.revision >= server.revision) return;
+    await this.storeServerPoem(server);
+    this.emit({ type: "data-changed", source: "server" });
+  }
+
+  async refreshCollection(id: string): Promise<void> {
+    const resolved = await this.resolveId(id);
+    if (isLocalId(resolved) || !this.dueForRefresh(resolved)) return;
+    const server = await this.api.getCollection(resolved).catch(() => null);
+    if (!server || (await this.hasPendingChanges(resolved))) return;
+    const local = await this.db.get("collections", resolved);
+    if (local && local.revision >= server.revision) return;
+    await this.storeServerCollection(server);
+    this.emit({ type: "data-changed", source: "server" });
+  }
+
+  private readonly refreshedAt = new Map<string, number>();
+
+  /** Screens re-read on every change (each autosave too): ask the server at most every 10 s per item. */
+  private dueForRefresh(id: string): boolean {
+    const now = Date.now();
+    if (now - (this.refreshedAt.get(id) ?? 0) < 10_000) return false;
+    this.refreshedAt.set(id, now);
+    return true;
+  }
+
   /** Keeps a poem fetched straight from the server (opened before it arrived in the feed). */
   async remember(poem: LocalPoem): Promise<void> {
     if (!(await this.hasPendingChanges(poem.id))) await this.storeServerPoem(poem);

@@ -93,6 +93,21 @@ describe("PoemEditor", () => {
     expect(screen.getByLabelText("Poem")).not.toHaveAttribute("readonly");
   });
 
+  it("tells you when your offline edit lost to a newer one, and shows the newer text", async () => {
+    const { server, engine, poem, render, setOnline } = await withPoem();
+    setOnline(false);
+    render(<PoemEditorRoute />);
+    fireEvent.change(await poemBox(), { target: { value: "Mine, on a train" } });
+    await screen.findByText(/^Saved/, {}, { timeout: 3000 });
+
+    server.editElsewhere(poem.id, "Theirs, at home");
+    setOnline(true);
+    await engine.sync();
+
+    expect(await screen.findByText(/changed on another device while you were offline/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByLabelText("Poem")).toHaveValue("Theirs, at home");
+  });
+
   it("gives a poem written offline its real address once it syncs", async () => {
     const studio = await setupStudio();
     studio.setOnline(false);

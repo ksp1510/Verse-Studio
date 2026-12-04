@@ -46,6 +46,27 @@ describe("SyncScheduler", () => {
     expect(engine.sync).toHaveBeenCalledTimes(3);
   });
 
+  it("catches up when the window regains focus, but not while backing off", async () => {
+    const { engine } = fakeEngine([]);
+    const target = new EventTarget();
+    const scheduler = new SyncScheduler({ engine, target: target as Window, isOnline: () => true });
+    scheduler.start();
+    await vi.advanceTimersByTimeAsync(0);
+    target.dispatchEvent(new Event("focus"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(engine.sync).toHaveBeenCalledTimes(2);
+    scheduler.stop();
+
+    const failing = fakeEngine(["error"]);
+    const backingOff = new SyncScheduler({ engine: failing.engine, target: target as Window, isOnline: () => true });
+    backingOff.start();
+    await vi.advanceTimersByTimeAsync(0); // fails: next try in 2 s
+    target.dispatchEvent(new Event("focus"));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(failing.engine.sync).toHaveBeenCalledTimes(1);
+    backingOff.stop();
+  });
+
   it("backs off after failures and syncs at once when the connection returns", async () => {
     const { engine } = fakeEngine(["error", "error", "error"]);
     const target = new EventTarget();

@@ -74,7 +74,10 @@ export function makeStudio(engine: SyncEngine) {
 
     async getPoem(id: string): Promise<LocalPoem> {
       const local = (await engine.getPoem(id)) ?? (await engine.ensureDownloaded(), await engine.getPoem(id));
-      if (local) return local;
+      if (local) {
+        void engine.refreshPoem(id); // shows the local copy now; a newer one follows if there is one
+        return local;
+      }
       // Newer than the last sync (made on another device moments ago): ask the server.
       try {
         return await engine.fetchPoem(id);
@@ -131,6 +134,7 @@ export function makeStudio(engine: SyncEngine) {
       await engine.ensureDownloaded();
       const collection = await engine.getCollection(id);
       if (!collection) throw notFound("Collection");
+      void engine.refreshCollection(id);
       const poems = new Map((await engine.allPoems()).map((poem) => [poem.id, poem]));
       return collectionView(collection, poems);
     },

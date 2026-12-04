@@ -141,6 +141,14 @@ export function useStableId(kind: "poem" | "collection", routeId: string, path: 
   return id;
 }
 
+/** Opening a poem or collection: fetch what changed elsewhere now, not at the next timed sync. */
+export function useSyncOnOpen(id: string): void {
+  const sync = useOfflineSync();
+  useEffect(() => {
+    sync?.scheduler.syncNow();
+  }, [sync, id]);
+}
+
 export function useSyncStatus(): SyncStatus | null {
   const sync = useOfflineSync();
   const [status, setStatus] = useState<SyncStatus | null>(null);

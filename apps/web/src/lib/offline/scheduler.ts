@@ -42,6 +42,7 @@ export class SyncScheduler {
     this.stopped = false;
     this.target.addEventListener("online", this.onOnline);
     this.target.addEventListener("offline", this.onOffline);
+    this.target.addEventListener("focus", this.onFocus);
     this.unsubscribe = this.engine.onEvent((event) => {
       if (event.type === "data-changed" && event.source === "local") this.schedule(this.debounce);
     });
@@ -55,6 +56,7 @@ export class SyncScheduler {
     this.stopped = true;
     this.target.removeEventListener("online", this.onOnline);
     this.target.removeEventListener("offline", this.onOffline);
+    this.target.removeEventListener("focus", this.onFocus);
     this.unsubscribe?.();
     clearTimeout(this.timer);
     clearInterval(this.ticker);
@@ -67,6 +69,11 @@ export class SyncScheduler {
   }
 
   private readonly onOnline = () => this.syncNow();
+
+  /** Back to this window (perhaps after writing on another device): catch up now, unless backing off. */
+  private readonly onFocus = () => {
+    if (this.backoff === 0) this.schedule(0);
+  };
 
   private readonly onOffline = () => {
     clearTimeout(this.timer);
