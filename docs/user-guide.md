@@ -123,11 +123,28 @@ Every save carries the version the page started from, so two places can never si
 - **A poem edited in two places:** the second save stops with *Not saved* and offers to load the latest text. The text you had is kept as a *From another tab or device* version, so nothing is lost.
 - **A collection edited in two places** (for example, a poem added from the editor while the collection is open in another tab): the collection stops saving and asks you to **Reload collection**. Changes made there since its last save are lost on reload.
 
+### Sync status
+
+At the bottom of the sidebar, above your name, a small light shows whether everything has reached the server:
+
+| Light | Message | Meaning |
+| --- | --- | --- |
+| Green | *All changes synced* | Everything is on the server. Hover to see when it last synced. |
+| Amber | *Syncing…* or *N changes waiting* | Changes are on their way. |
+| Red | *Offline · N changes waiting* | No connection. Your changes are kept in this browser and sent when you're back online. |
+| Red | *Can't reach the server, retrying* | The server didn't answer; it tries again after 2 seconds, then waits longer each time (up to a minute). |
+| Red | *Sign in again to sync* | Your session ended. Sign in and syncing carries on; nothing waiting is lost. |
+
+**Sync now** tries straight away. Syncing also happens on its own: when the app opens, shortly after each change, when the connection comes back, and every 30 seconds.
+
+Verse Studio keeps a copy of your poems and collections in this browser so it can work offline (writing offline arrives in the next update). **Sign out** removes that copy; if changes are still waiting, you're asked first, because signing out would lose them.
+
 ## 10. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
 - An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
+- For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
 ## 11. Coming next
 

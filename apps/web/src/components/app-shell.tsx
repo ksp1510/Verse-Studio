@@ -7,6 +7,8 @@ import { Suspense, useEffect, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
 import { authKeys, fetchCurrentUser, logout } from "@/lib/auth/api";
 import { isActive, navigation } from "@/lib/navigation";
+import { useOfflineSync, useSyncForAccount } from "@/lib/offline/provider";
+import { SyncStatusIndicator } from "./sync-status";
 
 /**
  * Authenticated layout: confirms the session with the API, then renders the
@@ -25,13 +27,33 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (unauthorized) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
   }, [unauthorized, router]);
 
+  const sync = useOfflineSync();
+  useSyncForAccount(me.data?.id);
+
   const signOut = useMutation({
     mutationFn: logout,
-    onSettled: () => {
+    onSettled: async () => {
+      // Nothing of the writer's stays in this browser after signing out.
+      sync?.scheduler.stop();
+      await sync?.engine.forget();
       queryClient.clear();
       router.replace("/login");
     },
   });
+
+  function confirmSignOut() {
+    const pending = sync?.engine.currentStatus.pending ?? 0;
+    if (
+      pending > 0 &&
+      !window.confirm(
+        `${pending} ${pending === 1 ? "change hasn't" : "changes haven't"} reached the server yet. ` +
+          "Signing out now loses them. Sign out anyway?",
+      )
+    ) {
+      return;
+    }
+    signOut.mutate();
+  }
 
   // The page always renders, even before the session is confirmed: Next.js validates
   // every segment for instant navigation, and one tree in every state means the page
@@ -60,11 +82,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Suspense fallback={<MainNav pathname={null} />}>
             <ActiveMainNav />
           </Suspense>
-          <div className="border-t border-border px-5 py-4 text-sm">
+          <div className="space-y-2 border-t border-border px-5 py-4 text-sm">
+            <SyncStatusIndicator />
             <p className="truncate font-medium">{me.data?.displayName}</p>
             <button
-              className="mt-1 text-muted underline-offset-2 hover:underline"
-              onClick={() => signOut.mutate()}
+              className="text-muted underline-offset-2 hover:underline"
+              onClick={confirmSignOut}
               disabled={signOut.isPending}
             >
               Sign out

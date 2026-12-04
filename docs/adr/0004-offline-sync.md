@@ -36,7 +36,7 @@ What's missing: the browser forgets everything on reload, new poems need the ser
 ## Delivery slices
 
 1. API: `clientId` idempotent creates, deletion tombstones, `GET /sync/changes`, tests. **Done.**
-2. Web: IndexedDB store, outbox and sync worker (framework-free, unit-tested with fake IndexedDB), online/offline status in the shell.
+2. Web: IndexedDB store, outbox and sync worker (framework-free, unit-tested with fake IndexedDB), online/offline status in the shell. **Done.**
 3. Web: editor, library and collections read and write through the store; offline creates.
 4. Web: service worker for the app shell; online-only actions disabled offline.
 5. Guide update, manual offline test (DevTools → Network → Offline), docs.
