@@ -18,6 +18,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except the login page, the API pass-through and static assets.
-  matcher: ["/((?!login|api|_next/static|_next/image|favicon.ico).*)"],
+  // Everything except the login page, the API pass-through, static assets and
+  // the service worker (its script must never be a redirect).
+  matcher: ["/((?!login|api|_next/static|_next/image|favicon.ico|sw.js).*)"],
 };

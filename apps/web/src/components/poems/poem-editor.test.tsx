@@ -6,7 +6,7 @@ import { PoemEditorRoute } from "./poem-editor";
 
 const route = vi.hoisted(() => ({ id: "p1", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: route.id }),
+  usePathname: () => `/write/${encodeURIComponent(route.id)}`,
   useRouter: () => ({ push: route.push, replace: vi.fn() }),
 }));
 
@@ -23,7 +23,10 @@ async function withPoem(extra: Partial<PoemDraft> = {}) {
 
 const poemBox = () => screen.findByLabelText("Poem");
 
-beforeEach(() => route.push.mockReset());
+beforeEach(() => {
+  route.push.mockReset();
+  window.history.replaceState(null, "", "/");
+});
 
 describe("PoemEditor", () => {
   it("saves to this browser as you type and syncs it to the server", async () => {
@@ -41,8 +44,8 @@ describe("PoemEditor", () => {
   });
 
   it("keeps working offline and sends the text once back online", async () => {
-    const { server, engine, poem, render } = await withPoem();
-    server.online = false;
+    const { server, engine, poem, render, setOnline } = await withPoem();
+    setOnline(false);
     render(<PoemEditorRoute />);
 
     fireEvent.change(await poemBox(), { target: { value: "Written on a train" } });
@@ -50,7 +53,7 @@ describe("PoemEditor", () => {
     await engine.sync();
     expect(engine.currentStatus).toMatchObject({ state: "offline", pending: 1 });
 
-    server.online = true;
+    setOnline(true);
     await engine.sync();
     expect(server.poems.get(poem.id)?.body).toBe("Written on a train");
   });
@@ -92,20 +95,32 @@ describe("PoemEditor", () => {
 
   it("gives a poem written offline its real address once it syncs", async () => {
     const studio = await setupStudio();
-    studio.server.online = false;
+    studio.setOnline(false);
     const draft = await studio.engine.createPoem();
     route.id = draft.id;
     studio.render(<PoemEditorRoute />);
 
     fireEvent.change(await poemBox(), { target: { value: "New, offline" } });
     await screen.findByText(/^Saved/, {}, { timeout: 3000 });
-    studio.server.online = true;
+    studio.setOnline(true);
     await studio.engine.sync();
 
     const [saved] = studio.server.poems.values();
     expect(saved.body).toBe("New, offline");
     await vi.waitFor(() => expect(window.location.pathname).toBe(`/write/${saved.id}`));
     expect(screen.getByLabelText("Poem")).toHaveValue("New, offline"); // still the same editor
+  });
+
+  it("moves to the real address even when the poem synced before the editor opened", async () => {
+    const studio = await setupStudio();
+    const draft = await studio.engine.createPoem({ title: "Quick" });
+    await studio.engine.sync();
+    route.id = draft.id;
+    studio.render(<PoemEditorRoute />);
+
+    const [saved] = studio.server.poems.values();
+    await vi.waitFor(() => expect(window.location.pathname).toBe(`/write/${saved.id}`));
+    expect(await screen.findByLabelText("Title")).toHaveValue("Quick");
   });
 
   it("shows a poem in the trash read-only", async () => {
@@ -126,7 +141,7 @@ describe("PoemEditor", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("This poem doesn't exist or was deleted.");
     first.unmount();
 
-    studio.server.online = false;
+    studio.setOnline(false);
     route.id = "elsewhere";
     studio.render(<PoemEditorRoute />);
     expect(await screen.findByRole("alert")).toHaveTextContent("This poem isn't on this device yet.");

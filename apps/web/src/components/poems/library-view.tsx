@@ -11,6 +11,8 @@ import {
   type PoemSort,
   type PoemStatus,
 } from "@/lib/poems/api";
+import { isLocalId } from "@/lib/offline/db";
+import { NEEDS_CONNECTION, useOnline } from "@/lib/offline/provider";
 import { failureMessage, useStudio } from "@/lib/offline/studio";
 import { statusLabels } from "@/lib/poems/format";
 import { PoemCard } from "./poem-card";
@@ -71,6 +73,7 @@ export function LibraryView() {
   });
   const tags = useQuery({ queryKey: poemKeys.tags(), queryFn: () => studio!.listTags(), enabled: Boolean(studio) });
 
+  const online = useOnline();
   // Built on click, not while rendering: the time zone must be the browser's, never the server's.
   const exportAll = useMutation({
     mutationFn: async () => {
@@ -99,9 +102,9 @@ export function LibraryView() {
               </Link>
               <button
                 type="button"
-                disabled={exportAll.isPending}
-                title="Every poem outside the trash, as Markdown files in a zip"
-                className="text-muted underline-offset-2 hover:underline disabled:opacity-60"
+                disabled={exportAll.isPending || !online}
+                title={online ? "Every poem outside the trash, as Markdown files in a zip" : NEEDS_CONNECTION}
+                className="text-muted underline-offset-2 enabled:hover:underline disabled:opacity-50"
                 onClick={() => exportAll.mutate()}
               >
                 {exportAll.isPending ? "Preparing…" : "Export all"}
@@ -257,6 +260,7 @@ function TrashedRow({ poem }: { poem: Parameters<typeof PoemCard>[0]["poem"] }) 
   const destroy = useMutation({ mutationFn: () => studio!.deletePoemForever(poem.id) });
   const failure = restore.error ?? destroy.error;
   const busy = restore.isPending || destroy.isPending;
+  const online = useOnline() || isLocalId(poem.id);
 
   return (
     <PoemCard
@@ -268,8 +272,9 @@ function TrashedRow({ poem }: { poem: Parameters<typeof PoemCard>[0]["poem"] }) 
           </button>
           <button
             type="button"
-            disabled={busy}
-            className="text-danger hover:underline disabled:opacity-60"
+            disabled={busy || !online}
+            title={online ? undefined : NEEDS_CONNECTION}
+            className="text-danger enabled:hover:underline disabled:opacity-50"
             onClick={() => {
               if (window.confirm("Delete this poem and all its versions forever? This can't be undone.")) {
                 destroy.mutate();

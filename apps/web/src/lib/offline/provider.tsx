@@ -1,10 +1,10 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { collectionKeys } from "@/lib/collections/api";
 import { poemKeys } from "@/lib/poems/api";
-import { DB_NAME, openOfflineDb } from "./db";
+import { DB_NAME, isLocalId, openOfflineDb } from "./db";
 import { SyncScheduler } from "./scheduler";
 import { httpSyncApi } from "./sync-api";
 import { SyncEngine, type SyncStatus } from "./sync-engine";
@@ -70,21 +70,41 @@ export function useOfflineSync(): OfflineSync | null {
   return useContext(SyncContext);
 }
 
-/** Starts syncing once the signed-in account is known; stops when the shell unmounts. */
-export function useSyncForAccount(userId: string | undefined) {
+/**
+ * Starts syncing once the account is known (confirmed by the server, or the
+ * one this browser's copy belongs to when offline); stops when the shell unmounts.
+ */
+export function useSyncForAccount(userId: string | undefined, displayName?: string) {
   const sync = useOfflineSync();
   useEffect(() => {
     if (!sync || !userId) return;
     let stopped = false;
-    void sync.engine.useAccount(userId).then(() => {
+    void sync.engine.useAccount(userId, displayName).then(() => {
       if (!stopped) sync.scheduler.start();
     });
     return () => {
       stopped = true;
       sync.scheduler.stop();
     };
-  }, [sync, userId]);
+  }, [sync, userId, displayName]);
 }
+
+/**
+ * False while offline: the browser says so, or the last sync couldn't reach
+ * the server. Online-only actions are disabled then.
+ */
+export function useOnline(): boolean {
+  const browserOnline = useSyncExternalStore(
+    (listener) => onlineManager.subscribe(listener),
+    () => onlineManager.isOnline(),
+    () => true,
+  );
+  const status = useSyncStatus();
+  return browserOnline && status?.state !== "offline";
+}
+
+/** Tooltip for an action that needs the server, while offline. */
+export const NEEDS_CONNECTION = "Needs a connection";
 
 /**
  * The id an editor should keep using for `routeId`. Items made offline start
@@ -96,20 +116,28 @@ export function useStableId(kind: "poem" | "collection", routeId: string, path: 
   const sync = useOfflineSync();
   const [aliases, setAliases] = useState<Record<string, string>>({});
   const id = aliases[routeId] ?? routeId;
-  const current = useRef(id);
   useEffect(() => {
-    current.current = id;
-  }, [id]);
-  useEffect(
-    () =>
-      sync?.engine.onEvent((event) => {
-        if (event.type === "id-assigned" && event.kind === kind && event.localId === current.current) {
-          setAliases((known) => ({ ...known, [event.id]: event.localId }));
-          window.history.replaceState(window.history.state, "", path(event.id));
-        }
-      }),
-    [sync, kind, path],
-  );
+    if (!sync) return;
+    const opened = id;
+    const moveTo = (serverId: string) => {
+      setAliases((known) => ({ ...known, [serverId]: opened }));
+      window.history.replaceState(window.history.state, "", path(serverId));
+    };
+    let live = true;
+    const unsubscribe = sync.engine.onEvent((event) => {
+      if (event.type === "id-assigned" && event.kind === kind && event.localId === opened) moveTo(event.id);
+    });
+    // It may have reached the server before this editor opened (a new item syncs within a second).
+    if (isLocalId(opened)) {
+      void sync.engine.resolveId(opened).then((resolved) => {
+        if (live && resolved !== opened) moveTo(resolved);
+      });
+    }
+    return () => {
+      live = false;
+      unsubscribe();
+    };
+  }, [sync, kind, path, id]);
   return id;
 }
 

@@ -5,15 +5,25 @@ import { useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
 import { SyncProvider } from "@/lib/offline/provider";
 
+/**
+ * Never retry auth failures, or requests that couldn't reach the server
+ * (offline: say so at once; queries refetch when the connection returns).
+ */
+function shouldRetry(error: unknown) {
+  return !(error instanceof ApiError && (error.isUnauthorized || error.status === 403 || error.isNetworkError));
+}
+
 export function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        // Never retry auth failures; retry other failures twice.
-        retry: (failureCount, error) =>
-          !(error instanceof ApiError && (error.isUnauthorized || error.status === 403)) && failureCount < 2,
+        // Screens read the local copy, which works offline: never wait for the
+        // browser to report a connection (React Query's default pauses them).
+        networkMode: "always",
+        retry: (failureCount, error) => shouldRetry(error) && failureCount < 2,
       },
+      mutations: { networkMode: "always" },
     },
   });
 }

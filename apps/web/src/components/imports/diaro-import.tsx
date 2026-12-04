@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { ApiError } from "@/lib/api/client";
 import { importDiaro, type ImportItem, type ImportReport } from "@/lib/imports/api";
-import { useOfflineSync } from "@/lib/offline/provider";
+import { NEEDS_CONNECTION, useOfflineSync, useOnline } from "@/lib/offline/provider";
 import { poemKeys } from "@/lib/poems/api";
 import { displayTitle, formatDate, languages, statusLabels } from "@/lib/poems/format";
 
@@ -25,6 +25,7 @@ function languageLabel(code: string | null) {
 /** Upload a Diaro backup, review what will happen, then import. */
 export function DiaroImport() {
   const sync = useOfflineSync();
+  const online = useOnline();
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
 
@@ -67,12 +68,18 @@ export function DiaroImport() {
             <span className="text-sm font-medium">Diaro backup</span>
             <input
               type="file"
+              disabled={!online}
               accept=".zip,.xml,application/zip,text/xml"
               onChange={onFile}
               className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-surface file:px-3 file:py-1.5"
             />
           </label>
 
+          {!online && (
+            <p className="mt-3 text-sm text-muted" role="status">
+              Importing needs a connection. Try again when you&apos;re online.
+            </p>
+          )}
           {preview.isPending && (
             <p className="mt-6 text-muted" role="status">
               Reading the backup…
@@ -88,6 +95,7 @@ export function DiaroImport() {
               report={preview.data}
               importing={commit.isPending}
               error={commit.isError ? errorMessage(commit.error) : null}
+              online={online}
               onImport={() => commit.mutate(file)}
             />
           )}
@@ -101,10 +109,12 @@ function Preview({
   report,
   importing,
   error,
+  online,
   onImport,
 }: {
   report: ImportReport;
   importing: boolean;
+  online: boolean;
   error: string | null;
   onImport: () => void;
 }) {
@@ -122,7 +132,8 @@ function Preview({
         </p>
         <button
           type="button"
-          disabled={importing || toImport.length === 0}
+          disabled={importing || toImport.length === 0 || !online}
+          title={online ? undefined : NEEDS_CONNECTION}
           onClick={onImport}
           className="rounded-md bg-accent px-4 py-2 font-medium text-accent-foreground disabled:opacity-60"
         >

@@ -46,6 +46,11 @@ export type SyncEvent =
  * another device). Like a 409 from the server, the editor's version is kept
  * as a version and the editor should load the latest text.
  */
+export interface StoredAccount {
+  id: string;
+  displayName: string;
+}
+
 export class LocalConflictError extends Error {
   readonly isConflict = true;
   constructor(message = "Changed elsewhere") {
@@ -97,6 +102,7 @@ export interface SyncEngineOptions {
 
 const CURSOR = "cursor";
 const OWNER = "owner";
+const PROFILE = "profile";
 const ID_MAP = "idMap";
 
 /** Why a push stopped early. */
@@ -153,12 +159,25 @@ export class SyncEngine {
   }
 
   /** The local copy belongs to one account; another account signing in starts afresh. */
-  async useAccount(userId: string): Promise<void> {
+  async useAccount(userId: string, displayName?: string): Promise<void> {
     const owner = await this.db.get("meta", OWNER);
     if (owner !== undefined && owner !== userId) await clearOfflineDb(this.db);
     await this.db.put("meta", userId, OWNER);
+    if (displayName !== undefined) await this.db.put("meta", { id: userId, displayName }, PROFILE);
     await this.setStatus({});
     this.accountKnown();
+  }
+
+  /**
+   * Whose copy this browser holds, so the app can open offline when the
+   * server can't confirm the session. Undefined before the first sign-in
+   * (or after signing out).
+   */
+  async storedAccount(): Promise<StoredAccount | undefined> {
+    const owner = await this.db.get("meta", OWNER);
+    if (owner === undefined || (await this.db.get("meta", CURSOR)) === undefined) return undefined;
+    const profile = (await this.db.get("meta", PROFILE)) as StoredAccount | undefined;
+    return profile?.id === owner ? profile : { id: owner as string, displayName: "" };
   }
 
   /** Before the first full download, lists would look empty: download first (no-op once done or offline). */

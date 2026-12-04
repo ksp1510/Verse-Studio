@@ -1,19 +1,21 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PoemDraft } from "@/lib/poems/api";
 import { setupStudio } from "@/test/studio";
 import { CollectionEditorRoute } from "./collection-editor";
 
 const route = vi.hoisted(() => ({ id: "" }));
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: route.id }),
+  usePathname: () => `/collections/${encodeURIComponent(route.id)}`,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 const draft = (title: string): PoemDraft & { clientId: string; writtenAt: string } => ({
   title, body: title.toLowerCase(), language: "en", status: "DRAFT", tags: [], clientId: title, writtenAt: "2026-12-01T00:00:00Z",
 });
+
+beforeEach(() => window.history.replaceState(null, "", "/"));
 
 describe("CollectionEditorRoute", () => {
   it("reorders and adds poems, saving to this browser and then the server", async () => {
@@ -47,8 +49,8 @@ describe("CollectionEditorRoute", () => {
   });
 
   it("builds a collection offline with a poem written offline", async () => {
-    const { server, engine, render } = await setupStudio();
-    server.online = false;
+    const { server, engine, render, setOnline } = await setupStudio();
+    setOnline(false);
     const poem = await engine.createPoem({ title: "Train" });
     const collection = await engine.createCollection("Journeys");
     route.id = collection.id;
@@ -60,7 +62,7 @@ describe("CollectionEditorRoute", () => {
     await user.click(await screen.findByRole("button", { name: "Add Train" }));
     await screen.findByText(/^Saved/, {}, { timeout: 3000 });
 
-    server.online = true;
+    setOnline(true);
     await engine.sync();
     const [savedPoem] = server.poems.values();
     const [saved] = server.collections.values();

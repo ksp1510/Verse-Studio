@@ -125,7 +125,7 @@ Every save carries the version the page started from, so two places can never si
 
 ### Writing offline
 
-With the app open, you can keep working when the connection drops (a train, a café, a laptop waking from sleep):
+You can keep working when the connection drops (a train, a café, a laptop waking from sleep), and you can open Verse Studio without one, as long as you've used it online in this browser before:
 
 - **Write and edit poems.** Everything saves in this browser straight away.
 - **Start new poems and collections.** They get their proper address once they reach the server; the editor stays open while that happens.
@@ -134,9 +134,9 @@ With the app open, you can keep working when the connection drops (a train, a ca
 
 When the connection returns, your changes are sent in the order you made them. If someone (you, on another device) changed the same poem meanwhile, the newer text wins and yours is kept in Versions as *From another tab or device*; the editor tells you when this happens.
 
-**These need a connection** and say so if you try them offline: version history (viewing, saving and restoring versions), exports and PDF/print, Delete forever, deleting a collection (unless it was made offline and never synced), and importing from Diaro. A poem that has never been on this device (for example, one written elsewhere a moment ago) can't be opened offline.
+**These need a connection**, and are greyed out while you're offline (hover for *Needs a connection*): version history, exports and PDF/print, Delete forever, deleting a collection (unless it was made offline and never synced), Export all, and importing from Diaro. A poem that has never been on this device (for example, one written elsewhere a moment ago) can't be opened offline.
 
-*Opening Verse Studio without a connection (with no tab already open) arrives in the next update.*
+**Opening without a connection.** After you've signed in online once, this browser keeps the app itself (not your poems: those live in the browser's own storage, as above), so typing the address or reopening a closed tab works offline. The studio opens on this browser's copy without asking the server who you are; once the connection returns it checks your session, and if it has expired you're asked to sign in again (changes waiting to sync are kept). Pages you've never opened on this device, such as the planned screens, say they aren't available offline. Signing out still removes your poems from this browser.
 
 ### Sync status
 

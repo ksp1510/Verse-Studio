@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -13,7 +13,9 @@ import {
   type CollectionDraft,
   type Section,
 } from "@/lib/collections/api";
-import { useOfflineSync, useStableId } from "@/lib/offline/provider";
+import { isLocalId } from "@/lib/offline/db";
+import { useRouteId } from "@/lib/route-id";
+import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId } from "@/lib/offline/provider";
 import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
 import type { CollectionBody } from "@/lib/offline/sync-api";
 import { collectionBody } from "@/lib/offline/sync-engine";
@@ -53,7 +55,7 @@ const smallButton =
 const collectionPath = (id: string) => `/collections/${id}`;
 
 export function CollectionEditorRoute() {
-  const { id: routeId } = useParams<{ id: string }>();
+  const routeId = useRouteId();
   const studio = useStudio();
   const id = useStableId("collection", routeId, collectionPath);
 
@@ -200,6 +202,7 @@ function CollectionEditor({
     }
   }
 
+  const online = useOnline();
   const remove = useMutation({
     mutationFn: async () => {
       await saverRef.current?.flush();
@@ -411,26 +414,31 @@ function CollectionEditor({
         </fieldset>
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted">
-          <span className="flex items-center gap-3">
+          <fieldset
+            disabled={!online}
+            title={online ? undefined : NEEDS_CONNECTION}
+            className="flex items-center gap-3 disabled:opacity-50"
+          >
             <button
               type="button"
-              className="font-medium text-foreground hover:underline"
+              className="font-medium text-foreground enabled:hover:underline"
               onClick={() => void openPreview()}
             >
               Preview manuscript / PDF
             </button>
             <span>Export</span>
-            <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("md")}>
+            <button type="button" className="enabled:hover:text-foreground enabled:hover:underline" onClick={() => void download("md")}>
               Markdown
             </button>
-            <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("txt")}>
+            <button type="button" className="enabled:hover:text-foreground enabled:hover:underline" onClick={() => void download("txt")}>
               Text
             </button>
-          </span>
+          </fieldset>
           <button
             type="button"
-            disabled={remove.isPending}
-            className="text-danger hover:underline disabled:opacity-60"
+            disabled={remove.isPending || !(online || isLocalId(id))}
+            title={online || isLocalId(id) ? undefined : NEEDS_CONNECTION}
+            className="text-danger enabled:hover:underline disabled:opacity-50"
             onClick={() => {
               if (window.confirm("Delete this collection? Its poems stay in your library.")) remove.mutate();
             }}

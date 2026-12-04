@@ -261,6 +261,20 @@ describe("SyncEngine", () => {
     expect(await engine.allPoems()).toHaveLength(0);
   });
 
+  it("remembers whose copy it holds, for opening offline, until sign-out", async () => {
+    const { engine } = await setup();
+    expect(await engine.storedAccount()).toBeUndefined(); // nothing downloaded yet: nothing to open
+    await engine.useAccount("me", "Kishan");
+    await engine.sync();
+    expect(await engine.storedAccount()).toEqual({ id: "me", displayName: "Kishan" });
+
+    await engine.useAccount("me"); // opened offline: the name isn't known, keep the stored one
+    expect(await engine.storedAccount()).toEqual({ id: "me", displayName: "Kishan" });
+
+    await engine.forget();
+    expect(await engine.storedAccount()).toBeUndefined();
+  });
+
   it("downloads everything again when the cursor is too old, keeping unsent work", async () => {
     const { server, engine } = await setup();
     const a = await server.createPoem({ ...draft("a"), clientId: "x", writtenAt: "" });

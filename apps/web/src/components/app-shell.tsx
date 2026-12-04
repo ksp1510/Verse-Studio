@@ -5,19 +5,31 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
-import { authKeys, fetchCurrentUser, logout } from "@/lib/auth/api";
+import { authKeys, fetchCurrentUser, logout, type CurrentUser } from "@/lib/auth/api";
 import { isActive, navigation } from "@/lib/navigation";
 import { useOfflineSync, useSyncForAccount } from "@/lib/offline/provider";
+import type { SyncEngine } from "@/lib/offline/sync-engine";
+import { registerServiceWorker } from "@/lib/offline/service-worker";
 import { SyncStatusIndicator } from "./sync-status";
 
 /**
  * Authenticated layout: confirms the session with the API, then renders the
- * navigation from TDD §13. Any 401 sends the user back to /login.
+ * navigation from TDD §13. Any 401 sends the user back to /login. When the
+ * server can't be reached, the studio opens on this browser's copy if it
+ * holds one (ADR 0004), and confirms the session once back online.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const me = useQuery({ queryKey: authKeys.me, queryFn: fetchCurrentUser });
+  const sync = useOfflineSync();
+  const engine = sync?.engine;
+  const me = useQuery({
+    queryKey: authKeys.me,
+    queryFn: () => currentUserOrOfflineCopy(engine!),
+    enabled: Boolean(engine),
+    // Opened offline: keep asking (one small request) until the server confirms the session.
+    refetchInterval: (query) => (query.state.data?.offline ? 15_000 : false),
+  });
 
   const unauthorized = me.error instanceof ApiError && me.error.isUnauthorized;
 
@@ -27,8 +39,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (unauthorized) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
   }, [unauthorized, router]);
 
-  const sync = useOfflineSync();
-  useSyncForAccount(me.data?.id);
+  const account = me.data;
+  const confirmed = Boolean(account && !account.offline);
+  useSyncForAccount(account?.id, confirmed ? account?.displayName : undefined);
+
+  useEffect(() => {
+    if (confirmed) registerServiceWorker();
+  }, [confirmed]);
 
   const signOut = useMutation({
     mutationFn: logout,
@@ -84,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Suspense>
           <div className="space-y-2 border-t border-border px-5 py-4 text-sm">
             <SyncStatusIndicator />
-            <p className="truncate font-medium">{me.data?.displayName}</p>
+            <p className="truncate font-medium">{account?.displayName}</p>
             <button
               className="text-muted underline-offset-2 hover:underline"
               onClick={confirmSignOut}
@@ -98,6 +115,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </>
   );
+}
+
+/** The signed-in writer, or `offline: true` with whose copy this browser holds. */
+type ShellAccount = Pick<CurrentUser, "id" | "displayName"> & { offline?: boolean };
+
+/**
+ * Asks the server who is signed in. When it can't be reached (offline, or the
+ * API is down) and this browser holds a copy, opens that copy instead: the
+ * session is confirmed when the connection returns, and an expired one then
+ * sends the writer to sign in, with unsent changes kept.
+ */
+export async function currentUserOrOfflineCopy(engine: SyncEngine): Promise<ShellAccount> {
+  try {
+    return await fetchCurrentUser();
+  } catch (error) {
+    const unreachable = error instanceof ApiError && (error.isNetworkError || error.status >= 500);
+    const stored = unreachable ? await engine.storedAccount() : undefined;
+    if (!stored) throw error;
+    return { ...stored, offline: true };
+  }
 }
 
 /** Reads the URL, so it renders inside <Suspense>; the fallback is the same nav without highlighting. */

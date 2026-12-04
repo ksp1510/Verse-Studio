@@ -2,10 +2,12 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
-import { useOfflineSync, useStableId } from "@/lib/offline/provider";
+import { isLocalId } from "@/lib/offline/db";
+import { useRouteId } from "@/lib/route-id";
+import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId } from "@/lib/offline/provider";
 import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
 import { sameDraft } from "@/lib/offline/sync-engine";
 import {
@@ -28,7 +30,7 @@ import { VersionsPanel } from "./versions-panel";
 const poemPath = (id: string) => `/write/${id}`;
 
 export function PoemEditorRoute() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRouteId();
   const current = useStableId("poem", id, poemPath);
   return <PoemLoader key={current} id={current} />;
 }
@@ -124,6 +126,7 @@ function PoemEditor({
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const online = useOnline();
   const [actionError, setActionError] = useState<string | null>(null);
   /** The text this editor last loaded or saved: saves are refused if the poem changed underneath it. */
   const basedOn = useRef<PoemDraft>(draftOf(initial));
@@ -247,8 +250,10 @@ function PoemEditor({
               </span>
               <button
                 type="button"
-                className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40"
+                className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
                 aria-expanded={versionsOpen}
+                disabled={!online && !versionsOpen}
+                title={online ? undefined : NEEDS_CONNECTION}
                 onClick={() => setVersionsOpen((open) => !open)}
               >
                 Versions
@@ -338,18 +343,22 @@ function PoemEditor({
             <span>
               {countWords(draft.body)} words · {countLines(draft.body)} lines
             </span>
-            <span className="flex items-center gap-3">
+            <fieldset
+              disabled={!online}
+              title={online ? undefined : NEEDS_CONNECTION}
+              className="flex items-center gap-3 disabled:opacity-50"
+            >
               <span>Export</span>
-              <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("txt")}>
+              <button type="button" className="enabled:hover:text-foreground enabled:hover:underline" onClick={() => void download("txt")}>
                 Text
               </button>
-              <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("md")}>
+              <button type="button" className="enabled:hover:text-foreground enabled:hover:underline" onClick={() => void download("md")}>
                 Markdown
               </button>
-              <button type="button" className="hover:text-foreground hover:underline" onClick={() => void openPrint()}>
+              <button type="button" className="enabled:hover:text-foreground enabled:hover:underline" onClick={() => void openPrint()}>
                 PDF / Print
               </button>
-            </span>
+            </fieldset>
             <button
               type="button"
               className="hover:text-danger hover:underline disabled:opacity-60"
@@ -407,6 +416,7 @@ function TrashedPoem({
   onRestored: () => void;
 }) {
   const router = useRouter();
+  const online = useOnline() || isLocalId(id);
   const restore = useMutation({ mutationFn: () => studio.restorePoem(id), onSuccess: onRestored });
   const destroy = useMutation({
     mutationFn: () => studio.deletePoemForever(id),
@@ -428,7 +438,8 @@ function TrashedPoem({
           </button>
           <button
             className="rounded-md border border-border px-3 py-1.5 text-danger disabled:opacity-60"
-            disabled={destroy.isPending}
+            disabled={destroy.isPending || !online}
+            title={online ? undefined : NEEDS_CONNECTION}
             onClick={() => {
               if (window.confirm("Delete this poem and all its versions forever? This can't be undone.")) {
                 destroy.mutate();
