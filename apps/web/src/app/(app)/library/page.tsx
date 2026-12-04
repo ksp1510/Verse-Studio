@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { PlannedScreen } from "@/components/planned-screen";
+import { Suspense } from "react";
+import { LibraryView } from "@/components/poems/library-view";
 
 export const metadata: Metadata = { title: "Poetry Library" };
 
 export default function Page() {
-  return <PlannedScreen href="/library" />;
+  return (
+    <Suspense fallback={<p className="text-muted">Loading poems…</p>}>
+      <LibraryView />
+    </Suspense>
+  );
 }

@@ -1,0 +1,48 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { listPoems, poemKeys } from "@/lib/poems/api";
+import { PoemCard } from "./poem-card";
+import { useNewPoem } from "./use-new-poem";
+
+const RECENT = { sort: "updated", size: 5 } as const;
+
+/** Writing Studio landing: start a poem or continue a recent one. */
+export function WriteHome() {
+  const newPoem = useNewPoem();
+  const recent = useQuery({ queryKey: poemKeys.list(RECENT), queryFn: () => listPoems(RECENT) });
+
+  return (
+    <section className="mx-auto max-w-2xl">
+      <h1 className="font-serif text-3xl">Writing Studio</h1>
+      <p className="mt-1 text-muted">Everything saves as you write. Earlier text stays in each poem&apos;s versions.</p>
+      <button
+        type="button"
+        disabled={newPoem.isPending}
+        onClick={() => newPoem.mutate()}
+        className="mt-6 rounded-md bg-accent px-4 py-2 font-medium text-accent-foreground disabled:opacity-60"
+      >
+        {newPoem.isPending ? "Starting…" : "Start a new poem"}
+      </button>
+      {newPoem.isError && <p className="mt-2 text-sm text-danger">Couldn&apos;t create a poem. Try again.</p>}
+
+      {recent.data && recent.data.items.length > 0 && (
+        <div className="mt-10">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Continue writing</h2>
+            <Link href="/library" className="text-sm text-muted hover:underline">
+              All poems →
+            </Link>
+          </div>
+          <ul className="space-y-3">
+            {recent.data.items.map((poem) => (
+              <PoemCard key={poem.id} poem={poem} />
+            ))}
+          </ul>
+        </div>
+      )}
+      {recent.isError && <p className="mt-6 text-sm text-muted">Couldn&apos;t load recent poems.</p>}
+    </section>
+  );
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedScreen } from "@/components/planned-screen";
+import { WriteHome } from "@/components/poems/write-home";
 
 export const metadata: Metadata = { title: "Writing Studio" };
 
 export default function Page() {
-  return <PlannedScreen href="/write" />;
+  return <WriteHome />;
 }

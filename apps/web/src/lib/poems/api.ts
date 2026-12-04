@@ -1,0 +1,152 @@
+import { apiFetch } from "@/lib/api/client";
+import type { Page } from "@/lib/api/types";
+
+/** Mirrors com.versestudio.poems.domain.PoemStatus. */
+export type PoemStatus = "DRAFT" | "REVISING" | "FINISHED";
+
+export type VersionKind = "AUTO" | "MANUAL" | "BEFORE_RESTORE" | "CONFLICT";
+
+export type PoemSort = "updated" | "created" | "title";
+
+/** The fields the writer edits; PUT sends all of them. */
+export interface PoemDraft {
+  title: string;
+  body: string;
+  language: string | null;
+  status: PoemStatus;
+  tags: string[];
+}
+
+export interface Poem extends PoemDraft {
+  id: string;
+  wordCount: number;
+  lineCount: number;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface PoemSummary extends Omit<Poem, "body"> {
+  excerpt: string;
+}
+
+export interface VersionSummary {
+  id: string;
+  revision: number;
+  kind: VersionKind;
+  label: string | null;
+  title: string;
+  excerpt: string;
+  wordCount: number;
+  createdAt: string;
+}
+
+export interface Version {
+  id: string;
+  poemId: string;
+  revision: number;
+  kind: VersionKind;
+  label: string | null;
+  title: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface PoemListParams {
+  q?: string;
+  status?: PoemStatus;
+  tag?: string;
+  language?: string;
+  trashed?: boolean;
+  sort?: PoemSort;
+  page?: number;
+  size?: number;
+}
+
+export const poemKeys = {
+  all: ["poems"] as const,
+  lists: () => [...poemKeys.all, "list"] as const,
+  list: (params: PoemListParams) => [...poemKeys.lists(), params] as const,
+  tags: () => [...poemKeys.all, "tags"] as const,
+  detail: (id: string) => [...poemKeys.all, "detail", id] as const,
+  versions: (id: string) => [...poemKeys.all, "detail", id, "versions"] as const,
+  version: (id: string, versionId: string) => [...poemKeys.versions(id), versionId] as const,
+};
+
+export function toQueryString(params: PoemListParams): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "" || value === false) continue;
+    search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+export function listPoems(params: PoemListParams) {
+  return apiFetch<Page<PoemSummary>>(`/poems${toQueryString(params)}`);
+}
+
+export function listTags() {
+  return apiFetch<string[]>("/poems/tags");
+}
+
+export function getPoem(id: string) {
+  return apiFetch<Poem>(`/poems/${encodeURIComponent(id)}`);
+}
+
+export function createPoem(draft: Partial<PoemDraft> = {}) {
+  return apiFetch<Poem>("/poems", { method: "POST", body: draft });
+}
+
+export function updatePoem(id: string, draft: PoemDraft, expectedRevision: number) {
+  return apiFetch<Poem>(`/poems/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: { ...draft, expectedRevision },
+  });
+}
+
+export function trashPoem(id: string) {
+  return apiFetch<void>(`/poems/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function deletePoemForever(id: string) {
+  return apiFetch<void>(`/poems/${encodeURIComponent(id)}?permanent=true`, { method: "DELETE" });
+}
+
+export function restorePoem(id: string) {
+  return apiFetch<Poem>(`/poems/${encodeURIComponent(id)}/restore`, { method: "POST" });
+}
+
+export function listVersions(id: string) {
+  return apiFetch<Page<VersionSummary>>(`/poems/${encodeURIComponent(id)}/versions`);
+}
+
+export function getVersion(id: string, versionId: string) {
+  return apiFetch<Version>(`/poems/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`);
+}
+
+export function saveVersion(id: string, label?: string) {
+  return apiFetch<Version>(`/poems/${encodeURIComponent(id)}/versions`, {
+    method: "POST",
+    body: { label: label || null },
+  });
+}
+
+export function restoreVersion(id: string, versionId: string, expectedRevision: number) {
+  return apiFetch<Poem>(
+    `/poems/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
+    { method: "POST", body: { expectedRevision } },
+  );
+}
+
+export function draftOf(poem: Poem): PoemDraft {
+  return {
+    title: poem.title,
+    body: poem.body,
+    language: poem.language,
+    status: poem.status,
+    tags: poem.tags,
+  };
+}
