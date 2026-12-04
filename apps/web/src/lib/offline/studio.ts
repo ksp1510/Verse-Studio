@@ -53,6 +53,12 @@ export function makeStudio(engine: SyncEngine) {
   return {
     resolveId: (id: string) => engine.resolveId(id),
 
+    /** Before something the server makes from the whole library (Export all): send everything waiting. */
+    async allOnServer(): Promise<void> {
+      await engine.sync();
+      if (engine.currentStatus.pending > 0) throw needsConnection();
+    },
+
     /**
      * The server id of an item whose latest changes have reached the server,
      * for things the server does (exports, print, versions). Needs a connection.

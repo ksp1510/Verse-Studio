@@ -71,6 +71,19 @@ export function LibraryView() {
   });
   const tags = useQuery({ queryKey: poemKeys.tags(), queryFn: () => studio!.listTags(), enabled: Boolean(studio) });
 
+  // Built on click, not while rendering: the time zone must be the browser's, never the server's.
+  const exportAll = useMutation({
+    mutationFn: async () => {
+      await studio!.allOnServer();
+      const link = document.createElement("a");
+      link.href = libraryExportUrl("md");
+      link.download = "";
+      document.body.append(link);
+      link.click();
+      link.remove();
+    },
+  });
+
   const filtered = Boolean(params.q || params.status || params.tag);
   const trashed = params.trashed ?? false;
 
@@ -84,14 +97,15 @@ export function LibraryView() {
               <Link href="/library/import" className="text-muted underline-offset-2 hover:underline">
                 Import
               </Link>
-              <a
-                href={libraryExportUrl("md")}
-                download
+              <button
+                type="button"
+                disabled={exportAll.isPending}
                 title="Every poem outside the trash, as Markdown files in a zip"
-                className="text-muted underline-offset-2 hover:underline"
+                className="text-muted underline-offset-2 hover:underline disabled:opacity-60"
+                onClick={() => exportAll.mutate()}
               >
-                Export all
-              </a>
+                {exportAll.isPending ? "Preparing…" : "Export all"}
+              </button>
             </>
           )}
           <Link
@@ -112,6 +126,7 @@ export function LibraryView() {
           )}
         </div>
       </div>
+      {exportAll.isError && <p className="mt-2 text-sm text-danger">{failureMessage(exportAll.error)}</p>}
       {newPoem.isError && <p className="mt-2 text-sm text-danger">Couldn&apos;t create a poem. Try again.</p>}
 
       <div className="mt-6 flex flex-wrap gap-2">
