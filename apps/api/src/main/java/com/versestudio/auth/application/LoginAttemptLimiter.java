@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,6 +28,7 @@ public class LoginAttemptLimiter {
     private final int maxFailures;
     private final Duration lockout;
 
+    @Autowired
     public LoginAttemptLimiter(Clock clock, VerseSecurityProperties properties) {
         this(clock, properties.maxLoginFailures(), properties.loginLockout());
     }

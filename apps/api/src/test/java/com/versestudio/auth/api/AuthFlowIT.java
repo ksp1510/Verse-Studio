@@ -7,24 +7,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mongodb.client.MongoClients;
 import jakarta.servlet.http.Cookie;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
 
 /**
  * End-to-end session flow against a real MongoDB (sessions, users, audit logs).
- * Requires Docker. Each test uses its own client address so login throttling
- * state does not leak between tests.
+ * Starts MongoDB with Testcontainers (needs Docker), or, when
+ * {@code VERSE_TEST_MONGODB_URI} is set (e.g. {@code mongodb://localhost:27017}),
+ * uses that server with a throwaway database that is dropped afterwards.
+ * Each test uses its own client address so login throttling state does not
+ * leak between tests.
  */
 @SpringBootTest(properties = {
     "verse.owner.email=Owner@Example.com",
@@ -34,12 +39,32 @@ import org.testcontainers.mongodb.MongoDBContainer;
     "verse.security.max-login-failures=3"
 })
 @AutoConfigureMockMvc
-@Testcontainers
 class AuthFlowIT {
 
-    @Container
-    @ServiceConnection
-    static MongoDBContainer mongo = new MongoDBContainer("mongo:8.0");
+    private static final String EXTERNAL_MONGO_URI = System.getenv("VERSE_TEST_MONGODB_URI");
+    private static final String DATABASE = "verse_studio_it_" + UUID.randomUUID().toString().replace("-", "");
+
+    @DynamicPropertySource
+    static void mongoProperties(DynamicPropertyRegistry registry) {
+        String serverUri;
+        if (EXTERNAL_MONGO_URI != null && !EXTERNAL_MONGO_URI.isBlank()) {
+            serverUri = EXTERNAL_MONGO_URI.replaceAll("/+$", "");
+        } else {
+            MongoDBContainer container = new MongoDBContainer("mongo:8.0");
+            container.start(); // stopped by Testcontainers' reaper when the JVM exits
+            serverUri = container.getConnectionString();
+        }
+        registry.add("spring.mongodb.uri", () -> serverUri + "/" + DATABASE);
+    }
+
+    @AfterAll
+    static void dropExternalDatabase() {
+        if (EXTERNAL_MONGO_URI != null && !EXTERNAL_MONGO_URI.isBlank()) {
+            try (var client = MongoClients.create(EXTERNAL_MONGO_URI)) {
+                client.getDatabase(DATABASE).drop();
+            }
+        }
+    }
 
     @Autowired
     MockMvc mvc;

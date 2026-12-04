@@ -27,7 +27,7 @@ jobs:
           java-version: "21"
           cache: maven
       # Unit tests (surefire) and Testcontainers integration tests (failsafe, uses the runner's Docker).
-      - run: mvn -B verify
+      - run: ./mvnw -B verify
 
   web:
     name: Web (Next.js)

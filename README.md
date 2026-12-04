@@ -19,9 +19,9 @@ docker-compose.yml     Optional local MongoDB
 
 ## Prerequisites
 
-- Java 21 and Maven 3.9+
-- Node.js 22+
-- Docker (for the local MongoDB and the API integration tests)
+- Java 21 (Maven comes with the repo: `apps/api/mvnw`)
+- Node.js 22.22.2+ (or 24.15+; required by Next.js 16)
+- Docker for the local MongoDB and the API integration tests, or any MongoDB server (see Checks)
 
 ## First run
 
@@ -39,7 +39,7 @@ docker-compose.yml     Optional local MongoDB
    cd apps/api
    cp .env.example .env        # then edit: owner email, a 12+ character password
    set -a; source .env; set +a
-   mvn spring-boot:run
+   ./mvnw spring-boot:run
    ```
 
    On first start the API creates your owner account from `VERSE_OWNER_EMAIL` and `VERSE_OWNER_PASSWORD`. Once you see `Created owner account`, delete `VERSE_OWNER_PASSWORD` from `.env`. There is no sign-up page.
@@ -55,14 +55,13 @@ docker-compose.yml     Optional local MongoDB
 
    Open http://localhost:3000 and sign in. The browser only talks to Next.js; `/api/*` is forwarded to the API, so cookies stay first-party.
 
-Optional: run `mvn -N wrapper:wrapper` once in `apps/api` to add the Maven wrapper (`./mvnw`) and commit it.
-
 ## Checks
 
 | | Command |
 | --- | --- |
-| API unit + integration tests (needs Docker) | `cd apps/api && mvn verify` |
-| API unit tests only | `cd apps/api && mvn test` |
+| API unit + integration tests (needs Docker) | `cd apps/api && ./mvnw verify` |
+| Same, against a MongoDB you already run (no Docker) | `cd apps/api && VERSE_TEST_MONGODB_URI=mongodb://localhost:27017 ./mvnw verify` |
+| API unit tests only | `cd apps/api && ./mvnw test` |
 | Web lint / types / tests / build | `cd apps/web && npm run lint && npm run typecheck && npm test && npm run build` |
 
 CI runs all of these on every push to `main` and every pull request.
