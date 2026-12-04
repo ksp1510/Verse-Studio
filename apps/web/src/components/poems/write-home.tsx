@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { listPoems, poemKeys } from "@/lib/poems/api";
+import { useStudio } from "@/lib/offline/studio";
+import { poemKeys } from "@/lib/poems/api";
 import { PoemCard } from "./poem-card";
 import { useNewPoem } from "./use-new-poem";
 
@@ -11,7 +12,12 @@ const RECENT = { sort: "updated", size: 5 } as const;
 /** Writing Studio landing: start a poem or continue a recent one. */
 export function WriteHome() {
   const newPoem = useNewPoem();
-  const recent = useQuery({ queryKey: poemKeys.list(RECENT), queryFn: () => listPoems(RECENT) });
+  const studio = useStudio();
+  const recent = useQuery({
+    queryKey: poemKeys.list(RECENT),
+    queryFn: () => studio!.listPoems(RECENT),
+    enabled: Boolean(studio),
+  });
 
   return (
     <section className="mx-auto max-w-2xl">

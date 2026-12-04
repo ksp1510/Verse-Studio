@@ -41,6 +41,53 @@ export type SyncEvent =
   /** Data changed (here, or from the server); screens should re-read. */
   | { type: "data-changed"; source: "local" | "server" };
 
+/**
+ * The text an editor was showing changed underneath it (an edit arrived from
+ * another device). Like a 409 from the server, the editor's version is kept
+ * as a version and the editor should load the latest text.
+ */
+export class LocalConflictError extends Error {
+  readonly isConflict = true;
+  constructor(message = "Changed elsewhere") {
+    super(message);
+    this.name = "LocalConflictError";
+  }
+}
+
+/** What the server stores for a draft (mirrors PoemContent): compare drafts after this. */
+export function normalizeDraft(draft: PoemDraft): PoemDraft {
+  const tags: string[] = [];
+  for (const tag of draft.tags) {
+    const clean = tag.trim().replace(/\s+/g, " ").toLowerCase();
+    if (clean && !tags.includes(clean)) tags.push(clean);
+  }
+  return {
+    title: (draft.title ?? "").trim(),
+    body: (draft.body ?? "").replace(/\r\n?/g, "\n"),
+    language: draft.language?.trim() ? draft.language.trim() : null,
+    status: draft.status ?? "DRAFT",
+    tags,
+  };
+}
+
+/** Same text once tidied the way the server tidies it (so "Rain " and "Rain" match). */
+export function sameDraft(a: PoemDraft, b: PoemDraft): boolean {
+  const x = normalizeDraft(a);
+  const y = normalizeDraft(b);
+  return (
+    x.title === y.title && x.body === y.body && x.language === y.language && x.status === y.status &&
+    x.tags.join("\u0000") === y.tags.join("\u0000")
+  );
+}
+
+export const draftOfPoem = (poem: PoemDraft): PoemDraft => ({
+  title: poem.title,
+  body: poem.body,
+  language: poem.language ?? null,
+  status: poem.status,
+  tags: poem.tags,
+});
+
 export interface SyncEngineOptions {
   db: OfflineDb;
   api: SyncApi;
@@ -67,6 +114,9 @@ export class SyncEngine {
   private inFlight: number | null = null;
   private running: Promise<void> | null = null;
   private again = false;
+  private accountKnown!: () => void;
+  /** Reads wait for the signed-in account, so another account's leftovers are never shown. */
+  private readonly account = new Promise<void>((resolve) => (this.accountKnown = resolve));
 
   constructor(options: SyncEngineOptions) {
     this.db = options.db;
@@ -108,6 +158,50 @@ export class SyncEngine {
     if (owner !== undefined && owner !== userId) await clearOfflineDb(this.db);
     await this.db.put("meta", userId, OWNER);
     await this.setStatus({});
+    this.accountKnown();
+  }
+
+  /** Before the first full download, lists would look empty: download first (no-op once done or offline). */
+  async ensureDownloaded(): Promise<void> {
+    await this.account;
+    if ((await this.db.get("meta", CURSOR)) === undefined) await this.sync();
+  }
+
+  /** A poem newer than the last sync (made elsewhere moments ago), fetched and kept. */
+  async fetchPoem(id: string): Promise<LocalPoem> {
+    const poem = await this.api.getPoem(await this.resolveId(id));
+    await this.remember(poem);
+    return (await this.db.get("poems", poem.id)) ?? poem;
+  }
+
+  /** Keeps a poem fetched straight from the server (opened before it arrived in the feed). */
+  async remember(poem: LocalPoem): Promise<void> {
+    if (!(await this.hasPendingChanges(poem.id))) await this.storeServerPoem(poem);
+  }
+
+  /** After Delete forever succeeds on the server. */
+  async forgetPoem(id: string): Promise<void> {
+    const resolved = await this.resolveId(id);
+    const tx = this.db.transaction(["poems", "outbox"], "readwrite");
+    for (const entry of await tx.objectStore("outbox").index("byItem").getAll(resolved)) {
+      await tx.objectStore("outbox").delete(entry.seq!);
+    }
+    await tx.objectStore("poems").delete(resolved);
+    await tx.done;
+    await this.setStatus({});
+    this.emit({ type: "data-changed", source: "local" });
+  }
+
+  async forgetCollection(id: string): Promise<void> {
+    const resolved = await this.resolveId(id);
+    const tx = this.db.transaction(["collections", "outbox"], "readwrite");
+    for (const entry of await tx.objectStore("outbox").index("byItem").getAll(resolved)) {
+      await tx.objectStore("outbox").delete(entry.seq!);
+    }
+    await tx.objectStore("collections").delete(resolved);
+    await tx.done;
+    await this.setStatus({});
+    this.emit({ type: "data-changed", source: "local" });
   }
 
   /** Signing out: nothing of the writer's stays in this browser. */
@@ -122,6 +216,7 @@ export class SyncEngine {
 
   /** Follows a local id to the server id it was given, if any. */
   async resolveId(id: string): Promise<string> {
+    await this.account;
     if (!isLocalId(id)) return id;
     const map = ((await this.db.get("meta", ID_MAP)) ?? {}) as Record<string, string>;
     return map[id] ?? id;
@@ -132,6 +227,7 @@ export class SyncEngine {
   }
 
   async allPoems(): Promise<LocalPoem[]> {
+    await this.account;
     return this.db.getAll("poems");
   }
 
@@ -140,6 +236,7 @@ export class SyncEngine {
   }
 
   async allCollections(): Promise<LocalCollection[]> {
+    await this.account;
     return this.db.getAll("collections");
   }
 
@@ -172,8 +269,21 @@ export class SyncEngine {
     return poem;
   }
 
-  async updatePoem(id: string, draft: PoemDraft): Promise<LocalPoem> {
+  /**
+   * Saves the editor's text. `basedOn` is the text the editor last loaded or
+   * saved; if the local copy no longer matches it, an edit arrived from
+   * elsewhere: the editor's text is kept as a version (sent once online) and
+   * LocalConflictError is thrown so the editor loads the latest.
+   */
+  async updatePoem(id: string, draft: PoemDraft, basedOn?: PoemDraft): Promise<LocalPoem> {
     const current = await this.requirePoem(id);
+    if (basedOn && !sameDraft(draftOfPoem(current), basedOn)) {
+      if (!sameDraft(draftOfPoem(current), draft) && !isLocalId(current.id)) {
+        // Any revision below the current one makes the server keep it as a "conflict" version.
+        await this.write([], { kind: "poem.keep", itemId: current.id, draft, revision: Math.max(0, current.revision - 1) });
+      }
+      throw new LocalConflictError();
+    }
     const poem = withCounts({ ...current, ...draft, updatedAt: this.now().toISOString() });
     await this.write([["poems", poem]], { kind: "poem.update", itemId: poem.id });
     return poem;
@@ -212,8 +322,20 @@ export class SyncEngine {
   }
 
   /** Saves the whole structure, as the collection editor does. */
-  async updateCollection(id: string, body: CollectionBody): Promise<LocalCollection> {
+  /** Like updatePoem: `basedOn` is the structure the editor last saw; a mismatch throws LocalConflictError. */
+  async updateCollection(id: string, rawBody: CollectionBody, rawBasedOn?: CollectionBody): Promise<LocalCollection> {
     const current = await this.requireCollection(id);
+    // An editor may still hold temporary ids of poems that have since reached the server.
+    const map = ((await this.db.get("meta", ID_MAP)) ?? {}) as Record<string, string>;
+    const withServerIds = (c: CollectionBody): CollectionBody => ({
+      ...c,
+      sections: c.sections.map((s) => ({ ...s, poemIds: s.poemIds.map((p) => map[p] ?? p) })),
+    });
+    const body = withServerIds(rawBody);
+    const basedOn = rawBasedOn && withServerIds(rawBasedOn);
+    if (basedOn && JSON.stringify(collectionBody(current)) !== JSON.stringify(collectionBody(basedOn))) {
+      throw new LocalConflictError();
+    }
     const collection = { ...current, ...body, updatedAt: this.now().toISOString() };
     await this.write([["collections", collection]], { kind: "collection.update", itemId: collection.id });
     return collection;
@@ -413,6 +535,14 @@ export class SyncEngine {
         await this.storeServerPoem(await this.api.updatePoem(local.id, { title, body, language, status, tags }, local.revision));
         return;
       }
+      case "poem.keep":
+        try {
+          await this.api.updatePoem(entry.itemId, entry.draft, entry.revision);
+        } catch (error) {
+          // The expected answer: the server kept the text as a version and said "conflict".
+          if (!(error instanceof ApiError && error.isConflict)) throw error;
+        }
+        return;
       case "poem.trash":
         // No body comes back; a restore (needed before any edit) returns the new revision.
         await this.api.trashPoem(entry.itemId);
@@ -608,6 +738,15 @@ export class SyncEngine {
     await tx.objectStore("meta").delete(CURSOR);
     await tx.done;
   }
+}
+
+/** A collection's structure, tidied the way the server stores it. */
+export function collectionBody(c: CollectionBody): CollectionBody {
+  return {
+    title: c.title.trim(),
+    description: c.description.trim(),
+    sections: c.sections.map((s) => ({ id: s.id, title: s.title.trim(), poemIds: [...s.poemIds] })),
+  };
 }
 
 function withCounts(poem: LocalPoem): LocalPoem {

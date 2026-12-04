@@ -2,156 +2,9 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { PoemDraft } from "@/lib/poems/api";
-import { type LocalCollection, type LocalPoem, openOfflineDb } from "./db";
-import type { Changes, CollectionBody, SyncApi } from "./sync-api";
-import { type SyncEvent, SyncEngine } from "./sync-engine";
-
-const offline = () => new ApiError(0, "NETWORK", "offline");
-
-/** An in-memory server with the real rules: revisions, conflicts, clientId idempotency, a change feed. */
-class FakeServer implements SyncApi {
-  poems = new Map<string, LocalPoem>();
-  collections = new Map<string, LocalCollection>();
-  deleted: { kind: "POEM" | "COLLECTION"; id: string; deletedAt: string; seq: number }[] = [];
-  online = true;
-  calls: string[] = [];
-  private seq = 0;
-  private ids = 0;
-  private changedAt = new Map<string, number>();
-
-  private touch(id: string) {
-    this.changedAt.set(id, ++this.seq);
-  }
-
-  private check(call: string) {
-    if (!this.online) throw offline();
-    this.calls.push(call);
-  }
-
-  private poem(id: string) {
-    const poem = this.poems.get(id);
-    if (!poem) throw new ApiError(404, "NOT_FOUND", "Poem not found");
-    return poem;
-  }
-
-  /** Someone else edits the poem (another device). */
-  editElsewhere(id: string, body: string) {
-    const poem = this.poem(id);
-    this.poems.set(id, { ...poem, body, revision: poem.revision + 1 });
-    this.touch(id);
-  }
-
-  deleteForever(kind: "POEM" | "COLLECTION", id: string) {
-    (kind === "POEM" ? this.poems : this.collections).delete(id);
-    this.deleted.push({ kind, id, deletedAt: new Date().toISOString(), seq: ++this.seq });
-  }
-
-  async changes(since: string | null): Promise<Changes> {
-    this.check("changes");
-    const after = since ? Number(since) : 0;
-    const changed = (id: string) => (this.changedAt.get(id) ?? 0) > after;
-    return {
-      poems: [...this.poems.values()].filter((p) => changed(p.id)),
-      collections: [...this.collections.values()].filter((c) => changed(c.id)),
-      deletions: this.deleted.filter((d) => d.seq > after).map(({ kind, id, deletedAt }) => ({ kind, id, deletedAt })),
-      cursor: String(this.seq),
-      hasMore: false,
-    };
-  }
-
-  async createPoem(body: PoemDraft & { clientId: string; writtenAt: string }) {
-    this.check(`createPoem ${body.title}`);
-    const existing = [...this.poems.values()].find((p) => p.clientId === body.clientId);
-    if (existing) return existing;
-    const at = new Date().toISOString();
-    const poem: LocalPoem = {
-      ...body, id: `p${++this.ids}`, wordCount: 0, lineCount: 0, revision: 0,
-      createdAt: at, updatedAt: at, deletedAt: null,
-    };
-    this.poems.set(poem.id, poem);
-    this.touch(poem.id);
-    return poem;
-  }
-
-  async updatePoem(id: string, draft: PoemDraft, expectedRevision: number) {
-    this.check(`updatePoem ${id} ${draft.body}`);
-    const poem = this.poem(id);
-    if (poem.revision !== expectedRevision) throw new ApiError(409, "REVISION_CONFLICT", "stale");
-    const saved = { ...poem, ...draft, revision: poem.revision + 1 };
-    this.poems.set(id, saved);
-    this.touch(id);
-    return saved;
-  }
-
-  async trashPoem(id: string) {
-    this.check(`trashPoem ${id}`);
-    const poem = this.poem(id);
-    this.poems.set(id, { ...poem, deletedAt: new Date().toISOString(), revision: poem.revision + 1 });
-    this.touch(id);
-  }
-
-  async restorePoem(id: string) {
-    this.check(`restorePoem ${id}`);
-    const poem = this.poem(id);
-    const saved = { ...poem, deletedAt: null, revision: poem.revision + 1 };
-    this.poems.set(id, saved);
-    this.touch(id);
-    return saved;
-  }
-
-  async getPoem(id: string) {
-    this.check(`getPoem ${id}`);
-    return this.poem(id);
-  }
-
-  async createCollection(body: { title: string; description: string; clientId: string }) {
-    this.check(`createCollection ${body.title}`);
-    const at = new Date().toISOString();
-    const collection: LocalCollection = {
-      ...body, id: `c${++this.ids}`, sections: [{ id: "server-section", title: "", poemIds: [] }],
-      revision: 0, createdAt: at, updatedAt: at,
-    };
-    this.collections.set(collection.id, collection);
-    this.touch(collection.id);
-    return collection;
-  }
-
-  async updateCollection(id: string, body: CollectionBody, expectedRevision: number) {
-    this.check(`updateCollection ${id} ${body.sections.map((s) => s.poemIds.join(",")).join("|")}`);
-    const collection = this.collections.get(id)!;
-    if (collection.revision !== expectedRevision) throw new ApiError(409, "REVISION_CONFLICT", "stale");
-    const unknown = body.sections.flatMap((s) => s.poemIds).filter((p) => !this.poems.has(p));
-    if (unknown.length) throw new ApiError(400, "VALIDATION_FAILED", `unknown poems ${unknown}`);
-    const saved = { ...collection, ...body, revision: collection.revision + 1 };
-    this.collections.set(id, saved);
-    this.touch(id);
-    return saved;
-  }
-
-  async addPoemToCollection(id: string, poemId: string) {
-    this.check(`addPoem ${id} ${poemId}`);
-    const c = this.collections.get(id)!;
-    const sections = c.sections.map((s, i) => (i === c.sections.length - 1 ? { ...s, poemIds: [...s.poemIds, poemId] } : s));
-    const saved = { ...c, sections, revision: c.revision + 1 };
-    this.collections.set(id, saved);
-    this.touch(id);
-    return saved;
-  }
-
-  async removePoemFromCollection(id: string, poemId: string) {
-    this.check(`removePoem ${id} ${poemId}`);
-    const c = this.collections.get(id)!;
-    const saved = { ...c, sections: c.sections.map((s) => ({ ...s, poemIds: s.poemIds.filter((p) => p !== poemId) })), revision: c.revision + 1 };
-    this.collections.set(id, saved);
-    this.touch(id);
-    return saved;
-  }
-
-  async getCollection(id: string) {
-    this.check(`getCollection ${id}`);
-    return this.collections.get(id)!;
-  }
-}
+import { FakeServer } from "@/test/fake-server";
+import { openOfflineDb } from "./db";
+import { LocalConflictError, type SyncEvent, SyncEngine } from "./sync-engine";
 
 let dbCount = 0;
 async function setup() {
@@ -223,6 +76,53 @@ describe("SyncEngine", () => {
     expect(server.calls).toContain(`updatePoem ${a.id} mine, offline`);
   });
 
+  it("refuses an editor save based on text that changed underneath, keeping it as a version", async () => {
+    const { server, engine } = await setup();
+    const a = await server.createPoem({ ...draft("a"), clientId: "x", writtenAt: "" });
+    await engine.sync();
+    const seen = draft("a");
+
+    server.editElsewhere(a.id, "theirs");
+    await engine.sync(); // the other device's edit arrives while the editor shows "a"
+    await expect(engine.updatePoem(a.id, draft("mine"), seen)).rejects.toBeInstanceOf(LocalConflictError);
+    expect((await engine.getPoem(a.id))?.body).toBe("theirs");
+
+    server.calls = [];
+    await engine.sync();
+    // Sent against an older revision: the server keeps it as a conflict version and changes nothing.
+    expect(server.calls).toContain(`updatePoem ${a.id} mine`);
+    expect(server.poems.get(a.id)?.body).toBe("theirs");
+    expect(engine.currentStatus.pending).toBe(0);
+  });
+
+  it("doesn't mistake the server's tidying for a conflict", async () => {
+    const { server, engine } = await setup();
+    const a = await server.createPoem({ ...draft("a"), clientId: "x", writtenAt: "" });
+    await engine.sync();
+    const typed = { ...draft("a b"), title: "Rain ", tags: ["Love"] };
+    await engine.updatePoem(a.id, typed, draft("a"));
+    // The real server trims titles and lower-cases tags.
+    const update = server.updatePoem.bind(server);
+    server.updatePoem = (id, d, rev) => update(id, { ...d, title: d.title.trim(), tags: d.tags.map((t) => t.toLowerCase()) }, rev);
+    await engine.sync();
+    await expect(engine.updatePoem(a.id, { ...typed, body: "a b c" }, typed)).resolves.toBeDefined();
+  });
+
+  it("downloads before the first list, and remembers poems fetched directly", async () => {
+    const { server, engine } = await setup();
+    const a = await server.createPoem({ ...draft("a"), clientId: "x", writtenAt: "" });
+    await engine.ensureDownloaded();
+    expect(await engine.allPoems()).toHaveLength(1);
+    server.calls = [];
+    await engine.ensureDownloaded();
+    expect(server.calls).toEqual([]); // only the first time
+
+    await engine.remember({ ...a, id: "p-new", body: "fetched", clientId: null });
+    expect((await engine.getPoem("p-new"))?.body).toBe("fetched");
+    await engine.forgetPoem("p-new");
+    expect(await engine.getPoem("p-new")).toBeUndefined();
+  });
+
   it("keeps typing that happens while a sync is downloading", async () => {
     const { server, engine } = await setup();
     const a = await server.createPoem({ ...draft("a"), clientId: "x", writtenAt: "" });
@@ -278,6 +178,25 @@ describe("SyncEngine", () => {
     expect(local?.id).toBe(saved.id);
     expect(local?.sections[0].poemIds).toEqual([serverPoem.id]);
     expect(engine.currentStatus.pending).toBe(0);
+  });
+
+  it("translates temporary poem ids an open collection editor still holds", async () => {
+    const { server, engine } = await setup();
+    const c = await server.createCollection({ title: "C", description: "", clientId: "z" });
+    await engine.sync();
+    server.online = false;
+    const poem = await engine.createPoem({ title: "New" });
+    const seen = { title: "C", description: "", sections: [{ id: "server-section", title: "", poemIds: [] as string[] }] };
+    const withPoem = { ...seen, sections: [{ ...seen.sections[0], poemIds: [poem.id] }] };
+    await engine.updateCollection(c.id, withPoem, seen);
+    server.online = true;
+    await engine.sync(); // the poem gets its server id
+
+    // The editor saves again with the old temporary id: no conflict, no lost poem.
+    await engine.updateCollection(c.id, { ...withPoem, title: "C2" }, withPoem);
+    await engine.sync();
+    const serverPoemId = [...server.poems.keys()][0];
+    expect(server.collections.get(c.id)).toMatchObject({ title: "C2", sections: [{ poemIds: [serverPoemId] }] });
   });
 
   it("adds a poem to a collection without a revision, and resets a stale structure", async () => {

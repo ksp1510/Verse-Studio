@@ -1,31 +1,24 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import {
-  addPoemToCollection,
-  collectionKeys,
-  collectionsContaining,
-  displayCollectionTitle,
-  listCollections,
-} from "@/lib/collections/api";
+import { collectionKeys, displayCollectionTitle } from "@/lib/collections/api";
+import { useStudio } from "@/lib/offline/studio";
 
 /** In the poem editor: the collections this poem is in, and adding it to another. */
 export function PoemCollections({ poemId }: { poemId: string }) {
-  const queryClient = useQueryClient();
+  const studio = useStudio();
   const containing = useQuery({
     queryKey: collectionKeys.containing(poemId),
-    queryFn: () => collectionsContaining(poemId),
+    queryFn: () => studio!.collectionsContaining(poemId),
+    enabled: Boolean(studio),
   });
-  const all = useQuery({ queryKey: collectionKeys.list(), queryFn: listCollections });
-  const add = useMutation({
-    mutationFn: (collectionId: string) => addPoemToCollection(collectionId, poemId),
-    onSuccess: (collection) => {
-      queryClient.setQueryData(collectionKeys.detail(collection.id), collection);
-      void queryClient.invalidateQueries({ queryKey: collectionKeys.containing(poemId) });
-      void queryClient.invalidateQueries({ queryKey: collectionKeys.list() });
-    },
+  const all = useQuery({
+    queryKey: collectionKeys.list(),
+    queryFn: () => studio!.listCollections(),
+    enabled: Boolean(studio),
   });
+  const add = useMutation({ mutationFn: (collectionId: string) => studio!.addPoemToCollection(collectionId, poemId) });
 
   if (!containing.data) return null;
   const inIds = new Set(containing.data.map((c) => c.id));

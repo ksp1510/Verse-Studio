@@ -1,19 +1,17 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
+import { useOfflineSync, useStableId } from "@/lib/offline/provider";
+import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
+import { sameDraft } from "@/lib/offline/sync-engine";
 import {
-  deletePoemForever,
   draftOf,
   exportUrl,
-  getPoem,
   poemKeys,
-  restorePoem,
-  trashPoem,
-  updatePoem,
   type ExportFormat,
   type Poem,
   type PoemDraft,
@@ -27,29 +25,41 @@ import { TagInput } from "./tag-input";
 import { VersionsPanel } from "./versions-panel";
 
 /** Reads the poem id from the URL; render inside <Suspense>. */
+const poemPath = (id: string) => `/write/${id}`;
+
 export function PoemEditorRoute() {
   const { id } = useParams<{ id: string }>();
-  return <PoemLoader key={id} id={id} />;
+  const current = useStableId("poem", id, poemPath);
+  return <PoemLoader key={current} id={current} />;
 }
 
 function PoemLoader({ id }: { id: string }) {
-  const queryClient = useQueryClient();
-  // Bumped to remount the editor with the server's text (after a restore or a conflict).
+  const studio = useStudio();
+  // Bumped to remount the editor with the latest text (after a restore, a conflict, or an edit from elsewhere).
   const [generation, setGeneration] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const poem = useQuery({
     queryKey: poemKeys.detail(id),
-    queryFn: () => getPoem(id),
+    queryFn: () => studio!.getPoem(id),
+    enabled: Boolean(studio),
     refetchOnWindowFocus: false,
   });
 
-  if (poem.isPending) {
+  if (!studio || poem.isPending) {
     return <p className="text-muted" role="status">Opening poem…</p>;
   }
   if (poem.isError) {
     const notFound = poem.error instanceof ApiError && poem.error.status === 404;
+    const notHere = poem.error instanceof ApiError && poem.error.code === "NOT_AVAILABLE_OFFLINE";
     return (
       <div role="alert" className="max-w-xl space-y-3">
-        <p>{notFound ? "This poem doesn't exist or was deleted." : "Couldn't open this poem."}</p>
+        <p>
+          {notHere
+            ? "This poem isn't on this device yet. Open it again when you're online."
+            : notFound
+              ? "This poem doesn't exist or was deleted."
+              : "Couldn't open this poem."}
+        </p>
         <div className="flex gap-3 text-sm">
           {!notFound && (
             <button className="rounded-md border border-border px-3 py-1.5" onClick={() => poem.refetch()}>
@@ -64,20 +74,29 @@ function PoemLoader({ id }: { id: string }) {
     );
   }
 
-  function showServerCopy(latest: Poem) {
-    queryClient.setQueryData(poemKeys.detail(id), latest);
+  /** Remounts the editor with the latest text. */
+  async function reload(message: string | null = null) {
+    await poem.refetch();
+    setNotice(message);
     setGeneration((g) => g + 1);
   }
 
-  async function reload() {
-    const result = await poem.refetch();
-    if (result.data) showServerCopy(result.data);
-  }
-
   if (poem.data.deletedAt) {
-    return <TrashedPoem poem={poem.data} onRestored={showServerCopy} />;
+    return <TrashedPoem id={id} poem={poem.data} studio={studio} onRestored={() => reload()} />;
   }
-  return <PoemEditor key={generation} initial={poem.data} onReload={reload} onReplaced={showServerCopy} />;
+  return (
+    <>
+      {notice && (
+        <div role="status" className="mx-auto mb-4 flex max-w-2xl items-start justify-between gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
+          <p>{notice}</p>
+          <button type="button" className="text-muted hover:underline" onClick={() => setNotice(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+      <PoemEditor key={generation} id={id} initial={poem.data} studio={studio} onReload={reload} />
+    </>
+  );
 }
 
 const statusText: Record<SaveStatus, string> = {
@@ -89,44 +108,65 @@ const statusText: Record<SaveStatus, string> = {
 };
 
 function PoemEditor({
+  id,
   initial,
+  studio,
   onReload,
-  onReplaced,
 }: {
+  id: string;
   initial: Poem;
-  onReload: () => Promise<void>;
-  onReplaced: (poem: Poem) => void;
+  studio: Studio;
+  onReload: (notice?: string | null) => Promise<void>;
 }) {
-  const id = initial.id;
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const sync = useOfflineSync();
   const [draft, setDraft] = useState<PoemDraft>(() => draftOf(initial));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
   const [versionsOpen, setVersionsOpen] = useState(false);
-  const revision = useRef(initial.revision);
+  const [actionError, setActionError] = useState<string | null>(null);
+  /** The text this editor last loaded or saved: saves are refused if the poem changed underneath it. */
+  const basedOn = useRef<PoemDraft>(draftOf(initial));
   const saverRef = useRef<Autosaver<PoemDraft> | null>(null);
 
   useEffect(() => {
     const saver = new Autosaver<PoemDraft>({
+      // Saves go to this browser first (instant, works offline); syncing sends them on.
       save: async (value) => {
-        const saved = await updatePoem(id, value, revision.current);
-        revision.current = saved.revision;
+        const saved = await studio.savePoem(id, value, basedOn.current);
+        basedOn.current = value;
         setLastSavedAt(saved.updatedAt);
-        queryClient.setQueryData(poemKeys.detail(id), saved);
-        void queryClient.invalidateQueries({ queryKey: poemKeys.versions(id) });
-        void queryClient.invalidateQueries({ queryKey: poemKeys.lists() });
-        void queryClient.invalidateQueries({ queryKey: poemKeys.tags() });
       },
       onStatus: setStatus,
-      isConflict: (error) => error instanceof ApiError && error.isConflict,
+      isConflict: (error) => (error as { isConflict?: boolean } | null)?.isConflict === true,
     });
     saverRef.current = saver;
     return () => {
       // Leaving the page: save what's left, then stop.
       void saver.flush().finally(() => saver.dispose());
     };
-  }, [id, queryClient]);
+  }, [id, studio]);
+
+  // An edit from another device arrived: show it, unless the writer is mid-edit
+  // (then their next save reports the conflict and keeps their text as a version).
+  useEffect(
+    () =>
+      sync?.engine.onEvent(async (event) => {
+        const conflict = event.type === "poem-conflict" && (await studio.resolveId(id)) === event.id;
+        if (!conflict && !(event.type === "data-changed" && event.source === "server")) return;
+        const saver = saverRef.current;
+        if (!saver || saver.hasUnsavedChanges || saver.currentStatus !== "saved") return;
+        const latest = await studio.getPoem(id).catch(() => null);
+        if (!latest || latest.deletedAt || sameDraft(draftOf(latest), basedOn.current)) return;
+        if (saver.hasUnsavedChanges) return; // started typing meanwhile
+        await onReload(
+          conflict
+            ? "This poem was changed on another device while you were offline. This is the newer text; yours is kept in Versions."
+            : null,
+        );
+      }),
+    [sync, studio, id, onReload],
+  );
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -154,24 +194,41 @@ function PoemEditor({
 
   /** Saves pending edits first so the file has the latest text. */
   async function download(format: ExportFormat) {
-    await saverRef.current?.flush();
-    const link = document.createElement("a");
-    link.href = exportUrl(id, format);
-    link.download = "";
-    document.body.append(link);
-    link.click();
-    link.remove();
+    setActionError(null);
+    try {
+      await saverRef.current?.flush();
+      const serverId = await studio.onServer(id);
+      const link = document.createElement("a");
+      link.href = exportUrl(serverId, format);
+      link.download = "";
+      document.body.append(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      setActionError(failureMessage(error));
+    }
+  }
+
+  /** The print view reads from the server: open the tab now (a direct click), point it there once synced. */
+  async function openPrint() {
+    setActionError(null);
+    const tab = window.open("", "_blank");
+    try {
+      await saverRef.current?.flush();
+      const serverId = await studio.onServer(id);
+      if (tab) tab.location.href = `/print/poems/${serverId}`;
+    } catch (error) {
+      tab?.close();
+      setActionError(failureMessage(error));
+    }
   }
 
   const trash = useMutation({
     mutationFn: async () => {
       await saverRef.current?.flush();
-      await trashPoem(id);
+      await studio.trashPoem(id);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: poemKeys.all });
-      router.push("/library");
-    },
+    onSuccess: () => router.push("/library"),
   });
 
   const conflict = status === "conflict";
@@ -289,15 +346,9 @@ function PoemEditor({
               <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("md")}>
                 Markdown
               </button>
-              <a
-                href={`/print/poems/${id}`}
-                target="_blank"
-                rel="noopener"
-                className="hover:text-foreground hover:underline"
-                onClick={() => void saverRef.current?.flush()}
-              >
+              <button type="button" className="hover:text-foreground hover:underline" onClick={() => void openPrint()}>
                 PDF / Print
-              </a>
+              </button>
             </span>
             <button
               type="button"
@@ -318,46 +369,50 @@ function PoemEditor({
               Couldn&apos;t move this poem to the trash. Try again.
             </p>
           )}
+          {actionError && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              {actionError}
+            </p>
+          )}
         </div>
       </article>
 
       {versionsOpen && (
         <VersionsPanel
           poemId={id}
+          studio={studio}
           onClose={() => setVersionsOpen(false)}
           prepare={async () => {
             await saverRef.current?.flush();
             if (saverRef.current?.currentStatus === "conflict" || saverRef.current?.currentStatus === "error") {
               throw new Error("Unsaved changes");
             }
-            return revision.current;
           }}
-          onRestored={onReplaced}
+          onRestored={() => onReload()}
         />
       )}
     </div>
   );
 }
 
-function TrashedPoem({ poem, onRestored }: { poem: Poem; onRestored: (poem: Poem) => void }) {
+function TrashedPoem({
+  id,
+  poem,
+  studio,
+  onRestored,
+}: {
+  id: string;
+  poem: Poem;
+  studio: Studio;
+  onRestored: () => void;
+}) {
   const router = useRouter();
-  const queryClient = useQueryClient();
-
-  const restore = useMutation({
-    mutationFn: () => restorePoem(poem.id),
-    onSuccess: (restored) => {
-      void queryClient.invalidateQueries({ queryKey: poemKeys.lists() });
-      onRestored(restored);
-    },
-  });
+  const restore = useMutation({ mutationFn: () => studio.restorePoem(id), onSuccess: onRestored });
   const destroy = useMutation({
-    mutationFn: () => deletePoemForever(poem.id),
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: poemKeys.detail(poem.id) });
-      void queryClient.invalidateQueries({ queryKey: poemKeys.lists() });
-      router.push("/library?trashed=true");
-    },
+    mutationFn: () => studio.deletePoemForever(id),
+    onSuccess: () => router.push("/library?trashed=true"),
   });
+  const failure = restore.error ?? destroy.error;
 
   return (
     <article className="mx-auto max-w-2xl">
@@ -383,7 +438,7 @@ function TrashedPoem({ poem, onRestored }: { poem: Poem; onRestored: (poem: Poem
             Delete forever
           </button>
         </div>
-        {(restore.isError || destroy.isError) && <p className="mt-2 text-danger">That didn&apos;t work. Try again.</p>}
+        {failure && <p className="mt-2 text-danger">{failureMessage(failure)}</p>}
       </div>
       <h1 className="font-serif text-3xl" lang={poem.language ?? undefined} dir="auto">
         {displayTitle(poem.title)}

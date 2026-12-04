@@ -1,56 +1,34 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { Collection } from "@/lib/collections/api";
-import type { PoemSummary } from "@/lib/poems/api";
+import type { PoemDraft } from "@/lib/poems/api";
+import { setupStudio } from "@/test/studio";
 import { CollectionEditorRoute } from "./collection-editor";
 
+const route = vi.hoisted(() => ({ id: "" }));
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: "c1" }),
+  useParams: () => ({ id: route.id }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
-const api = vi.hoisted(() => ({ getCollection: vi.fn(), updateCollection: vi.fn() }));
-vi.mock("@/lib/collections/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/collections/api")>()),
-  getCollection: (...args: unknown[]) => api.getCollection(...args),
-  updateCollection: (...args: unknown[]) => api.updateCollection(...args),
-}));
-
-const poem = (id: string, title: string, extra: Partial<PoemSummary> = {}) =>
-  ({ id, title, language: "en", deletedAt: null, ...extra }) as PoemSummary;
-
-vi.mock("@/lib/poems/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/poems/api")>()),
-  listPoems: () =>
-    Promise.resolve({ items: [poem("p1", "Rain"), poem("p3", "Wind")], page: 0, size: 50, totalItems: 2, totalPages: 1 }),
-}));
-
-const collection: Collection = {
-  id: "c1",
-  title: "Monsoon",
-  description: "",
-  sections: [{ id: "s1", title: "Before", poems: [poem("p1", "Rain"), poem("p2", "Old", { deletedAt: "2026-12-01T00:00:00Z" })] }],
-  poemCount: 2,
-  revision: 3,
-  createdAt: "2026-12-01T00:00:00Z",
-  updatedAt: "2026-12-01T00:00:00Z",
-};
+const draft = (title: string): PoemDraft & { clientId: string; writtenAt: string } => ({
+  title, body: title.toLowerCase(), language: "en", status: "DRAFT", tags: [], clientId: title, writtenAt: "2026-12-01T00:00:00Z",
+});
 
 describe("CollectionEditorRoute", () => {
-  it("reorders and adds poems, then saves the structure with the revision", async () => {
-    api.getCollection.mockResolvedValue(collection);
-    api.updateCollection.mockImplementation((_id: string, draft: Collection) =>
-      Promise.resolve({ ...collection, ...draft, revision: 4 }),
-    );
-    const user = userEvent.setup();
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <CollectionEditorRoute />
-      </QueryClientProvider>,
-    );
+  it("reorders and adds poems, saving to this browser and then the server", async () => {
+    const { server, engine, render } = await setupStudio();
+    const rain = await server.createPoem(draft("Rain"));
+    const old = await server.createPoem(draft("Old"));
+    const wind = await server.createPoem(draft("Wind"));
+    await server.trashPoem(old.id);
+    const c = await server.createCollection({ title: "Monsoon", description: "", clientId: "c" });
+    await server.updateCollection(c.id, { title: "Monsoon", description: "", sections: [{ id: "s1", title: "Before", poemIds: [rain.id, old.id] }] }, 0);
+    await engine.sync();
+    route.id = c.id;
 
+    const user = userEvent.setup();
+    render(<CollectionEditorRoute />);
     expect(await screen.findByDisplayValue("Monsoon")).toBeInTheDocument();
     expect(screen.getByText("In trash")).toBeInTheDocument();
 
@@ -60,11 +38,35 @@ describe("CollectionEditorRoute", () => {
     expect(await within(picker).findByRole("button", { name: "Rain is in the collection" })).toBeDisabled();
     await user.click(within(picker).getByRole("button", { name: "Add Wind" }));
 
-    await vi.waitFor(() => expect(api.updateCollection).toHaveBeenCalled(), { timeout: 3000 });
-    const [id, draft, revision] = api.updateCollection.mock.lastCall!;
-    expect(id).toBe("c1");
-    expect(revision).toBe(3);
-    expect(draft.sections[0].poems.map((p: PoemSummary) => p.id)).toEqual(["p2", "p1", "p3"]);
-    expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
+    await screen.findByText(/^Saved/, {}, { timeout: 3000 });
+    await vi.waitFor(async () =>
+      expect((await engine.getCollection(c.id))?.sections[0].poemIds).toEqual([old.id, rain.id, wind.id]),
+    );
+    await engine.sync();
+    expect(server.collections.get(c.id)?.sections[0].poemIds).toEqual([old.id, rain.id, wind.id]);
+  });
+
+  it("builds a collection offline with a poem written offline", async () => {
+    const { server, engine, render } = await setupStudio();
+    server.online = false;
+    const poem = await engine.createPoem({ title: "Train" });
+    const collection = await engine.createCollection("Journeys");
+    route.id = collection.id;
+
+    const user = userEvent.setup();
+    render(<CollectionEditorRoute />);
+    expect(await screen.findByDisplayValue("Journeys")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add poems" }));
+    await user.click(await screen.findByRole("button", { name: "Add Train" }));
+    await screen.findByText(/^Saved/, {}, { timeout: 3000 });
+
+    server.online = true;
+    await engine.sync();
+    const [savedPoem] = server.poems.values();
+    const [saved] = server.collections.values();
+    expect(saved.title).toBe("Journeys");
+    expect(saved.sections.flatMap((s) => s.poemIds)).toEqual([savedPoem.id]);
+    expect(await engine.resolveId(poem.id)).toBe(savedPoem.id);
+    await vi.waitFor(() => expect(window.location.pathname).toBe(`/collections/${saved.id}`));
   });
 });

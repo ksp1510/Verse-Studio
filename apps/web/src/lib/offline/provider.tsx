@@ -1,40 +1,69 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { openOfflineDb } from "./db";
+import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { collectionKeys } from "@/lib/collections/api";
+import { poemKeys } from "@/lib/poems/api";
+import { DB_NAME, openOfflineDb } from "./db";
 import { SyncScheduler } from "./scheduler";
 import { httpSyncApi } from "./sync-api";
 import { SyncEngine, type SyncStatus } from "./sync-engine";
 
-interface OfflineSync {
+export interface OfflineSync {
   engine: SyncEngine;
   scheduler: SyncScheduler;
+  /** False when the browser won't store data and the copy lives only in memory. */
+  persistent: boolean;
 }
 
 const SyncContext = createContext<OfflineSync | null>(null);
 
 /**
- * Opens the local copy once per page load. If the browser can't store data
- * (some private modes), the context stays null and the app works online only.
+ * Opens the local copy once per page load. Where the browser won't store data
+ * (some private modes), an in-memory copy stands in: everything works, but
+ * nothing survives closing the tab.
  */
+async function openStorage() {
+  try {
+    return { db: await openOfflineDb(), persistent: true };
+  } catch {
+    const { indexedDB: memory } = await import("fake-indexeddb");
+    return { db: await openOfflineDb(DB_NAME, memory), persistent: false };
+  }
+}
+
 export function SyncProvider({ children }: { children: ReactNode }) {
   const [sync, setSync] = useState<OfflineSync | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    openOfflineDb()
-      .then((db) => {
-        if (cancelled) return db.close();
-        const engine = new SyncEngine({ db, api: httpSyncApi });
-        setSync({ engine, scheduler: new SyncScheduler({ engine }) });
-      })
-      .catch(() => undefined);
+    void openStorage().then(({ db, persistent }) => {
+      if (cancelled) return db.close();
+      const engine = new SyncEngine({ db, api: httpSyncApi });
+      setSync({ engine, scheduler: new SyncScheduler({ engine }), persistent });
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return <SyncContext.Provider value={sync}>{children}</SyncContext.Provider>;
+  return <OfflineSyncContext value={sync}>{children}</OfflineSyncContext>;
+}
+
+/** Provides an opened engine (the app's SyncProvider, or a test) and keeps screens fresh. */
+export function OfflineSyncContext({ value, children }: { value: OfflineSync | null; children: ReactNode }) {
+  const queryClient = useQueryClient();
+  // Screens read the local copy through queries: re-read whenever it changes.
+  useEffect(
+    () =>
+      value?.engine.onEvent((event) => {
+        if (event.type !== "data-changed") return;
+        void queryClient.invalidateQueries({ queryKey: poemKeys.all });
+        void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
+      }),
+    [value, queryClient],
+  );
+  return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }
 
 export function useOfflineSync(): OfflineSync | null {
@@ -55,6 +84,33 @@ export function useSyncForAccount(userId: string | undefined) {
       sync.scheduler.stop();
     };
   }, [sync, userId]);
+}
+
+/**
+ * The id an editor should keep using for `routeId`. Items made offline start
+ * with a local id; when the server gives them a real one the address bar is
+ * updated, but this keeps returning the id the editor opened with, so the
+ * editor isn't remounted mid-sentence (the engine resolves either id).
+ */
+export function useStableId(kind: "poem" | "collection", routeId: string, path: (id: string) => string): string {
+  const sync = useOfflineSync();
+  const [aliases, setAliases] = useState<Record<string, string>>({});
+  const id = aliases[routeId] ?? routeId;
+  const current = useRef(id);
+  useEffect(() => {
+    current.current = id;
+  }, [id]);
+  useEffect(
+    () =>
+      sync?.engine.onEvent((event) => {
+        if (event.type === "id-assigned" && event.kind === kind && event.localId === current.current) {
+          setAliases((known) => ({ ...known, [event.id]: event.localId }));
+          window.history.replaceState(window.history.state, "", path(event.id));
+        }
+      }),
+    [sync, kind, path],
+  );
+  return id;
 }
 
 export function useSyncStatus(): SyncStatus | null {

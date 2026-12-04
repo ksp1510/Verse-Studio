@@ -1,19 +1,18 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { createPoem, poemKeys } from "@/lib/poems/api";
+import { useStudio } from "@/lib/offline/studio";
 
-/** Creates an empty poem and opens it in the Writing Studio. */
+/** Creates an empty poem (in this browser first, so it works offline) and opens it. */
 export function useNewPoem() {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const studio = useStudio();
   return useMutation({
-    mutationFn: () => createPoem(),
-    onSuccess: (poem) => {
-      queryClient.setQueryData(poemKeys.detail(poem.id), poem);
-      void queryClient.invalidateQueries({ queryKey: poemKeys.lists() });
-      router.push(`/write/${poem.id}`);
+    mutationFn: async () => {
+      if (!studio) throw new Error("Still opening");
+      return studio.createPoem();
     },
+    onSuccess: (poem) => router.push(`/write/${poem.id}`),
   });
 }

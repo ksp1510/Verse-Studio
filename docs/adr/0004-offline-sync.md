@@ -37,7 +37,7 @@ What's missing: the browser forgets everything on reload, new poems need the ser
 
 1. API: `clientId` idempotent creates, deletion tombstones, `GET /sync/changes`, tests. **Done.**
 2. Web: IndexedDB store, outbox and sync worker (framework-free, unit-tested with fake IndexedDB), online/offline status in the shell. **Done.**
-3. Web: editor, library and collections read and write through the store; offline creates.
+3. Web: editor, library and collections read and write through the store; offline creates. **Done.** Editors pass the text they last saw (`basedOn`); a mismatch means an edit arrived from elsewhere, so the save is refused (`LocalConflictError`) and the editor's text is queued as `poem.keep`, sent against an older revision so the server keeps it as a CONFLICT version. Where IndexedDB is unavailable, an in-memory copy (fake-indexeddb) stands in.
 4. Web: service worker for the app shell; online-only actions disabled offline.
 5. Guide update, manual offline test (DevTools → Network → Offline), docs.
 

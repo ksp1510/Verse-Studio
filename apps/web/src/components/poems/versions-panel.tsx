@@ -3,39 +3,41 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api/client";
-import {
-  getVersion,
-  listVersions,
-  poemKeys,
-  restoreVersion,
-  saveVersion,
-  type Poem,
-} from "@/lib/poems/api";
+import { failureMessage, type Studio } from "@/lib/offline/studio";
+import { getVersion, listVersions, poemKeys, saveVersion } from "@/lib/poems/api";
 import { displayTitle, formatDateTime, relativeTime, versionKindLabels } from "@/lib/poems/format";
 
 /**
- * Version history beside the editor. `prepare` saves pending edits and returns
- * the poem's current revision, so restores never discard unsaved typing.
+ * Version history beside the editor. Versions live on the server, so this
+ * panel needs a connection. `prepare` saves pending edits first, so restores
+ * never discard unsaved typing.
  */
 export function VersionsPanel({
   poemId,
+  studio,
   onClose,
   prepare,
   onRestored,
 }: {
   poemId: string;
+  studio: Studio;
   onClose: () => void;
-  prepare: () => Promise<number>;
-  onRestored: (poem: Poem) => void;
+  prepare: () => Promise<void>;
+  onRestored: () => void;
 }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [label, setLabel] = useState("");
 
-  const versions = useQuery({ queryKey: poemKeys.versions(poemId), queryFn: () => listVersions(poemId) });
+  // Sends this poem's waiting changes first, so the list includes them; fails offline.
+  const versions = useQuery({
+    queryKey: poemKeys.versions(poemId),
+    queryFn: async () => listVersions(await studio.onServer(poemId)),
+    retry: false,
+  });
   const preview = useQuery({
     queryKey: poemKeys.version(poemId, selected ?? ""),
-    queryFn: () => getVersion(poemId, selected!),
+    queryFn: async () => getVersion(await studio.resolveId(poemId), selected!),
     enabled: selected !== null,
     staleTime: Infinity,
   });
@@ -43,7 +45,7 @@ export function VersionsPanel({
   const save = useMutation({
     mutationFn: async () => {
       await prepare();
-      return saveVersion(poemId, label.trim());
+      return saveVersion(await studio.onServer(poemId), label.trim());
     },
     onSuccess: () => {
       setLabel("");
@@ -52,11 +54,14 @@ export function VersionsPanel({
   });
 
   const restore = useMutation({
-    mutationFn: async (versionId: string) => restoreVersion(poemId, versionId, await prepare()),
-    onSuccess: (poem) => {
+    mutationFn: async (versionId: string) => {
+      await prepare();
+      return studio.restoreVersion(poemId, versionId);
+    },
+    onSuccess: () => {
       setSelected(null);
       void queryClient.invalidateQueries({ queryKey: poemKeys.versions(poemId) });
-      onRestored(poem);
+      onRestored();
     },
   });
 
@@ -94,7 +99,7 @@ export function VersionsPanel({
           Save
         </button>
       </form>
-      {save.isError && <p className="px-4 pt-2 text-sm text-danger">Couldn&apos;t save a version. Try again.</p>}
+      {save.isError && <p className="px-4 pt-2 text-sm text-danger">{failureMessage(save.error)}</p>}
 
       {selected ? (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -119,7 +124,7 @@ export function VersionsPanel({
             <p role="alert" className="px-4 pb-2 text-sm text-danger">
               {restore.error instanceof ApiError && restore.error.isConflict
                 ? "The poem changed meanwhile. Close and reopen it, then try again."
-                : "Couldn't restore. Make sure your latest edits are saved, then try again."}
+                : failureMessage(restore.error)}
             </p>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
@@ -142,7 +147,13 @@ export function VersionsPanel({
       ) : (
         <ol className="min-h-0 flex-1 overflow-y-auto">
           {versions.isPending && <li className="px-4 py-3 text-sm text-muted">Loading…</li>}
-          {versions.isError && <li className="px-4 py-3 text-sm text-danger">Couldn&apos;t load versions.</li>}
+          {versions.isError && (
+            <li className="px-4 py-3 text-sm text-danger">
+              {failureMessage(versions.error) === "That didn't work. Try again."
+                ? "Couldn't load versions."
+                : "Versions need a connection. They'll be here when you're back online."}
+            </li>
+          )}
           {versions.data?.items.length === 0 && (
             <li className="px-4 py-3 text-sm text-muted">
               No versions yet. Earlier text is saved here automatically as you write, or save one yourself.

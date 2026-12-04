@@ -1,28 +1,25 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  collectionKeys,
-  createCollection,
-  displayCollectionTitle,
-  listCollections,
-} from "@/lib/collections/api";
+import { collectionKeys, displayCollectionTitle } from "@/lib/collections/api";
+import { useStudio } from "@/lib/offline/studio";
 import { formatDateTime, relativeTime } from "@/lib/poems/format";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function CollectionsList() {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const collections = useQuery({ queryKey: collectionKeys.list(), queryFn: listCollections });
+  const studio = useStudio();
+  const collections = useQuery({
+    queryKey: collectionKeys.list(),
+    queryFn: () => studio!.listCollections(),
+    enabled: Boolean(studio),
+  });
   const create = useMutation({
-    mutationFn: () => createCollection(),
-    onSuccess: (collection) => {
-      void queryClient.invalidateQueries({ queryKey: collectionKeys.list() });
-      router.push(`/collections/${collection.id}`);
-    },
+    mutationFn: () => studio!.createCollection(),
+    onSuccess: (collection) => router.push(`/collections/${collection.id}`),
   });
 
   return (

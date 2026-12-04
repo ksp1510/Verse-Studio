@@ -1,5 +1,5 @@
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
-import type { Poem } from "@/lib/poems/api";
+import { type DBSchema, type IDBPDatabase, wrap } from "idb";
+import type { Poem, PoemDraft } from "@/lib/poems/api";
 
 /**
  * The browser's copy of the writer's work (ADR 0004). The server is the
@@ -32,6 +32,8 @@ export interface LocalPoem extends Poem {
 export type OutboxChange =
   | { kind: "poem.create"; itemId: string }
   | { kind: "poem.update"; itemId: string }
+  /** Text that lost to a newer edit: sent against an old revision so the server keeps it as a version. */
+  | { kind: "poem.keep"; itemId: string; draft: PoemDraft; revision: number }
   | { kind: "poem.trash"; itemId: string }
   | { kind: "poem.restore"; itemId: string }
   | { kind: "collection.create"; itemId: string }
@@ -58,16 +60,17 @@ export type OfflineDb = IDBPDatabase<Schema>;
 export const DB_NAME = "verse-studio";
 const VERSION = 1;
 
-export function openOfflineDb(name = DB_NAME): Promise<OfflineDb> {
-  return openDB<Schema>(name, VERSION, {
-    upgrade(db) {
-      db.createObjectStore("poems", { keyPath: "id" });
-      db.createObjectStore("collections", { keyPath: "id" });
-      const outbox = db.createObjectStore("outbox", { keyPath: "seq", autoIncrement: true });
-      outbox.createIndex("byItem", "itemId");
-      db.createObjectStore("meta");
-    },
+/** `factory` lets the app fall back to an in-memory IndexedDB where the browser won't store data. */
+export function openOfflineDb(name = DB_NAME, factory: IDBFactory = indexedDB): Promise<OfflineDb> {
+  const request = factory.open(name, VERSION);
+  request.addEventListener("upgradeneeded", () => {
+    const db = request.result;
+    db.createObjectStore("poems", { keyPath: "id" });
+    db.createObjectStore("collections", { keyPath: "id" });
+    db.createObjectStore("outbox", { keyPath: "seq", autoIncrement: true }).createIndex("byItem", "itemId");
+    db.createObjectStore("meta");
   });
+  return wrap(request) as unknown as Promise<OfflineDb>;
 }
 
 /** Items made offline have a local id until the server gives them one. */

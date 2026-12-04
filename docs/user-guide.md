@@ -12,7 +12,7 @@ What the app can do today and how to use it. This guide is updated with every ph
 6. [Collections](#6-collections)
 7. [Exporting and printing](#7-exporting-and-printing)
 8. [Importing from Diaro](#8-importing-from-diaro)
-9. [Working in more than one tab or device](#9-working-in-more-than-one-tab-or-device)
+9. [Working offline and on more than one device](#9-working-offline-and-on-more-than-one-device)
 10. [Privacy and your data](#10-privacy-and-your-data)
 11. [Coming next](#11-coming-next)
 
@@ -32,7 +32,7 @@ Verse Studio has one account: yours. Open http://localhost:3000 and sign in with
 
 - **New poem** starts a blank poem and opens it.
 - **Title and body.** Write freely; line breaks and blank lines between stanzas are kept exactly.
-- **Autosave.** Your poem saves itself a moment after you stop typing. The status at the top shows *Unsaved changes*, *Saving…* or *Saved a moment ago*. **Ctrl+S** (**⌘S** on a Mac) saves immediately. If the connection drops, it keeps retrying, and the browser warns you before you close a tab with unsaved text.
+- **Autosave.** Your poem saves itself a moment after you stop typing. The status at the top shows *Unsaved changes*, *Saving…* or *Saved a moment ago*. **Ctrl+S** (**⌘S** on a Mac) saves immediately. Saving happens in this browser first, so it's instant and works without a connection; the sync status in the sidebar shows when it has reached the server (see [section 9](#9-working-offline-and-on-more-than-one-device)). The browser warns you before you close a tab with unsaved text.
 - **Status:** *Draft*, *Revising* or *Finished*.
 - **Language:** English, ગુજરાતી (Gujarati) or हिन्दी (Hindi). This sets the right fonts, spellcheck and screen-reader voice.
 - **Tags:** type a tag and press **Enter** or **,**. **Backspace** in an empty tag box removes the last one. Tags are stored in lower case.
@@ -48,7 +48,7 @@ Open **Versions** in the editor to see the poem's history.
 | **Autosaved** | Automatically while you write, at most every 10 minutes, when the text has changed. |
 | **Saved** | When you type an optional name (such as "sent to workshop") at the top of the panel and click **Save**. |
 | **Before restore** | Just before you restore an older version, so restoring is never destructive. |
-| **From another tab or device** | When two places edited the poem at once; the other copy is kept here (see [section 9](#9-working-in-more-than-one-tab-or-device)). |
+| **From another tab or device** | When two places edited the poem at once; the other copy is kept here (see [section 9](#9-working-offline-and-on-more-than-one-device)). |
 
 Click a version to read it, then **Restore this version** to make it the current text.
 
@@ -116,12 +116,27 @@ What happens to each entry:
 - **Skipped:** empty entries, archived entries, and long prose (paragraphs rather than lines).
 - **Never duplicated:** each poem remembers its Diaro entry, so you can import a newer backup at any time and only new entries are added. This holds even for poems you've edited or trashed since.
 
-## 9. Working in more than one tab or device
+## 9. Working offline and on more than one device
 
 Every save carries the version the page started from, so two places can never silently overwrite each other.
 
-- **A poem edited in two places:** the second save stops with *Not saved* and offers to load the latest text. The text you had is kept as a *From another tab or device* version, so nothing is lost.
-- **A collection edited in two places** (for example, a poem added from the editor while the collection is open in another tab): the collection stops saving and asks you to **Reload collection**. Changes made there since its last save are lost on reload.
+- **A poem edited in two places:** if you're not typing, the newer text simply appears in the editor. If you are, saving stops with *Not saved* and offers **Load the latest version**; the text you had is kept as a *From another tab or device* version, so nothing is lost.
+- **A collection edited in two places** (for example, a poem added from the editor while the collection is open in another tab): if you're not editing it, the change simply appears. If you are, the collection stops saving and asks you to **Reload collection**; changes made there since its last save are lost on reload.
+
+### Writing offline
+
+With the app open, you can keep working when the connection drops (a train, a café, a laptop waking from sleep):
+
+- **Write and edit poems.** Everything saves in this browser straight away.
+- **Start new poems and collections.** They get their proper address once they reach the server; the editor stays open while that happens.
+- **Organise:** change status, language and tags, move poems to the trash and back, build and reorder collections, add poems to collections.
+- **Search and browse the library**, including the trash.
+
+When the connection returns, your changes are sent in the order you made them. If someone (you, on another device) changed the same poem meanwhile, the newer text wins and yours is kept in Versions as *From another tab or device*; the editor tells you when this happens.
+
+**These need a connection** and say so if you try them offline: version history (viewing, saving and restoring versions), exports and PDF/print, Delete forever, deleting a collection (unless it was made offline and never synced), and importing from Diaro. A poem that has never been on this device (for example, one written elsewhere a moment ago) can't be opened offline.
+
+*Opening Verse Studio without a connection (with no tab already open) arrives in the next update.*
 
 ### Sync status
 
@@ -137,7 +152,7 @@ At the bottom of the sidebar, above your name, a small light shows whether every
 
 **Sync now** tries straight away. Syncing also happens on its own: when the app opens, shortly after each change, when the connection comes back, and every 30 seconds.
 
-Verse Studio keeps a copy of your poems and collections in this browser so it can work offline (writing offline arrives in the next update). **Sign out** removes that copy; if changes are still waiting, you're asked first, because signing out would lose them.
+Verse Studio keeps a copy of your poems and collections in this browser so it can work offline. **Sign out** removes that copy; if changes are still waiting, you're asked first, because signing out would lose them.
 
 ## 10. Privacy and your data
 

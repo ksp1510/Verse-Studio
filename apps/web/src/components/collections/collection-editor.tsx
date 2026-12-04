@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -8,14 +8,15 @@ import { ApiError } from "@/lib/api/client";
 import {
   collectionExportUrl,
   collectionKeys,
-  deleteCollection,
   draftOfCollection,
-  getCollection,
-  updateCollection,
   type Collection,
   type CollectionDraft,
   type Section,
 } from "@/lib/collections/api";
+import { useOfflineSync, useStableId } from "@/lib/offline/provider";
+import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
+import type { CollectionBody } from "@/lib/offline/sync-api";
+import { collectionBody } from "@/lib/offline/sync-engine";
 import {
   addPoems,
   movePoem,
@@ -26,7 +27,7 @@ import {
   removeSection,
   renameSection,
 } from "@/lib/collections/structure";
-import { listPoems, poemKeys, type ExportFormat, type PoemSummary } from "@/lib/poems/api";
+import { poemKeys, type ExportFormat, type PoemSummary } from "@/lib/poems/api";
 import { Autosaver, type SaveStatus } from "@/lib/poems/autosaver";
 import { displayTitle, relativeTime } from "@/lib/poems/format";
 
@@ -38,21 +39,34 @@ const statusText: Record<SaveStatus, string> = {
   conflict: "Not saved",
 };
 
+/** What gets saved: the structure with poem ids. */
+const bodyOf = (draft: CollectionDraft): CollectionBody => ({
+  title: draft.title,
+  description: draft.description,
+  sections: draft.sections.map((s) => ({ id: s.id, title: s.title, poemIds: s.poems.map((p) => p.id) })),
+});
+
 const smallButton =
   "rounded px-1.5 py-0.5 text-muted hover:bg-border/60 hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent";
 
 /** Render inside <Suspense>: it reads the collection id from the URL. */
+const collectionPath = (id: string) => `/collections/${id}`;
+
 export function CollectionEditorRoute() {
-  const { id } = useParams<{ id: string }>();
+  const { id: routeId } = useParams<{ id: string }>();
+  const studio = useStudio();
+  const id = useStableId("collection", routeId, collectionPath);
+
   const collection = useQuery({
     queryKey: collectionKeys.detail(id),
-    queryFn: () => getCollection(id),
+    queryFn: () => studio!.getCollection(id),
+    enabled: Boolean(studio),
     refetchOnWindowFocus: false,
   });
-  // Remount the editor after a reload so its draft starts from the server's copy.
+  // Remount the editor after a reload so its draft starts from the latest copy.
   const [generation, setGeneration] = useState(0);
 
-  if (collection.isPending) return <p className="text-muted" role="status">Opening collection…</p>;
+  if (!studio || collection.isPending) return <p className="text-muted" role="status">Opening collection…</p>;
   if (collection.isError) {
     const notFound = collection.error instanceof ApiError && collection.error.status === 404;
     return (
@@ -67,6 +81,8 @@ export function CollectionEditorRoute() {
   return (
     <CollectionEditor
       key={`${id}:${generation}`}
+      id={id}
+      studio={studio}
       initial={collection.data}
       onReload={async () => {
         await collection.refetch();
@@ -76,36 +92,66 @@ export function CollectionEditorRoute() {
   );
 }
 
-function CollectionEditor({ initial, onReload }: { initial: Collection; onReload: () => Promise<void> }) {
-  const id = initial.id;
+function CollectionEditor({
+  id,
+  studio,
+  initial,
+  onReload,
+}: {
+  id: string;
+  studio: Studio;
+  initial: Collection;
+  onReload: () => Promise<void>;
+}) {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const sync = useOfflineSync();
   const [draft, setDraft] = useState<CollectionDraft>(() => draftOfCollection(initial));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const revision = useRef(initial.revision);
+  const [actionError, setActionError] = useState<string | null>(null);
+  /** The structure this editor last loaded or saved: saves are refused if it changed underneath. */
+  const basedOn = useRef<CollectionBody>(bodyOf(draftOfCollection(initial)));
   const saverRef = useRef<Autosaver<CollectionDraft> | null>(null);
 
   useEffect(() => {
     const saver = new Autosaver<CollectionDraft>({
       save: async (value) => {
-        const saved = await updateCollection(id, value, revision.current);
-        revision.current = saved.revision;
+        const body = bodyOf(value);
+        const saved = await studio.saveCollection(id, body, basedOn.current);
+        basedOn.current = body;
         setLastSavedAt(saved.updatedAt);
-        queryClient.setQueryData(collectionKeys.detail(id), saved);
-        void queryClient.invalidateQueries({ queryKey: collectionKeys.list() });
-        void queryClient.invalidateQueries({ queryKey: [...collectionKeys.all, "containing"] });
       },
       onStatus: setStatus,
       delay: 800,
-      isConflict: (error) => error instanceof ApiError && error.isConflict,
+      isConflict: (error) => (error as { isConflict?: boolean } | null)?.isConflict === true,
     });
     saverRef.current = saver;
     return () => {
       void saver.flush().finally(() => saver.dispose());
     };
-  }, [id, queryClient]);
+  }, [id, studio]);
+
+  // Changes from elsewhere (another device, a poem added from the editor): show them when idle.
+  useEffect(
+    () =>
+      sync?.engine.onEvent(async (event) => {
+        if (event.type !== "data-changed" && event.type !== "collection-reset") return;
+        const saver = saverRef.current;
+        if (!saver || saver.hasUnsavedChanges || saver.currentStatus !== "saved") return;
+        const latest = await sync.engine.getCollection(id);
+        if (!latest || saver.hasUnsavedChanges) return;
+        const resolve = async (c: CollectionBody) => ({
+          ...c,
+          sections: await Promise.all(
+            c.sections.map(async (s) => ({ ...s, poemIds: await Promise.all(s.poemIds.map((p) => studio.resolveId(p))) })),
+          ),
+        });
+        const [mine, theirs] = await Promise.all([resolve(basedOn.current), resolve(latest)]);
+        if (JSON.stringify(collectionBody(mine)) !== JSON.stringify(collectionBody(theirs))) await onReload();
+      }),
+    [sync, studio, id, onReload],
+  );
 
   useEffect(() => {
     function onBeforeUnload(event: BeforeUnloadEvent) {
@@ -122,22 +168,45 @@ function CollectionEditor({ initial, onReload }: { initial: Collection; onReload
   }
   const setSections = (sections: Section[]) => change({ sections });
 
-  async function download(format: ExportFormat) {
+  /** Exports and the manuscript view come from the server: send waiting changes first. */
+  async function onServer(): Promise<string> {
     await saverRef.current?.flush();
-    const link = document.createElement("a");
-    link.href = collectionExportUrl(id, format);
-    link.download = "";
-    document.body.append(link);
-    link.click();
-    link.remove();
+    return studio.onServer(id);
+  }
+
+  async function download(format: ExportFormat) {
+    setActionError(null);
+    try {
+      const link = document.createElement("a");
+      link.href = collectionExportUrl(await onServer(), format);
+      link.download = "";
+      document.body.append(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      setActionError(failureMessage(error));
+    }
+  }
+
+  async function openPreview() {
+    setActionError(null);
+    const tab = window.open("", "_blank");
+    try {
+      const serverId = await onServer();
+      if (tab) tab.location.href = `/print/collections/${serverId}`;
+    } catch (error) {
+      tab?.close();
+      setActionError(failureMessage(error));
+    }
   }
 
   const remove = useMutation({
-    mutationFn: () => deleteCollection(id),
+    mutationFn: async () => {
+      await saverRef.current?.flush();
+      await studio.deleteCollection(id);
+    },
     onSuccess: () => {
       saverRef.current?.dispose();
-      queryClient.removeQueries({ queryKey: collectionKeys.detail(id) });
-      void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
       router.push("/collections");
     },
   });
@@ -343,15 +412,13 @@ function CollectionEditor({ initial, onReload }: { initial: Collection; onReload
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted">
           <span className="flex items-center gap-3">
-            <a
-              href={`/print/collections/${id}`}
-              target="_blank"
-              rel="noopener"
+            <button
+              type="button"
               className="font-medium text-foreground hover:underline"
-              onClick={() => void saverRef.current?.flush()}
+              onClick={() => void openPreview()}
             >
               Preview manuscript / PDF
-            </a>
+            </button>
             <span>Export</span>
             <button type="button" className="hover:text-foreground hover:underline" onClick={() => void download("md")}>
               Markdown
@@ -371,11 +438,17 @@ function CollectionEditor({ initial, onReload }: { initial: Collection; onReload
             Delete collection
           </button>
         </footer>
-        {remove.isError && <p className="mt-2 text-sm text-danger">Couldn&apos;t delete the collection. Try again.</p>}
+        {remove.isError && <p className="mt-2 text-sm text-danger">{failureMessage(remove.error)}</p>}
+        {actionError && (
+          <p role="alert" className="mt-2 text-sm text-danger">
+            {actionError}
+          </p>
+        )}
       </article>
 
       {pickerOpen && (
         <PoemPicker
+          studio={studio}
           sections={sections}
           inCollection={inCollection}
           disabled={conflict}
@@ -388,12 +461,14 @@ function CollectionEditor({ initial, onReload }: { initial: Collection; onReload
 }
 
 function PoemPicker({
+  studio,
   sections,
   inCollection,
   disabled,
   onAdd,
   onClose,
 }: {
+  studio: Studio;
   sections: Section[];
   inCollection: Set<string>;
   disabled: boolean;
@@ -413,7 +488,7 @@ function PoemPicker({
   const params = { q: query || undefined, sort: "written" as const, size: 50 };
   const poems = useQuery({
     queryKey: poemKeys.list(params),
-    queryFn: () => listPoems(params),
+    queryFn: () => studio.listPoems(params),
     placeholderData: keepPreviousData,
   });
 

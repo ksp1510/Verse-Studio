@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { ApiError } from "@/lib/api/client";
 import { importDiaro, type ImportItem, type ImportReport } from "@/lib/imports/api";
+import { useOfflineSync } from "@/lib/offline/provider";
 import { poemKeys } from "@/lib/poems/api";
 import { displayTitle, formatDate, languages, statusLabels } from "@/lib/poems/format";
 
@@ -23,13 +24,18 @@ function languageLabel(code: string | null) {
 
 /** Upload a Diaro backup, review what will happen, then import. */
 export function DiaroImport() {
+  const sync = useOfflineSync();
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
 
   const preview = useMutation({ mutationFn: (f: File) => importDiaro(f, true) });
   const commit = useMutation({
     mutationFn: (f: File) => importDiaro(f, false),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: poemKeys.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: poemKeys.all });
+      // Bring the new poems into this browser's copy now rather than at the next timed sync.
+      sync?.scheduler.syncNow();
+    },
   });
 
   function onFile(event: ChangeEvent<HTMLInputElement>) {

@@ -1,20 +1,17 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  deletePoemForever,
   libraryExportUrl,
-  listPoems,
-  listTags,
   poemKeys,
-  restorePoem,
   type PoemListParams,
   type PoemSort,
   type PoemStatus,
 } from "@/lib/poems/api";
+import { failureMessage, useStudio } from "@/lib/offline/studio";
 import { statusLabels } from "@/lib/poems/format";
 import { PoemCard } from "./poem-card";
 import { useNewPoem } from "./use-new-poem";
@@ -64,13 +61,15 @@ export function LibraryView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to typing
   }, [text]);
 
+  const studio = useStudio();
   const query = { ...params, size: PAGE_SIZE };
   const poems = useQuery({
     queryKey: poemKeys.list(query),
-    queryFn: () => listPoems(query),
+    queryFn: () => studio!.listPoems(query),
+    enabled: Boolean(studio),
     placeholderData: keepPreviousData,
   });
-  const tags = useQuery({ queryKey: poemKeys.tags(), queryFn: listTags });
+  const tags = useQuery({ queryKey: poemKeys.tags(), queryFn: () => studio!.listTags(), enabled: Boolean(studio) });
 
   const filtered = Boolean(params.q || params.status || params.tag);
   const trashed = params.trashed ?? false;
@@ -238,10 +237,10 @@ function EmptyState({ trashed, filtered, onNew }: { trashed: boolean; filtered: 
 }
 
 function TrashedRow({ poem }: { poem: Parameters<typeof PoemCard>[0]["poem"] }) {
-  const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: poemKeys.all });
-  const restore = useMutation({ mutationFn: () => restorePoem(poem.id), onSuccess: refresh });
-  const destroy = useMutation({ mutationFn: () => deletePoemForever(poem.id), onSuccess: refresh });
+  const studio = useStudio();
+  const restore = useMutation({ mutationFn: () => studio!.restorePoem(poem.id) });
+  const destroy = useMutation({ mutationFn: () => studio!.deletePoemForever(poem.id) });
+  const failure = restore.error ?? destroy.error;
   const busy = restore.isPending || destroy.isPending;
 
   return (
@@ -264,7 +263,7 @@ function TrashedRow({ poem }: { poem: Parameters<typeof PoemCard>[0]["poem"] }) 
           >
             Delete forever
           </button>
-          {(restore.isError || destroy.isError) && <span className="text-danger">That didn&apos;t work. Try again.</span>}
+          {failure && <span className="text-danger">{failureMessage(failure)}</span>}
         </>
       }
     />

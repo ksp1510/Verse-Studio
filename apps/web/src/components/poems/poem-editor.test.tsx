@@ -1,120 +1,134 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "@/lib/api/client";
-import type { Poem } from "@/lib/poems/api";
+import type { PoemDraft } from "@/lib/poems/api";
+import { setupStudio } from "@/test/studio";
 import { PoemEditorRoute } from "./poem-editor";
 
-const push = vi.fn();
+const route = vi.hoisted(() => ({ id: "p1", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: "p1" }),
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useParams: () => ({ id: route.id }),
+  useRouter: () => ({ push: route.push, replace: vi.fn() }),
 }));
 
-const api = vi.hoisted(() => ({
-  getPoem: vi.fn(),
-  updatePoem: vi.fn(),
-  trashPoem: vi.fn(),
-}));
-vi.mock("@/lib/collections/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/collections/api")>()),
-  collectionsContaining: () => Promise.resolve([]),
-  listCollections: () => Promise.resolve({ items: [], page: 0, size: 100, totalItems: 0, totalPages: 0 }),
-}));
+const monsoon: PoemDraft = { title: "Monsoon", body: "Rain on tin", language: "en", status: "DRAFT", tags: ["weather"] };
 
-vi.mock("@/lib/poems/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/poems/api")>()),
-  ...api,
-}));
-
-function poem(overrides: Partial<Poem> = {}): Poem {
-  return {
-    id: "p1",
-    title: "Monsoon",
-    body: "Rain on tin",
-    language: "en",
-    status: "DRAFT",
-    tags: ["weather"],
-    wordCount: 3,
-    lineCount: 1,
-    revision: 4,
-    createdAt: "2026-12-01T10:00:00Z",
-    updatedAt: "2026-12-01T10:00:00Z",
-    deletedAt: null,
-    writtenAt: "2026-12-01T10:00:00Z",
-    ...overrides,
-  };
+/** A studio whose server holds one poem, already downloaded into this browser. */
+async function withPoem(extra: Partial<PoemDraft> = {}) {
+  const studio = await setupStudio();
+  const poem = await studio.server.createPoem({ ...monsoon, ...extra, clientId: "seed", writtenAt: "2026-12-01T10:00:00Z" });
+  await studio.engine.sync();
+  route.id = poem.id;
+  return { ...studio, poem };
 }
 
-function renderEditor() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <PoemEditorRoute />
-    </QueryClientProvider>,
-  );
-}
+const poemBox = () => screen.findByLabelText("Poem");
 
-beforeEach(() => {
-  Object.values(api).forEach((fn) => fn.mockReset());
-  push.mockReset();
-});
+beforeEach(() => route.push.mockReset());
 
 describe("PoemEditor", () => {
-  it("autosaves edits with the current revision", async () => {
-    api.getPoem.mockResolvedValue(poem());
-    api.updatePoem.mockImplementation((_id: string, draft: Poem, revision: number) =>
-      Promise.resolve(poem({ ...draft, revision: revision + 1, updatedAt: new Date().toISOString() })),
-    );
-    renderEditor();
+  it("saves to this browser as you type and syncs it to the server", async () => {
+    const { server, engine, poem, render } = await withPoem();
+    render(<PoemEditorRoute />);
 
-    const body = await screen.findByLabelText("Poem");
-    fireEvent.change(body, { target: { value: "Rain on tin roofs" } });
-    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    fireEvent.change(await poemBox(), { target: { value: "Rain on tin roofs" } });
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
     expect(screen.getByText("4 words · 1 lines")).toBeInTheDocument();
+    await screen.findByText(/^Saved/, {}, { timeout: 3000 });
 
-    await vi.waitFor(() => expect(api.updatePoem).toHaveBeenCalledTimes(1), { timeout: 3000 });
-    expect(api.updatePoem).toHaveBeenCalledWith(
-      "p1",
-      { title: "Monsoon", body: "Rain on tin roofs", language: "en", status: "DRAFT", tags: ["weather"] },
-      4,
-    );
-    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved just now"));
-
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Monsoon II" } });
-    await vi.waitFor(() => expect(api.updatePoem).toHaveBeenCalledTimes(2), { timeout: 3000 });
-    expect(api.updatePoem.mock.calls[1][2]).toBe(5);
+    expect((await engine.getPoem(poem.id))?.body).toBe("Rain on tin roofs");
+    await engine.sync();
+    expect(server.poems.get(poem.id)?.body).toBe("Rain on tin roofs");
   });
 
-  it("stops and explains when the poem changed elsewhere", async () => {
-    api.getPoem.mockResolvedValueOnce(poem()).mockResolvedValueOnce(poem({ body: "Their text", revision: 9 }));
-    api.updatePoem.mockRejectedValue(new ApiError(409, "REVISION_CONFLICT", "changed"));
-    renderEditor();
+  it("keeps working offline and sends the text once back online", async () => {
+    const { server, engine, poem, render } = await withPoem();
+    server.online = false;
+    render(<PoemEditorRoute />);
 
-    fireEvent.change(await screen.findByLabelText("Poem"), { target: { value: "My text" } });
+    fireEvent.change(await poemBox(), { target: { value: "Written on a train" } });
+    await screen.findByText(/^Saved/, {}, { timeout: 3000 });
+    await engine.sync();
+    expect(engine.currentStatus).toMatchObject({ state: "offline", pending: 1 });
+
+    server.online = true;
+    await engine.sync();
+    expect(server.poems.get(poem.id)?.body).toBe("Written on a train");
+  });
+
+  it("shows an edit from another device when you're not typing", async () => {
+    const { server, engine, poem, render } = await withPoem();
+    render(<PoemEditorRoute />);
+    expect(await poemBox()).toHaveValue("Rain on tin");
+
+    server.editElsewhere(poem.id, "Their text");
+    await engine.sync();
+    await vi.waitFor(() => expect(screen.getByLabelText("Poem")).toHaveValue("Their text"));
+  });
+
+  it("stops and keeps your text when the poem changed elsewhere mid-edit", async () => {
+    const { server, engine, poem, render } = await withPoem();
+    render(<PoemEditorRoute />);
+
+    fireEvent.change(await poemBox(), { target: { value: "My text" } });
+    // Before the autosave runs, another device's edit arrives.
+    server.editElsewhere(poem.id, "Their text");
+    await engine.sync();
+
     expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent(
       "This poem was changed in another tab or on another device.",
     );
     expect(screen.getByLabelText("Poem")).toHaveAttribute("readonly");
 
+    // Once synced, the server keeps "My text" as a version (sent against the old revision).
+    server.calls = [];
+    await engine.sync();
+    expect(server.calls).toContain(`updatePoem ${poem.id} My text`);
+    expect(server.poems.get(poem.id)?.body).toBe("Their text");
+
     fireEvent.click(screen.getByRole("button", { name: "Load the latest version" }));
     await vi.waitFor(() => expect(screen.getByLabelText("Poem")).toHaveValue("Their text"));
     expect(screen.getByLabelText("Poem")).not.toHaveAttribute("readonly");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("gives a poem written offline its real address once it syncs", async () => {
+    const studio = await setupStudio();
+    studio.server.online = false;
+    const draft = await studio.engine.createPoem();
+    route.id = draft.id;
+    studio.render(<PoemEditorRoute />);
+
+    fireEvent.change(await poemBox(), { target: { value: "New, offline" } });
+    await screen.findByText(/^Saved/, {}, { timeout: 3000 });
+    studio.server.online = true;
+    await studio.engine.sync();
+
+    const [saved] = studio.server.poems.values();
+    expect(saved.body).toBe("New, offline");
+    await vi.waitFor(() => expect(window.location.pathname).toBe(`/write/${saved.id}`));
+    expect(screen.getByLabelText("Poem")).toHaveValue("New, offline"); // still the same editor
   });
 
   it("shows a poem in the trash read-only", async () => {
-    api.getPoem.mockResolvedValue(poem({ deletedAt: "2026-12-02T10:00:00Z" }));
-    renderEditor();
+    const { server, engine, poem, render } = await withPoem();
+    await server.trashPoem(poem.id);
+    await engine.sync();
+    render(<PoemEditorRoute />);
 
     expect(await screen.findByText("This poem is in the trash.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Poem")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
   });
 
-  it("explains a missing poem", async () => {
-    api.getPoem.mockRejectedValue(new ApiError(404, "NOT_FOUND", "Poem not found."));
-    renderEditor();
+  it("explains a missing poem, and one not on this device yet", async () => {
+    const studio = await setupStudio();
+    route.id = "nope";
+    const first = studio.render(<PoemEditorRoute />);
     expect(await screen.findByRole("alert")).toHaveTextContent("This poem doesn't exist or was deleted.");
+    first.unmount();
+
+    studio.server.online = false;
+    route.id = "elsewhere";
+    studio.render(<PoemEditorRoute />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("This poem isn't on this device yet.");
   });
 });
