@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Maps every exception raised by a controller to the standard error envelope. */
@@ -60,11 +63,18 @@ public class GlobalExceptionHandler {
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class,
         MissingServletRequestParameterException.class,
-        MissingRequestHeaderException.class
+        MissingRequestHeaderException.class,
+        MissingServletRequestPartException.class,
+        MultipartException.class
     })
     ResponseEntity<ApiResponse<Void>> handleMalformed(Exception ex) {
         log.debug("Malformed request: {}", ex.getMessage());
         return respond(ErrorCode.MALFORMED_REQUEST, "The request could not be read.", List.of());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiResponse<Void>> handleTooLarge(MaxUploadSizeExceededException ex) {
+        return respond(ErrorCode.PAYLOAD_TOO_LARGE, "The file is too large.", List.of());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

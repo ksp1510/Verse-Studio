@@ -24,7 +24,7 @@ public class PoemSearch {
 
     public enum SortOrder {
         UPDATED(Sort.by(Sort.Direction.DESC, "updatedAt")),
-        CREATED(Sort.by(Sort.Direction.DESC, "createdAt")),
+        WRITTEN(Sort.by(Sort.Direction.DESC, "writtenAt")),
         TITLE(Sort.by(Sort.Direction.ASC, "title").and(Sort.by(Sort.Direction.DESC, "updatedAt")));
 
         private final Sort sort;

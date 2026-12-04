@@ -6,7 +6,7 @@ export type PoemStatus = "DRAFT" | "REVISING" | "FINISHED";
 
 export type VersionKind = "AUTO" | "MANUAL" | "BEFORE_RESTORE" | "CONFLICT";
 
-export type PoemSort = "updated" | "created" | "title";
+export type PoemSort = "updated" | "written" | "title";
 
 /** The fields the writer edits; PUT sends all of them. */
 export interface PoemDraft {
@@ -25,6 +25,8 @@ export interface Poem extends PoemDraft {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** When the poem was written: its creation time, or the original date of an imported poem. */
+  writtenAt: string;
 }
 
 export interface PoemSummary extends Omit<Poem, "body"> {

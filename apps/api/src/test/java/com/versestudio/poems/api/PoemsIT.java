@@ -20,6 +20,7 @@ import com.versestudio.poems.domain.PoemContent;
 import com.versestudio.poems.domain.PoemStatus;
 import com.versestudio.poems.infrastructure.PoemRepository;
 import com.versestudio.support.IntegrationTest;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -235,7 +236,7 @@ class PoemsIT extends IntegrationTest {
     @Test
     void anotherUsersPoemIsNotFound() throws Exception {
         Poem foreign = poemRepository.save(new Poem("someone-else",
-                new PoemContent(marker, "not yours", null, PoemStatus.DRAFT, List.of())));
+                new PoemContent(marker, "not yours", null, PoemStatus.DRAFT, List.of()), Instant.now()));
 
         perform(get("/api/v1/poems/" + foreign.getId())).andExpect(status().isNotFound());
         perform(get("/api/v1/poems/" + foreign.getId() + "/versions")).andExpect(status().isNotFound());

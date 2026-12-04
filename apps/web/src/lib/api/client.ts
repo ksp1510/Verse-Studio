@@ -81,7 +81,9 @@ async function send<T>(path: string, options: ApiRequestOptions, allowCsrfRetry:
   headers.set("Accept", "application/json");
 
   let body: BodyInit | undefined;
-  if (options.body !== undefined) {
+  if (options.body instanceof FormData) {
+    body = options.body; // the browser sets the multipart Content-Type with its boundary
+  } else if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
     body = JSON.stringify(options.body);
   }

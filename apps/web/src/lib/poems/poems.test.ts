@@ -24,11 +24,11 @@ describe("toQueryString", () => {
 
 describe("parseLibraryParams", () => {
   it("reads known filters and ignores invalid ones", () => {
-    expect(parseLibraryParams(new URLSearchParams("q=sea&status=FINISHED&tag=home&sort=title&page=2"))).toEqual({
+    expect(parseLibraryParams(new URLSearchParams("q=sea&status=FINISHED&tag=home&sort=written&page=2"))).toEqual({
       q: "sea",
       status: "FINISHED",
       tag: "home",
-      sort: "title",
+      sort: "written",
       trashed: false,
       page: 2,
     });

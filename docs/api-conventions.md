@@ -32,6 +32,7 @@ Every JSON response, success or failure:
 | --- | --- | --- |
 | `VALIDATION_FAILED` | 400 | Body or parameters failed validation; see `details`. |
 | `MALFORMED_REQUEST` | 400 | Unreadable JSON, wrong parameter type, missing parameter. |
+| `INVALID_IMPORT_FILE` | 400 | An uploaded backup can't be read; `message` says what to export instead. |
 | `UNAUTHENTICATED` | 401 | No valid session. |
 | `INVALID_CREDENTIALS` | 401 | Login failed. Same message for unknown email and wrong password. |
 | `FORBIDDEN` | 403 | Authenticated but not allowed. |
@@ -39,7 +40,8 @@ Every JSON response, success or failure:
 | `NOT_FOUND` | 404 | No such resource, or it belongs to another user. |
 | `METHOD_NOT_ALLOWED` | 405 | |
 | `REVISION_CONFLICT` | 409 | `expectedRevision` is stale. The server keeps both versions. |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json`. |
+| `PAYLOAD_TOO_LARGE` | 413 | Upload over 50 MB. |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json` (or `multipart/form-data` for uploads). |
 | `TOO_MANY_ATTEMPTS` | 429 | Login throttled. |
 | `INTERNAL_ERROR` | 500 | Unexpected; report the `requestId`. |
 
@@ -76,7 +78,7 @@ All require a session; mutations also need the CSRF header.
 | Method | Path | Notes |
 | --- | --- | --- |
 | POST | `/api/v1/poems` | `{title?, body?, language?, status?, tags?}` → 201 poem. Title and body may be omitted to start an empty poem. |
-| GET | `/api/v1/poems` | Library list → `PageResponse<PoemSummary>`. Query: `q` (case-insensitive substring of title or body), `status`, `tag`, `language`, `trashed` (default false), `sort` (`updated` \| `created` \| `title`), `page`, `size` (1–100, default 20). |
+| GET | `/api/v1/poems` | Library list → `PageResponse<PoemSummary>`. Query: `q` (case-insensitive substring of title or body), `status`, `tag`, `language`, `trashed` (default false), `sort` (`updated` \| `written` \| `title`), `page`, `size` (1–100, default 20). |
 | GET | `/api/v1/poems/tags` | Tags in use outside the trash, alphabetical. |
 | GET | `/api/v1/poems/{id}` | Full poem, including one in the trash. |
 | PUT | `/api/v1/poems/{id}` | `{title, body, language, status, tags, expectedRevision}` replaces the editable fields. 409 `REVISION_CONFLICT` if stale. |
@@ -91,9 +93,19 @@ Field rules: title ≤ 200 characters, body ≤ 100,000, up to 20 tags of ≤ 40
 
 Every save increments `revision`, including moving to and from the trash.
 
+`writtenAt` is when the poem was written: its creation time, or the original date of an imported poem. `sort=written` orders by it, newest first.
+
 Versions are never lost silently:
 
 - **AUTO**: before an edit changes the text, the previous text is saved if the newest version is older than `verse.poems.auto-version-interval` (default 10 minutes).
 - **MANUAL**: saved by the writer.
 - **BEFORE_RESTORE**: the text just before a restore, unless the newest version already holds it.
 - **CONFLICT**: the text of an edit rejected with 409, so the writer can recover it.
+
+## Import endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/v1/imports/diaro` | `multipart/form-data` with the backup in `file` (Diaro's unencrypted `.zip`, or `DiaroBackup.xml`). `dryRun` defaults to `true`: the report without saving. Returns `{dryRun, imported, alreadyImported, skipped, items[]}`; each item has `action` `IMPORT` \| `ALREADY_IMPORTED` \| `SKIP` and a `reason` when skipped. |
+
+Diaro rules: empty, archived and prose entries (average line over 150 characters) are skipped. Imported poems keep the Diaro date as `writtenAt`, Diaro tags and folder become tags (without "poems"), "posted" makes the status `FINISHED`, and the language comes from the script. Each poem remembers its Diaro entry, so importing the same or a newer backup never duplicates a poem, even one edited or trashed since. Encrypted backups (`.denc`) are rejected.

@@ -19,7 +19,7 @@ import { PoemCard } from "./poem-card";
 import { useNewPoem } from "./use-new-poem";
 
 const PAGE_SIZE = 20;
-const SORTS: Record<PoemSort, string> = { updated: "Recently edited", created: "Newest", title: "Title" };
+const SORTS: Record<PoemSort, string> = { updated: "Recently edited", written: "Date written", title: "Title" };
 
 /** Reads filters from the URL so they survive reloads and the back button. */
 export function parseLibraryParams(search: URLSearchParams): PoemListParams {
@@ -79,6 +79,11 @@ export function LibraryView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-3xl">{trashed ? "Trash" : "Poetry Library"}</h1>
         <div className="flex items-center gap-3 text-sm">
+          {!trashed && (
+            <Link href="/library/import" className="text-muted underline-offset-2 hover:underline">
+              Import
+            </Link>
+          )}
           <Link
             href={trashed ? "/library" : "/library?trashed=true"}
             className="text-muted underline-offset-2 hover:underline"

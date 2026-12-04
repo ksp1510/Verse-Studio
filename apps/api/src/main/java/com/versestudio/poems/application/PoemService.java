@@ -57,9 +57,20 @@ public class PoemService {
     }
 
     public Poem create(String userId, PoemContent content) {
-        Poem poem = poems.save(new Poem(userId, content));
+        Poem poem = poems.save(new Poem(userId, content, Instant.now(clock)));
         audit.record(userId, "poem.created", "poem", poem.getId(), Map.of());
         return poem;
+    }
+
+    /** Creates a poem from another app's entry, keeping its original date and identity. */
+    public Poem importPoem(String userId, PoemContent content, Instant writtenAt, String source, String sourceId) {
+        return poems.save(Poem.imported(userId, content, writtenAt, source, sourceId));
+    }
+
+    /** Source entry id → poem id, for every poem imported from {@code source}, trashed ones included. */
+    public Map<String, String> importedPoemIds(String userId, String source) {
+        return poems.findImportedIds(userId, source).stream()
+                .collect(java.util.stream.Collectors.toMap(Poem::getImportId, Poem::getId, (a, b) -> a));
     }
 
     /** Includes poems in the trash, so the trash view can open them. */

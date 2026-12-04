@@ -9,6 +9,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      # Imports: a Diaro backup zip can include photos, which are ignored.
+      max-file-size: 50MB
+      max-request-size: 50MB
 
 server:
   port: ${PORT:8080}

@@ -52,6 +52,21 @@ describe("apiFetch", () => {
     expect(getHeaders.has("X-XSRF-TOKEN")).toBe(false);
   });
 
+  it("sends FormData as-is so the browser sets the multipart boundary", async () => {
+    document.cookie = "XSRF-TOKEN=t; path=/";
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true, data: 1, error: null, timestamp: "" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const form = new FormData();
+    form.append("file", new Blob(["x"]), "backup.zip");
+
+    await apiFetch("/imports/diaro", { method: "POST", body: form });
+
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.body).toBe(form);
+    expect((init.headers as Headers).has("Content-Type")).toBe(false);
+    expect((init.headers as Headers).get("X-XSRF-TOKEN")).toBe("t");
+  });
+
   it("fetches a CSRF token first when the cookie is missing", async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => {
       if (url === "/api/v1/auth/csrf") {

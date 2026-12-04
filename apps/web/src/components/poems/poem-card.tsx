@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PoemSummary } from "@/lib/poems/api";
-import { displayTitle, formatDateTime, relativeTime, statusLabels } from "@/lib/poems/format";
+import { displayTitle, formatDate, formatDateTime, relativeTime, statusLabels } from "@/lib/poems/format";
 
 /** One library row. `actions` replaces the link behaviour for the trash view. */
 export function PoemCard({ poem, actions }: { poem: PoemSummary; actions?: ReactNode }) {
@@ -35,7 +35,9 @@ export function PoemCard({ poem, actions }: { poem: PoemSummary; actions?: React
             {tag}
           </span>
         ))}
-        <span className="ml-auto text-muted">{poem.wordCount} words</span>
+        <span className="ml-auto text-muted">
+          Written {formatDate(poem.writtenAt)} · {poem.wordCount} words
+        </span>
       </div>
     </>
   );

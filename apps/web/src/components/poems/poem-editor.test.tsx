@@ -35,6 +35,7 @@ function poem(overrides: Partial<Poem> = {}): Poem {
     createdAt: "2026-12-01T10:00:00Z",
     updatedAt: "2026-12-01T10:00:00Z",
     deletedAt: null,
+    writtenAt: "2026-12-01T10:00:00Z",
     ...overrides,
   };
 }

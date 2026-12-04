@@ -14,11 +14,17 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * A poem (TDD §6 poems). {@code revision} is the optimistic-concurrency token
  * clients send back as {@code expectedRevision}; every save increments it.
  * A trashed poem has {@code deletedAt} set and is read-only until restored.
+ * {@code writtenAt} is when the poem was written: its creation time, or the
+ * original date of an imported poem. {@code importSource}/{@code importId}
+ * identify where an imported poem came from, so re-imports skip it.
  */
 @Document("poems")
 @CompoundIndexes({
     @CompoundIndex(name = "user_trash_updated", def = "{'userId': 1, 'deletedAt': 1, 'updatedAt': -1}"),
-    @CompoundIndex(name = "user_tags", def = "{'userId': 1, 'tags': 1}")
+    @CompoundIndex(name = "user_trash_written", def = "{'userId': 1, 'deletedAt': 1, 'writtenAt': -1}"),
+    @CompoundIndex(name = "user_tags", def = "{'userId': 1, 'tags': 1}"),
+    @CompoundIndex(name = "user_import", def = "{'userId': 1, 'importSource': 1, 'importId': 1}", unique = true,
+            partialFilter = "{'importId': {'$exists': true}}")
 })
 public class Poem {
 
@@ -52,13 +58,28 @@ public class Poem {
 
     private Instant deletedAt;
 
+    private Instant writtenAt;
+
+    private String importSource;
+
+    private String importId;
+
     protected Poem() {
         // for persistence
     }
 
-    public Poem(String userId, PoemContent content) {
+    public Poem(String userId, PoemContent content, Instant writtenAt) {
         this.userId = userId;
+        this.writtenAt = writtenAt;
         apply(content);
+    }
+
+    public static Poem imported(String userId, PoemContent content, Instant writtenAt,
+                                String importSource, String importId) {
+        Poem poem = new Poem(userId, content, writtenAt);
+        poem.importSource = importSource;
+        poem.importId = importId;
+        return poem;
     }
 
     public void apply(PoemContent content) {
@@ -152,5 +173,17 @@ public class Poem {
 
     public Instant getDeletedAt() {
         return deletedAt;
+    }
+
+    public Instant getWrittenAt() {
+        return writtenAt != null ? writtenAt : createdAt;
+    }
+
+    public String getImportSource() {
+        return importSource;
+    }
+
+    public String getImportId() {
+        return importId;
     }
 }

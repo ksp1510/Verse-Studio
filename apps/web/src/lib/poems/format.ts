@@ -44,6 +44,10 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
   return format.format(Math.round(seconds / 60), "minute");
 }
 
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(iso));
+}
+
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }

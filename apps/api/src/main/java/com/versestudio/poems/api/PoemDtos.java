@@ -72,12 +72,14 @@ public final class PoemDtos {
             long revision,
             Instant createdAt,
             Instant updatedAt,
-            Instant deletedAt) {
+            Instant deletedAt,
+            Instant writtenAt) {
 
         public static PoemResponse from(Poem poem) {
             return new PoemResponse(poem.getId(), poem.getTitle(), poem.getBody(), poem.getLanguage(),
                     poem.getStatus(), poem.getTags(), poem.getWordCount(), poem.getLineCount(),
-                    poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(), poem.getDeletedAt());
+                    poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(), poem.getDeletedAt(),
+                    poem.getWrittenAt());
         }
     }
 
@@ -94,13 +96,14 @@ public final class PoemDtos {
             long revision,
             Instant createdAt,
             Instant updatedAt,
-            Instant deletedAt) {
+            Instant deletedAt,
+            Instant writtenAt) {
 
         public static PoemSummary from(Poem poem) {
             return new PoemSummary(poem.getId(), poem.getTitle(), PoemText.excerpt(poem.getBody()),
                     poem.getLanguage(), poem.getStatus(), poem.getTags(), poem.getWordCount(),
                     poem.getLineCount(), poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(),
-                    poem.getDeletedAt());
+                    poem.getDeletedAt(), poem.getWrittenAt());
         }
     }
 
