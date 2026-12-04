@@ -5,6 +5,7 @@ import com.versestudio.common.error.ResourceNotFoundException;
 import com.versestudio.common.error.RevisionConflictException;
 import com.versestudio.poems.domain.Poem;
 import com.versestudio.poems.domain.PoemContent;
+import com.versestudio.poems.domain.PoemDeletedEvent;
 import com.versestudio.poems.domain.PoemVersion;
 import com.versestudio.poems.domain.VersionKind;
 import com.versestudio.poems.infrastructure.PoemRepository;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -45,15 +47,18 @@ public class PoemService {
     private final AuditLogService audit;
     private final PoemProperties properties;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public PoemService(PoemRepository poems, PoemVersionRepository versions, PoemSearch search,
-                       AuditLogService audit, PoemProperties properties, Clock clock) {
+                       AuditLogService audit, PoemProperties properties, Clock clock,
+                       ApplicationEventPublisher events) {
         this.poems = poems;
         this.versions = versions;
         this.search = search;
         this.audit = audit;
         this.properties = properties;
         this.clock = clock;
+        this.events = events;
     }
 
     public Poem create(String userId, PoemContent content) {
@@ -71,6 +76,15 @@ public class PoemService {
     public Map<String, String> importedPoemIds(String userId, String source) {
         return poems.findImportedIds(userId, source).stream()
                 .collect(java.util.stream.Collectors.toMap(Poem::getImportId, Poem::getId, (a, b) -> a));
+    }
+
+    /** The owner's poems with these ids, by id; trashed poems included, unknown ids absent. */
+    public Map<String, Poem> findOwned(String userId, java.util.Collection<String> poemIds) {
+        if (poemIds.isEmpty()) {
+            return Map.of();
+        }
+        return poems.findByUserIdAndIdIn(userId, poemIds).stream()
+                .collect(java.util.stream.Collectors.toMap(Poem::getId, poem -> poem));
     }
 
     /** Every poem outside the trash, oldest first, for a library export. */
@@ -133,6 +147,7 @@ public class PoemService {
         versions.deleteByUserIdAndPoemId(userId, poemId);
         poems.delete(poem);
         audit.record(userId, "poem.deleted", "poem", poemId, Map.of());
+        events.publishEvent(new PoemDeletedEvent(userId, poemId));
     }
 
     public Page<PoemVersion> versions(String userId, String poemId, int page, int size) {

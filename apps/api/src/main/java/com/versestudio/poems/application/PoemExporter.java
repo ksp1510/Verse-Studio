@@ -94,7 +94,16 @@ public final class PoemExporter {
         if (!poem.getTitle().isBlank()) {
             out.append("# ").append(escapeInline(poem.getTitle())).append("\n\n");
         }
-        List<String> lines = poem.getBody().stripTrailing().lines().toList();
+        return out.append(markdownVerse(poem.getBody())).toString();
+    }
+
+    /**
+     * A poem body as Markdown: hard line breaks inside stanzas, blank lines
+     * between them, escaped line starts. Ends with a single newline.
+     */
+    public static String markdownVerse(String body) {
+        StringBuilder out = new StringBuilder();
+        List<String> lines = body.stripTrailing().lines().toList();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).stripTrailing();
             if (line.isEmpty()) {
@@ -135,7 +144,7 @@ public final class PoemExporter {
     }
 
     /** Lower-case words joined by hyphens, in any script; "untitled" when there are none. */
-    static String slug(String title) {
+    public static String slug(String title) {
         String normalized = Normalizer.normalize(title == null ? "" : title, Normalizer.Form.NFC)
                 .toLowerCase(Locale.ROOT);
         String slug = NOT_FILENAME_SAFE.matcher(normalized).replaceAll("-").replaceAll("^-+|-+$", "");
@@ -156,12 +165,12 @@ public final class PoemExporter {
         });
     }
 
-    private static String escapeInline(String text) {
+    public static String escapeInline(String text) {
         return text.replace("\\", "\\\\").replace("*", "\\*").replace("_", "\\_");
     }
 
     /** A YAML double-quoted scalar (also valid JSON). */
-    static String yamlString(String value) {
+    public static String yamlString(String value) {
         StringBuilder out = new StringBuilder("\"");
         for (char c : value.toCharArray()) {
             switch (c) {

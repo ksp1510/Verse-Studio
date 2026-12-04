@@ -16,6 +16,12 @@ const api = vi.hoisted(() => ({
   updatePoem: vi.fn(),
   trashPoem: vi.fn(),
 }));
+vi.mock("@/lib/collections/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/collections/api")>()),
+  collectionsContaining: () => Promise.resolve([]),
+  listCollections: () => Promise.resolve({ items: [], page: 0, size: 100, totalItems: 0, totalPages: 0 }),
+}));
+
 vi.mock("@/lib/poems/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/poems/api")>()),
   ...api,

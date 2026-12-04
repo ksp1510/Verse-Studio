@@ -19,6 +19,7 @@ import {
   type PoemDraft,
   type PoemStatus,
 } from "@/lib/poems/api";
+import { PoemCollections } from "@/components/collections/poem-collections";
 import { Autosaver, type SaveStatus } from "@/lib/poems/autosaver";
 import { displayTitle, languages, relativeTime, statusLabels } from "@/lib/poems/format";
 import { countLines, countWords } from "@/lib/poems/text";
@@ -309,6 +310,9 @@ function PoemEditor({
               Move to trash
             </button>
           </footer>
+          <div className="mt-3">
+            <PoemCollections poemId={id} />
+          </div>
           {trash.isError && (
             <p role="alert" className="mt-2 text-sm text-danger">
               Couldn&apos;t move this poem to the trash. Try again.

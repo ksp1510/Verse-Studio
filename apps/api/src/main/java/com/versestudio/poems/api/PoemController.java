@@ -3,6 +3,7 @@ package com.versestudio.poems.api;
 import com.versestudio.auth.application.VerseUserPrincipal;
 import com.versestudio.common.api.ApiResponse;
 import com.versestudio.common.api.PageResponse;
+import com.versestudio.common.web.FileDownloads;
 import com.versestudio.poems.api.PoemDtos.CreatePoemRequest;
 import com.versestudio.poems.api.PoemDtos.PoemResponse;
 import com.versestudio.poems.api.PoemDtos.PoemSummary;
@@ -29,10 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -87,7 +85,7 @@ public class PoemController {
                                                 @RequestParam(required = false) String tz) {
         PoemExporter.Format fileFormat = PoemExporter.Format.valueOf(format.toUpperCase(Locale.ROOT));
         byte[] zip = PoemExporter.zip(service.allForExport(owner.id()), fileFormat, zone(tz));
-        return download(zip, "application/zip", "verse-studio-poems-" + fileFormat.extension + ".zip");
+        return FileDownloads.attachment(zip, "application/zip", "verse-studio-poems-" + fileFormat.extension + ".zip");
     }
 
     @GetMapping("/{id}/export")
@@ -97,7 +95,7 @@ public class PoemController {
         PoemExporter.Format fileFormat = PoemExporter.Format.valueOf(format.toUpperCase(Locale.ROOT));
         Poem poem = service.get(owner.id(), id);
         byte[] body = PoemExporter.render(poem, fileFormat, zone(tz)).getBytes(StandardCharsets.UTF_8);
-        return download(body, fileFormat.mediaType + ";charset=UTF-8", PoemExporter.fileName(poem, fileFormat));
+        return FileDownloads.attachment(body, fileFormat.mediaType + ";charset=UTF-8", PoemExporter.fileName(poem, fileFormat));
     }
 
     /** The browser's IANA time zone (e.g. Asia/Kolkata), so dates match what the writer sees; else UTC. */
@@ -110,16 +108,6 @@ public class PoemController {
         } catch (DateTimeException ex) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown time zone.");
         }
-    }
-
-    /** Files are the one response that isn't the JSON envelope (errors still are). */
-    private static ResponseEntity<byte[]> download(byte[] body, String mediaType, String fileName) {
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(mediaType))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(fileName, StandardCharsets.UTF_8).build().toString())
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(body);
     }
 
     @GetMapping("/tags")

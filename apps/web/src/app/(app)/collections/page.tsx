@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedScreen } from "@/components/planned-screen";
+import { CollectionsList } from "@/components/collections/collections-list";
 
 export const metadata: Metadata = { title: "Collections" };
 
 export default function Page() {
-  return <PlannedScreen href="/collections" />;
+  return <CollectionsList />;
 }

@@ -113,3 +113,20 @@ Versions are never lost silently:
 | POST | `/api/v1/imports/diaro` | `multipart/form-data` with the backup in `file` (Diaro's unencrypted `.zip`, or `DiaroBackup.xml`). `dryRun` defaults to `true`: the report without saving. Returns `{dryRun, imported, alreadyImported, skipped, items[]}`; each item has `action` `IMPORT` \| `ALREADY_IMPORTED` \| `SKIP` and a `reason` when skipped. |
 
 Diaro rules: empty, archived and prose entries (average line over 150 characters) are skipped. Imported poems keep the Diaro date as `writtenAt`, Diaro tags and folder become tags (without "poems"), "posted" makes the status `FINISHED`, and the language comes from the script. Each poem remembers its Diaro entry, so importing the same or a newer backup never duplicates a poem, even one edited or trashed since. Encrypted backups (`.denc`) are rejected.
+
+## Collection endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/v1/collections` | `{title, description}`; starts with one untitled section. |
+| GET | `/api/v1/collections` | Most recently edited first; summaries with `poemCount` and `sectionCount`. |
+| GET | `/api/v1/collections/{id}` | Sections in order, each with its poems as summaries. Trashed poems are included with `deletedAt` set. |
+| PUT | `/api/v1/collections/{id}` | Saves title, description and the whole structure: `sections: [{id, title, poemIds}]` and `expectedRevision`. A missing section id gets a new one. |
+| DELETE | `/api/v1/collections/{id}` | Deletes the collection; its poems stay in the library. |
+| PUT | `/api/v1/collections/{id}/poems/{poemId}` | Adds a poem at the end of `sectionId` (default: the last section). No revision needed; no-op if it's already in. |
+| DELETE | `/api/v1/collections/{id}/poems/{poemId}` | Removes a poem from the collection. |
+| GET | `/api/v1/collections/{id}/manuscript` | Full text for preview and print: trashed poems and empty sections left out. |
+| GET | `/api/v1/collections/{id}/export` | The manuscript as one file, `format` `md` (default) or `txt`. |
+| GET | `/api/v1/poems/{poemId}/collections` | `[{id, title}]` of the collections containing the poem. |
+
+Rules: a poem appears at most once per collection (any section) but can be in many collections; every poem must be the owner's (otherwise `VALIDATION_FAILED`). Limits: 200 sections, 2,000 poems. Moving a poem to the trash keeps it in its collections (shown as trashed, left out of the manuscript); deleting it for good removes it from every collection. Adding a poem bumps the collection's `revision`, so an editor open elsewhere gets `REVISION_CONFLICT` on its next save and must reload.
