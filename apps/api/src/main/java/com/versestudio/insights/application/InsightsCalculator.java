@@ -63,8 +63,11 @@ public final class InsightsCalculator {
 
     public Insights compute() {
         Activity activity = activity();
-        return new Insights(totals(activity), activity, months(), rhythm(), languages(), tags(), collections(),
-                publishing(), timeline(), List.of());
+        Insights insights = new Insights(totals(activity), activity, months(), rhythm(), languages(), tags(),
+                collections(), publishing(), timeline(), List.of());
+        return new Insights(insights.totals(), activity, insights.months(), insights.rhythm(), insights.languages(),
+                insights.tags(), insights.collections(), insights.publishing(), insights.timeline(),
+                Noticed.of(this, insights));
     }
 
     LocalDate day(Instant instant) {
@@ -86,10 +89,16 @@ public final class InsightsCalculator {
         return (int) poems.stream().filter(p -> p.status() == status).count();
     }
 
-    /** Poems written and versions saved, per local day. */
+    /** Poems written, poems last edited (on another day) and versions saved, per local day. */
     Map<LocalDate, Integer> activityByDay() {
         Map<LocalDate, Integer> counts = new HashMap<>();
-        library.poems().forEach(p -> counts.merge(day(p.writtenAt()), 1, Integer::sum));
+        for (PoemFact p : library.poems()) {
+            LocalDate written = day(p.writtenAt());
+            counts.merge(written, 1, Integer::sum);
+            if (p.updatedAt() != null && !day(p.updatedAt()).equals(written)) {
+                counts.merge(day(p.updatedAt()), 1, Integer::sum);
+            }
+        }
         library.versionTimes().forEach(t -> counts.merge(day(t), 1, Integer::sum));
         return counts;
     }
@@ -332,6 +341,7 @@ public final class InsightsCalculator {
             case "en" -> "English";
             case "gu" -> "Gujarati";
             case "hi" -> "Hindi";
+            case "und" -> "no language set";
             default -> code;
         };
     }
@@ -342,6 +352,10 @@ public final class InsightsCalculator {
 
     Instant now() {
         return now;
+    }
+
+    ZoneId zone() {
+        return zone;
     }
 
     LocalDate today() {

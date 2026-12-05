@@ -14,7 +14,7 @@ The data is already in MongoDB: poems (`writtenAt`, `updatedAt`, status, languag
 
 **2. An `insights` module (API), computed on request.** `GET /api/v1/insights?zone=Area/City` (an IANA zone from the browser; invalid → `VALIDATION_FAILED`; absent → UTC) loads the writer's poems outside the trash (without bodies), the versions of the last year (only `poemId` and `createdAt`), collections and posts, and computes in memory:
 
-- `totals`, `activity` (365 days: poems written + versions saved per local day; current and longest streak of days with activity, where today without activity yet doesn't break the streak), `months` (12), `rhythm` (7 × 4: Monday first; night 0–6, morning 6–12, afternoon 12–18, evening 18–24, by `writtenAt`), `languages`, `tags` (top 15, `rising` when used in more poems in the last 90 days than the 90 before, and at least twice), `collections`, `publishing`, `timeline`, `noticed`.
+- `totals`, `activity` (365 days: poems written, poems last edited (on another day) and versions saved per local day; current and longest streak of days with activity, where today without activity yet doesn't break the streak), `months` (12), `rhythm` (7 × 4: Monday first; night 0–6, morning 6–12, afternoon 12–18, evening 18–24, by `writtenAt`), `languages`, `tags` (top 15, `rising` when used in more poems in the last 90 days than the 90 before, and at least twice), `collections`, `publishing`, `timeline`, `noticed`.
 - Nothing is stored or cached: at this size it takes milliseconds, and it's always current. Revisit if a library grows past ~20,000 poems.
 - A `Clock` gives "now", so tests are deterministic.
 
@@ -46,7 +46,7 @@ The data is already in MongoDB: poems (`writtenAt`, `updatedAt`, status, languag
 
 1. PRD and ADR; engagement on posts (API, post editor, Publishing Manager); tests. **Done.**
 2. The insights endpoint: everything but *Noticed*; tests. **Done.**
-3. *Noticed* and the reflection; tests.
+3. *Noticed* and the reflection; tests. **Done.** Poems missing a language, status or date (old or imported data) are read with defaults (language `und`).
 4. Web: the Insights page; user guide.
 5. Browser check, reflection in the evaluation; README; phase 9 done.
 

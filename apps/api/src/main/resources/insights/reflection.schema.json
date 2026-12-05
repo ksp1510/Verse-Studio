@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reflection"
+  ],
+  "properties": {
+    "reflection": {
+      "type": "string",
+      "description": "3 to 5 sentences to the writer"
+    }
+  }
+}

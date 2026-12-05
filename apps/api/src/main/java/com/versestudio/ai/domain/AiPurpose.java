@@ -16,5 +16,7 @@ public enum AiPurpose {
     /** Lines, template and colours for a design (ADR 0008 §4). */
     DESIGN_SUGGESTION,
     /** An Instagram caption and hashtags for a post (ADR 0009 §2). */
-    CAPTION_SUGGESTION
+    CAPTION_SUGGESTION,
+    /** A reflection on the writer's month, from their insights (ADR 0010 §4). */
+    INSIGHTS_REFLECTION
 }

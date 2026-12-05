@@ -22,6 +22,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** The insights endpoint over the real database (ADR 0010 §2). The owner is shared, so marked data is checked. */
 class InsightsIT extends IntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.data.mongodb.core.MongoTemplate mongo;
+
     private Session owner;
     private String word;
 
@@ -70,6 +73,15 @@ class InsightsIT extends IntegrationTest {
         assertThat(insights.read("$.data.timeline[?(@.kind == 'COLLECTION')].text", List.class))
                 .contains("Started the collection “Book " + word + "”");
         assertThat(insights.read("$.data.noticed", List.class)).isNotNull();
+    }
+
+    @Test
+    void poemsWithMissingFieldsDontBreakInsights() throws Exception {
+        String userId = json(perform(get("/api/v1/auth/me"))).read("$.data.id");
+        mongo.insert(new org.bson.Document("userId", userId).append("title", "Bare " + word)
+                .append("createdAt", new java.util.Date()), "poems");
+        DocumentContext insights = json(perform(get("/api/v1/insights")).andExpect(status().isOk()));
+        assertThat(insights.read("$.data.languages[?(@.language == 'und')].poems", List.class)).isNotEmpty();
     }
 
     @Test

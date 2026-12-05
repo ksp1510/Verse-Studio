@@ -24,7 +24,7 @@ Verse Studio holds years of the writer's work (written dates, versions, language
 | --- | --- |
 | INS-01 | **Engagement.** A posted post has optional likes, comments, saves and reach (whole numbers, 0 or more), with the date they were last updated. The post editor shows them for posted posts; the Publishing Manager shows likes beside posted posts. Changing engagement doesn't reopen the post. |
 | INS-02 | **At a glance:** poems (by status: draft, revising, finished), words, languages, collections, posts posted, and days written this year. |
-| INS-03 | **Activity:** a year of days, each shaded by how much was written or edited that day (poems written, versions saved); the current and longest streak of consecutive days. |
+| INS-03 | **Activity:** a year of days, each shaded by how much was written or edited that day (poems written, poems last edited, versions saved); the current and longest streak of consecutive days. |
 | INS-04 | **Poems by month** for the last 12 months (poems written and their words). |
 | INS-05 | **When you write:** poems written by day of the week and part of the day (night, morning, afternoon, evening). |
 | INS-06 | **Languages and themes:** poems and words per language; the most used tags, marking those rising (used more in the last 90 days than in the 90 before). |
