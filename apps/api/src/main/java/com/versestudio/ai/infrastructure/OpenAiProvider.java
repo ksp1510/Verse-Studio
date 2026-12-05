@@ -15,12 +15,14 @@ import com.openai.models.responses.EasyInputMessage;
 import com.openai.models.responses.FunctionTool;
 import com.openai.models.responses.Response;
 import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
 import com.openai.models.responses.ResponseFunctionToolCall;
 import com.openai.models.responses.ResponseIncludable;
 import com.openai.models.responses.ResponseInputItem;
 import com.openai.models.responses.ResponseOutputItem;
 import com.openai.models.responses.ResponseOutputMessage;
 import com.openai.models.responses.ResponseStreamEvent;
+import com.openai.models.responses.ResponseTextConfig;
 import com.openai.models.responses.ResponseUsage;
 import com.openai.models.responses.Tool;
 import com.versestudio.ai.application.AiItem;
@@ -132,6 +134,17 @@ public class OpenAiProvider implements AiProvider, EmbeddingProvider {
         if (!request.tools().isEmpty()) {
             builder.tools(request.tools().stream().map(OpenAiProvider::tool).toList());
             builder.parallelToolCalls(true);
+        }
+        if (request.responseSchema() != null) {
+            var schema = ResponseFormatTextJsonSchemaConfig.Schema.builder();
+            request.responseSchema().schema().forEach((key, value) -> schema.putAdditionalProperty(key, JsonValue.from(value)));
+            builder.text(ResponseTextConfig.builder()
+                    .format(ResponseFormatTextJsonSchemaConfig.builder()
+                            .name(request.responseSchema().name())
+                            .schema(schema.build())
+                            .strict(true)
+                            .build())
+                    .build());
         }
         if (model.reasoningEffort() != null) {
             builder.reasoning(Reasoning.builder().effort(ReasoningEffort.of(model.reasoningEffort())).build());

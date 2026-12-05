@@ -8,5 +8,9 @@ public enum AiPurpose {
     /** Understanding poems for meaning search. */
     EMBEDDING_INDEX,
     /** A meaning search's words. */
-    EMBEDDING_QUERY
+    EMBEDDING_QUERY,
+    /** A structured reading of one poem (ADR 0007 §3). */
+    POEM_ANALYSIS,
+    /** Writing prompts for the Inspiration page (ADR 0007 §5). */
+    INSPIRATION
 }
