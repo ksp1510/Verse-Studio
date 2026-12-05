@@ -5,6 +5,8 @@ import { type Design, templateStyle } from "@/lib/design/model";
 import type { PoemDraft } from "@/lib/poems/api";
 import type { Post } from "@/lib/publishing/model";
 import { setupStudio } from "@/test/studio";
+import { gridRange } from "@/lib/publishing/calendar";
+import { ContentCalendar } from "./content-calendar";
 import { PostEditorRoute } from "./post-editor";
 import { PublishingHome } from "./publishing-home";
 
@@ -262,5 +264,44 @@ describe("The Publishing Manager", () => {
     await userEvent.click(await within(await screen.findByRole("list", { name: "Poems" })).findByRole("button", { name: /Monsoon/ }));
     await waitFor(() => expect(route.push).toHaveBeenCalledWith("/publishing/new"));
     expect(publishing.createPost).toHaveBeenCalledWith({ poemId: poem.id, designId: null, kind: "FEED", scheduledAt: null });
+  });
+});
+
+describe("The Content Calendar", () => {
+  it("shows the month's posts on their days, moves between months, and plans a post on a day", async () => {
+    const { render, poem } = await withPoem();
+    const now = new Date();
+    const fifteenth = new Date(now.getFullYear(), now.getMonth(), 15, 10, 30);
+    publishing.listPosts.mockImplementation(async (range: { from: string; to: string }) =>
+      new Date(range.from) <= fifteenth && fifteenth < new Date(range.to)
+        ? [aPost(poem.id, { status: "APPROVED", designId: "d1", scheduledAt: fifteenth.toISOString() })]
+        : [],
+    );
+    publishing.createPost.mockResolvedValue(aPost(poem.id, { id: "planned" }));
+    render(<ContentCalendar />);
+
+    const grid = await screen.findByRole("table");
+    const cell = within(grid).getByRole("button", { name: new RegExp(`Plan a post on .*\\b15\\b`) }).closest("td")!;
+    const chip = await within(cell).findByRole("link", { name: /Monsoon, (Approved|Due),/ });
+    expect(chip).toHaveAttribute("href", "/publishing/post1");
+    expect(publishing.listPosts).toHaveBeenCalledWith(gridRange({ year: now.getFullYear(), month: now.getMonth() }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Next →" }));
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    await waitFor(() => expect(publishing.listPosts).toHaveBeenLastCalledWith(gridRange({ year: next.getFullYear(), month: next.getMonth() })));
+    await waitFor(() => expect(screen.queryByRole("link", { name: /Monsoon,/ })).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(await within(screen.getByRole("table")).findByRole("link", { name: /Monsoon,/ })).toBeInTheDocument();
+
+    const twentieth = new Date(now.getFullYear(), now.getMonth(), 20);
+    await userEvent.click(within(screen.getByRole("table")).getByRole("button", { name: new RegExp(`Plan a post on .*\\b20\\b`) }));
+    await userEvent.click(await within(await screen.findByRole("list", { name: "Poems" })).findByRole("button", { name: /Monsoon/ }));
+    await waitFor(() => expect(route.push).toHaveBeenCalledWith("/publishing/planned"));
+    expect(publishing.createPost).toHaveBeenCalledWith({
+      poemId: poem.id,
+      designId: null,
+      kind: "FEED",
+      scheduledAt: new Date(twentieth.getFullYear(), twentieth.getMonth(), 20, 18, 0).toISOString(),
+    });
   });
 });

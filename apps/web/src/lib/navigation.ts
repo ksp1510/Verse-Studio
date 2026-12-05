@@ -33,7 +33,7 @@ export const navigation: NavGroup[] = [
     label: "Publish",
     items: [
       { label: "Publishing Manager", href: "/publishing", phase: 8, description: "Instagram posts: image, caption, hashtags, approval and posting." },
-      { label: "Content Calendar", href: "/calendar", phase: 8, description: "Scheduled and planned content." },
+      { label: "Content Calendar", href: "/calendar", phase: 8, description: "Your Instagram posts by date; plan one on any day." },
     ],
   },
   {

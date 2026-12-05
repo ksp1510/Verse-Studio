@@ -404,6 +404,13 @@ For a post with an image, **Post now** has everything:
 - **Due:** the date has passed and it isn't marked posted (draft or approved).
 - **Drafts**, **Scheduled** (approved, with a date, soonest first), **Approved, not scheduled**, and **Posted** (most recent first).
 
+**The Content Calendar** shows a month of posts, each on its day with its time and poem, coloured by where it is: amber for due, plain for drafts, accent for approved, green for posted. Today's date is highlighted.
+
+- **← Previous**, **Today** and **Next →** move between months.
+- Click a post to open it. Click **+** on a day to plan a post on it: choose a poem, and the post is created for 6 pm that day (change the time in the post).
+- On a phone, the month is a list of the days that have posts, with **Plan a post today** at the top.
+- Posts without a date aren't on the calendar; find them in the Publishing Manager.
+
 If you delete a design, posts that used it lose their image and approved ones return to Draft. Deleting a poem for good deletes its posts.
 
 ## 16. Privacy and your data
@@ -422,6 +429,5 @@ If you delete a design, posts that used it lose their image and approved ones re
 
 | Phase | What it adds |
 | --- | --- |
-| 8 | Publishing Manager and Content Calendar |
 | 9 | Creative Insights |
 | 10 | iOS app |
