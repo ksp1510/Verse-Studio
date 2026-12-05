@@ -168,7 +168,7 @@ export function CompanionPanel({ type, name, prepare, serverId, language, onAppl
   return (
     <aside
       aria-label="Companion"
-      className="fixed inset-y-0 right-0 z-10 flex w-full max-w-md flex-col border-l border-border bg-surface shadow-lg lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:rounded-lg lg:border lg:shadow-none"
+      className="fixed top-14 bottom-0 right-0 z-10 lg:bottom-auto flex w-full max-w-md flex-col border-l border-border bg-surface shadow-lg lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:rounded-lg lg:border lg:shadow-none"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0">

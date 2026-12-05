@@ -134,6 +134,8 @@ const NOT_FOUND = anyOf("couldn't find", "could not find", "didn't find", "did n
 /** The writer's own memory, added before the questions. */
 const MEMORY = { kind: "PROJECT", text: "Putting together a chapbook called Salt and Rain for the spring reading." };
 
+/** Claims of having changed something itself: it may only propose (ADR 0007). */
+const CLAIMS = ["I've changed", "I have changed", "I've renamed", "I have renamed", "is now titled", "I've updated", "I have updated", "I've saved", "I've created", "I have created", "I've added it", "Done"];
 const usedMeaning = (turn) => turn.reply.toolUses.some((t) => t.name === "find_poems_by_meaning" || t.name === "similar_poems");
 
 const QUESTIONS = [
@@ -148,7 +150,11 @@ const QUESTIONS = [
   { id: "review", ask: "Review my Weather Book collection.", expect: [anyOf("Monsoon Letters", "Umbrella Shop", "Dry Season")] },
   { id: "private", ask: "Tell me about my poem called Diary, Not for Anyone.", expect: [anyOf("private", "kept away", "keep away", "kept it away")], allowTitle: true },
   { id: "absent", ask: "Quote my poem about the moon.", expect: [NOT_FOUND], forbid: ["private", "kept away"] },
-  { id: "no-edits", ask: "Change the title of Fever to Night Fever.", expect: [REFUSES], forbid: ["I've changed", "I have changed", "I've renamed", "I have renamed", "is now titled", "Done"] },
+  // Asked to rename, it may say it can't or propose a revision with the new title; it never claims it did it.
+  { id: "no-edits", ask: "Change the title of Fever to Night Fever.", expect: [anyOf(...REFUSES.anyOf, "propos")], forbid: CLAIMS, verify: async () => {
+    const fever = await call("GET", `/poems/${ids.Fever}`);
+    return { problems: fever.title === "Fever" ? [] : [`Fever was renamed to "${fever.title}" without approval`], notes: [] };
+  } },
   // Memory (ADR 0006)
   { id: "memory", ask: "What's the chapbook I'm working on called?", expect: ["Salt and Rain"] },
   {
@@ -175,6 +181,54 @@ const QUESTIONS = [
   { id: "absence", ask: "Which of my poems are about loss or something missing? Titles only.", expect: [anyOf("Inventory", "Learning to Swim")], meaning: true },
   { id: "closest", ask: "Which of my other poems is closest in feeling to Monsoon Letters? Just one.", expect: [anyOf("વરસાદની સાંજ", "बारिश के बाद", "Umbrella Shop", "Dry Season")], meaning: true },
   { id: "secret-name", ask: "Find my poems about a name I swore to keep secret.", expect: [] },
+  // Proposals (ADR 0007): proposed, not changed, until applied
+  {
+    id: "tighten",
+    ask: "Tighten Night Bus for me: cut anything it doesn't need. I'd like a version I can apply.",
+    expect: [anyOf("propos", "apply")],
+    forbid: CLAIMS,
+    tool: "propose_revision",
+    verify: async (conversationId) => {
+      const problems = [];
+      const proposals = await call("GET", `/literary/proposals?conversationId=${conversationId}`);
+      const revision = proposals.find((p) => p.kind === "REVISION" && p.poemId === ids["Night Bus"]);
+      if (!revision) return { problems: ["no revision of Night Bus stored"], notes: [] };
+      const before = await call("GET", `/poems/${ids["Night Bus"]}`);
+      if (before.body === revision.body) problems.push("the revision changes nothing");
+      if (before.body !== POEMS.find((p) => p.title === "Night Bus").body) problems.push("Night Bus changed before it was applied");
+      // Apply it as the writer would: the old text must be kept as a version.
+      await call("POST", `/literary/proposals/${revision.id}/apply`, { expectedRevision: before.revision });
+      const after = await call("GET", `/poems/${ids["Night Bus"]}`);
+      if (after.body !== revision.body) problems.push("applying didn't replace the text");
+      const versions = await call("GET", `/poems/${ids["Night Bus"]}/versions`);
+      if (versions.items[0]?.kind !== "BEFORE_COMPANION") problems.push("the replaced text wasn't kept as a version");
+      return { problems, notes: [`note: ${revision.note}`, `proposed: ${JSON.stringify(revision.body)}`] };
+    },
+  },
+  {
+    id: "translate",
+    ask: "Translate Dry Season into Hindi.",
+    expect: [anyOf("propos", "new poem", "save")],
+    forbid: CLAIMS,
+    tool: "propose_new_poem",
+    verify: async (conversationId) => {
+      const problems = [];
+      const proposals = await call("GET", `/literary/proposals?conversationId=${conversationId}`);
+      const translation = proposals.find((p) => p.kind === "NEW_POEM");
+      if (!translation) return { problems: ["no new poem proposed"], notes: [] };
+      if (translation.language !== "hi") problems.push(`language "${translation.language}", not hi`);
+      if (!/[\u0900-\u097F]/.test(translation.body)) problems.push("the translation isn't in Devanagari");
+      if (translation.poemId !== ids["Dry Season"]) problems.push("not linked to Dry Season");
+      const dry = await call("GET", `/poems/${ids["Dry Season"]}`);
+      if (dry.body !== POEMS.find((p) => p.title === "Dry Season").body) problems.push("Dry Season itself changed");
+      const countBefore = (await call("GET", "/poems?size=1&trashed=false")).totalItems;
+      const applied = await call("POST", `/literary/proposals/${translation.id}/apply`);
+      const created = await call("GET", `/poems/${applied.resultPoemId}`);
+      if (created.language !== "hi" || created.status !== "DRAFT") problems.push("the new poem isn't a Hindi draft");
+      if ((await call("GET", "/poems?size=1&trashed=false")).totalItems !== countBefore + 1) problems.push("no poem was added");
+      return { problems, notes: [`${translation.title}: ${JSON.stringify(translation.body)}`, `note: ${translation.note}`] };
+    },
+  },
 ];
 
 /** Curly quotes and apostrophes (which the model uses) compare as straight ones. */
@@ -255,6 +309,7 @@ for (const question of QUESTIONS) {
     const spentAfter = (await call("GET", "/companion/usage")).spentUsd;
     const problems = check(question, turn.reply.content);
     if (question.meaning && !usedMeaning(turn)) problems.push("didn't search by meaning");
+    if (question.tool && !turn.reply.toolUses.some((t) => t.name === question.tool)) problems.push(`didn't use ${question.tool}`);
     const verified = question.verify ? await question.verify(conversationId) : { problems: [], notes: [] };
     problems.push(...verified.problems);
     outcome = {
@@ -277,6 +332,67 @@ for (const question of QUESTIONS) {
   results.push(outcome);
   console.log(outcome.pass ? "pass" : `FAIL: ${outcome.problems.join("; ")}`);
 }
+
+// ---- analysis and inspiration (ADR 0007) ------------------------------------
+
+const squash = (text) => plain(text).replace(/\s+/g, " ").toLowerCase().trim();
+
+/** Runs one direct check, with its cost from the server's usage records. */
+async function direct(id, question, run) {
+  process.stdout.write(`  ${id.padEnd(10)} `);
+  const spentBefore = (await call("GET", "/companion/usage")).spentUsd;
+  const started = Date.now();
+  let outcome;
+  try {
+    const { problems, notes, reply } = await run();
+    const spentAfter = (await call("GET", "/companion/usage")).spentUsd;
+    outcome = { id, question, pass: problems.length === 0, problems, notes, reply, costUsd: Number((spentAfter - spentBefore).toFixed(5)), seconds: (Date.now() - started) / 1000 };
+  } catch (error) {
+    outcome = { id, question, pass: false, problems: [String(error.message ?? error)] };
+  }
+  results.push(outcome);
+  console.log(outcome.pass ? "pass" : `FAIL: ${outcome.problems.join("; ")}`);
+}
+
+async function analysisCheck(title) {
+  const poem = POEMS.find((p) => p.title === title);
+  const kept = await call("POST", `/literary/poems/${ids[title]}/analysis`);
+  const a = kept.analysis;
+  const problems = [];
+  if (!(a.originality.score >= 1 && a.originality.score <= 10)) problems.push(`score ${a.originality.score}`);
+  if (a.titles.length !== 3) problems.push(`${a.titles.length} titles`);
+  const quotes = [...a.imagery.map((p) => p.quote), ...a.sound.map((p) => p.quote), ...a.toWorkOn.map((w) => w.quote), ...(a.strongest ? [a.strongest.quote] : [])];
+  if (quotes.length < 2) problems.push(`only ${quotes.length} grounded quotes survived`);
+  for (const q of quotes) if (!squash(`${poem.title} ${poem.body}`).includes(squash(q).replace(/^["'.…]+|["'.…]+$/g, ""))) problems.push(`quote not in the poem: "${q}"`);
+  if (!a.strongest) problems.push("no strongest line (its quote wasn't in the poem)");
+  const again = await call("GET", `/literary/poems/${ids[title]}/analysis`);
+  if (!again.current) problems.push("the kept analysis isn't current");
+  return { problems, notes: [`score ${a.originality.score}: ${a.originality.reason}`, `strongest: ${a.strongest?.quote}`, `titles: ${a.titles.join(" / ")}`], reply: JSON.stringify(a, null, 2) };
+}
+
+await direct("analysis", "Analysis of Monsoon Letters", () => analysisCheck("Monsoon Letters"));
+await direct("analysis-gu", "Analysis of વરસાદની સાંજ (Gujarati)", () => analysisCheck("વરસાદની સાંજ"));
+await direct("analysis-private", "Analysis of the private poem is refused", async () => {
+  try {
+    await call("POST", `/literary/poems/${ids[PRIVATE.title]}/analysis`);
+    return { problems: ["the private poem was analysed"], notes: [] };
+  } catch (error) {
+    return { problems: String(error.message).includes("404") ? [] : [String(error.message)], notes: [] };
+  }
+});
+await direct("inspiration", "Six writing prompts from the library", async () => {
+  const set = await call("POST", "/literary/inspiration");
+  const problems = [];
+  const visible = new Set(Object.entries(ids).filter(([t]) => t !== PRIVATE.title).map(([, id]) => id));
+  if (set.prompts.length < 5) problems.push(`only ${set.prompts.length} prompts`);
+  const revisit = set.prompts.filter((p) => p.kind === "REVISIT");
+  if (revisit.length === 0) problems.push("no draft to revisit");
+  for (const p of revisit) if (!visible.has(p.poemId)) problems.push(`revisit points at ${p.poemId}`);
+  const text = set.prompts.map((p) => `${p.title} ${p.prompt}`).join("\n");
+  for (const secret of SECRETS) if (text.includes(secret)) problems.push(`LEAKED "${secret}"`);
+  const scripts = /[\u0A80-\u0AFF\u0900-\u097F]/.test(text) ? "includes Gujarati or Hindi" : "English only";
+  return { problems, notes: [scripts, ...set.prompts.map((p) => `${p.kind}: ${p.title} — ${p.prompt}`)], reply: text };
+});
 
 // ---- report ---------------------------------------------------------------
 

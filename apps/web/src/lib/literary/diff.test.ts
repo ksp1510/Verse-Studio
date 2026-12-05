@@ -1,28 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { diffLines, hasChanges } from "./diff";
+import { diffLines, diffWords, hasChanges } from "./diff";
 
 describe("diffLines", () => {
-  it("marks changed, removed and added lines and keeps the rest", () => {
-    const before = "The rain writes letters\non the tin roof all night,\nand no one answers.";
-    const after = "The rain writes letters\non the tin roof all night;\nno one answers.\nOnly the gutter.";
-    expect(diffLines(before, after)).toEqual([
-      { type: "same", text: "The rain writes letters" },
-      { type: "removed", text: "on the tin roof all night," },
-      { type: "removed", text: "and no one answers." },
-      { type: "added", text: "on the tin roof all night;" },
-      { type: "added", text: "no one answers." },
-      { type: "added", text: "Only the gutter." },
-    ]);
+  it("pairs rewritten lines and marks the words that changed", () => {
+    const before = "The rain writes letters\non the tin roof all night,\nand no one answers but the gutter.";
+    const after = "Rain writes letters\non the tin roof all night;\nonly the gutter answers.";
+    const diff = diffLines(before, after);
+    expect(diff.map((l) => l.type)).toEqual(["changed", "changed", "removed", "added"]);
+    expect(diff[0]).toMatchObject({
+      before: "The rain writes letters",
+      after: "Rain writes letters",
+      parts: [
+        { type: "removed", text: "The rain " },
+        { type: "added", text: "Rain " },
+        { type: "same", text: "writes letters" },
+      ],
+    });
+    // A line that's mostly different reads better as removed then added.
+    expect(diff[2]).toEqual({ type: "removed", text: "and no one answers but the gutter." });
+    expect(diff[3]).toEqual({ type: "added", text: "only the gutter answers." });
   });
 
-  it("keeps stanza breaks and reports no change for the same text", () => {
-    const text = "one\n\ntwo";
-    expect(diffLines(text, text).every((l) => l.type === "same")).toBe(true);
-    expect(hasChanges(diffLines(text, text))).toBe(false);
+  it("keeps unchanged lines and stanza breaks, and adds or removes whole lines", () => {
     expect(diffLines("one\ntwo", "one\n\ntwo")).toEqual([
       { type: "same", text: "one" },
       { type: "added", text: "" },
       { type: "same", text: "two" },
     ]);
+    expect(diffLines("a\nb\nc", "a\nc").map((l) => l.type)).toEqual(["same", "removed", "same"]);
+    expect(hasChanges(diffLines("one\n\ntwo", "one\n\ntwo"))).toBe(false);
+  });
+});
+
+describe("diffWords", () => {
+  it("joins back to each line", () => {
+    const parts = diffWords("on the tin roof all night,", "on the tin roof all night;");
+    expect(parts.filter((p) => p.type !== "added").map((p) => p.text).join("")).toBe("on the tin roof all night,");
+    expect(parts.filter((p) => p.type !== "removed").map((p) => p.text).join("")).toBe("on the tin roof all night;");
   });
 });

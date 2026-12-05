@@ -73,7 +73,7 @@ export function VersionsPanel({
   return (
     <aside
       aria-label="Versions"
-      className="fixed inset-y-0 right-0 z-10 flex w-full max-w-sm flex-col border-l border-border bg-surface shadow-lg lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:rounded-lg lg:border lg:shadow-none"
+      className="fixed top-14 bottom-0 right-0 z-10 lg:bottom-auto flex w-full max-w-sm flex-col border-l border-border bg-surface shadow-lg lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:rounded-lg lg:border lg:shadow-none"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <h2 className="font-medium">Versions</h2>

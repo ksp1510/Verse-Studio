@@ -291,13 +291,13 @@ In the poem editor, click **Analysis** (top right). The first time, click **Anal
 - up to three light-touch things **to work on**;
 - three **title ideas**: **Use** puts one in the title box (Versions still has the old one).
 
-Every quote is checked against your poem; anything the companion "quoted" that isn't really there is left out. The analysis is kept: opening the panel again shows it at no cost. Once you change the poem's title or lines, the panel says so and offers **Analyse again**. An analysis uses the companion's deeper model and costs about two US cents. Like a score from a friend, it's an opinion, not a measurement.
+Every quote is checked against your poem; anything the companion "quoted" that isn't really there is left out. The analysis is kept: opening the panel again shows it at no cost. Once you change the poem's title or lines, the panel says so and offers **Analyse again**. An analysis uses the companion's deeper model and costs about one US cent (more for a long poem). Like a score from a friend, it's an opinion, not a measurement.
 
 **Revisions you apply**
 
 Ask the companion to edit, tighten, shorten, fix or rewrite a poem (or say yes to edits it suggested), and it **proposes** a revised version. The proposal appears under its reply:
 
-- the changes marked line by line: removed lines struck through, added lines highlighted, and a new title if you asked for one;
+- the changes marked line by line: in a reworded line, only the words that changed are marked (old words struck through, new ones highlighted); whole lines added or removed are marked the same way; and a new title, if you asked for one;
 - a note on what changed;
 - **Apply** replaces the poem's title and text with the proposal. The text it replaced is kept in Versions as *Before the companion's edit*, so you can always go back. In the editor's panel, the editor shows the new text straight away.
 - **Dismiss** throws it away. Doing nothing leaves it waiting in the conversation.

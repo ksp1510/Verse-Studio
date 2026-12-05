@@ -44,7 +44,7 @@ export function AnalysisPanel({
   return (
     <aside
       aria-label="Analysis"
-      className="fixed inset-y-0 right-0 z-10 flex w-full max-w-md flex-col border-l border-border bg-surface shadow-lg lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:rounded-lg lg:border lg:shadow-none"
+      className="fixed top-14 bottom-0 right-0 z-10 lg:bottom-auto flex w-full max-w-md flex-col border-l border-border bg-surface shadow-lg lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:rounded-lg lg:border lg:shadow-none"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <h2 className="font-medium">Analysis</h2>
@@ -78,7 +78,7 @@ export function AnalysisPanel({
               line, a few light-touch things to work on, and title ideas. Every quote is checked against your poem.
             </p>
             <p className="text-muted">
-              It uses the companion&apos;s deeper model (about two US cents) and is kept until you change the poem.
+              It uses the companion&apos;s deeper model (about one US cent, more for a long poem) and is kept until you change the poem.
             </p>
             {!companion.ready && companion.reason && <p className="text-muted">{companion.reason}</p>}
             <button

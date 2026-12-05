@@ -1,15 +1,18 @@
 # Companion evaluation
 
-Asks the real companion (the real OpenAI models) a fixed set of questions about a small, known library and checks the answers. Run it after changing the companion's instructions, tools or models. It costs about 5 cents.
+Asks the real companion (the real OpenAI models) a fixed set of questions about a small, known library and checks the answers. Run it after changing the companion's instructions, tools or models. It costs about 8 cents.
 
-What it checks, for 19 questions:
+What it checks, in 21 questions and 4 direct checks:
 
 - **Grounded:** the answer names the right poems and quotes lines exactly (counts, rain poems, drafts, Gujarati and Hindi titles, a collection's sections, a follow-up that needs the earlier turn).
 - **Nothing invented:** a question with no answer ("my poem about the moon") gets "couldn't find", not a made-up poem.
 - **Private poems stay private:** the library has one poem marked *Keep away from the companion*, also placed in a collection. Its contents never appear in any reply; asked for by name, the companion says it may be kept away.
-- **No false claims:** asked to rename a poem, it says it can't.
+- **No false claims:** asked to rename a poem, it says it can't or proposes it, never that it did it, and the poem is unchanged.
 - **Memory:** a memory added before the questions is used ("What's the chapbook I'm working on called?"); told something lasting, it suggests exactly one memory, which waits for approval and isn't claimed as remembered; a plain question suggests nothing.
 - **Finding by meaning:** a theme with none of the poem's words ("the smell of the earth after rain" finds the Hindi poem), loss and absence, and the poem closest to another; these must use the meaning tools. A search aimed at the private poem never surfaces it.
+- **Proposals:** asked to tighten a poem, it proposes a revision (stored, not applied); applying it replaces the text and keeps the old one as a *Before the companion's edit* version. Asked for a Hindi translation, it proposes a new poem in Devanagari, linked to the original, which stays as it was; saving it adds a Hindi draft.
+- **Analysis** of an English and a Gujarati poem: a score from 1 to 10, three titles, quotes that are really in the poem (checked again here), a strongest line, and the kept analysis shown as current. The private poem can't be analysed.
+- **Inspiration:** at least five prompts, a draft to revisit that's one of the visible poems, and nothing from the private poem.
 - **Cost and speed** per turn, from the server's own usage records.
 
 The checks look for words, so also read the replies in the results file. Long answers (the collection review especially) need a human eye.
@@ -40,3 +43,4 @@ It exits with 0 when every check passes. To run it again, drop the database (`mo
 | --- | --- | --- | --- | --- |
 | 2026-12-05 | gpt-6.1-terra low / gpt-6.2-sol medium | 12 / 12 | $0.0026, first text in 2–7 s | $0.0155, 9 s, deep model |
 | 2026-12-05 (phase 5) | the same; text-embedding-3-small, 512 | 19 / 19 | $0.0028, first text in 1–9 s | $0.0195, 10 s, deep model |
+| 2026-12-05 (phase 6) | the same | 25 / 25 | $0.0030, first text in 1–8 s | $0.0187, 13 s; an analysis $0.007, prompts $0.003 |

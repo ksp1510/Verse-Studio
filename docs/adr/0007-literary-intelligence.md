@@ -62,10 +62,23 @@ The companion ([ADR 0005](0005-companion-foundation.md), [ADR 0006](0006-memory.
 2. Proposals: domain, tools, endpoints, `BEFORE_COMPANION` versions, instructions; tests. **Done.**
 3. Inspiration: service, endpoint; tests. **Done.**
 4. Web: analysis panel, proposal cards with diff, translate buttons, Inspiration page; user guide. **Done.**
-5. Evaluation on the real models; README; phase 6 done.
+5. Evaluation on the real models; README; phase 6 done. **Done.**
+
+Slice 5 notes (2026-12-05): the evaluation gained 6 checks and passed 25 of 25 on the real models ($0.0756 in all).
+
+- **Tighten Night Bus:** the companion made a one-word cut, said so, and claimed nothing; applying it kept the old text as a version.
+- **Translation:** "Dry Season" into Hindi kept its three-line shape.
+- **Rename:** asked to rename a poem, it said to do it in the editor.
+- **Analyses:** specific and grounded, including one written in Gujarati about a Gujarati poem, at about $0.007 each (not the two cents first estimated).
+- **Prompts:** drawn from the library, in all three languages, and included a fitting revisit of a draft.
+
+The browser check found two things, both fixed:
+
+- **Diff readability:** a revision touching every line showed as a block of old lines then new ones. Rewritten lines are now paired, with only the changed words marked.
+- **Phone layout:** on a phone the side panels (Versions, companion, Analysis) opened under the top bar, hiding their close buttons. This dated from phase 4.
 
 ## Consequences
 
 - The companion can change a poem only through an action the writer takes, and the replaced text is always in Versions.
-- Analyses cost about two cents each on the deep model, once per version of a poem's text.
+- An analysis costs about one US cent on the deep model for a short poem ($0.007 in the evaluation), once per version of a poem's text.
 - Structured replies tie these features to providers that support strict JSON schemas (OpenAI does).

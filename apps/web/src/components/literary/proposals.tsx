@@ -122,22 +122,45 @@ export function ProposalCard({
             </p>
           )}
           <ol aria-label="Changes">
-            {diff.map((line, i) => (
-              <li
-                key={i}
-                dir="auto"
-                className={
-                  line.type === "removed"
-                    ? "whitespace-pre-wrap bg-danger/10 text-danger line-through decoration-danger/50"
-                    : line.type === "added"
-                      ? "whitespace-pre-wrap bg-success/10 text-success"
-                      : "whitespace-pre-wrap"
-                }
-              >
-                <span className="sr-only">{line.type === "removed" ? "Removed: " : line.type === "added" ? "Added: " : ""}</span>
-                {line.text || " "}
-              </li>
-            ))}
+            {diff.map((line, i) =>
+              line.type === "changed" ? (
+                <li key={i} dir="auto" className="whitespace-pre-wrap">
+                  <span className="sr-only">Changed: </span>
+                  {line.parts.map((part, j) =>
+                    part.type === "removed" ? (
+                      <del key={j} className="bg-danger/10 text-danger decoration-danger/50">
+                        <span className="sr-only">[removed: </span>
+                        {part.text}
+                        <span className="sr-only">]</span>
+                      </del>
+                    ) : part.type === "added" ? (
+                      <ins key={j} className="bg-success/10 text-success no-underline">
+                        <span className="sr-only">[added: </span>
+                        {part.text}
+                        <span className="sr-only">]</span>
+                      </ins>
+                    ) : (
+                      <span key={j}>{part.text}</span>
+                    ),
+                  )}
+                </li>
+              ) : (
+                <li
+                  key={i}
+                  dir="auto"
+                  className={
+                    line.type === "removed"
+                      ? "whitespace-pre-wrap bg-danger/10 text-danger line-through decoration-danger/50"
+                      : line.type === "added"
+                        ? "whitespace-pre-wrap bg-success/10 text-success"
+                        : "whitespace-pre-wrap"
+                  }
+                >
+                  <span className="sr-only">{line.type === "removed" ? "Removed: " : line.type === "added" ? "Added: " : ""}</span>
+                  {line.text || " "}
+                </li>
+              ),
+            )}
           </ol>
         </div>
       ) : (

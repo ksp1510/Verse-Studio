@@ -87,10 +87,14 @@ describe("Proposals under a conversation", () => {
 
     const card = await screen.findByRole("article", { name: "Proposed revision of “Monsoon”" });
     expect(within(card).getByText("Tightened the ending.")).toBeInTheDocument();
-    const changes = within(card).getByRole("list", { name: "Changes" });
-    expect(within(changes).getByText("on the tin roof all night,").closest("li")).toHaveTextContent("Removed:");
-    expect(within(changes).getByText("no one answers.").closest("li")).toHaveTextContent("Added:");
-    expect(within(changes).getByText("The rain writes letters").closest("li")).not.toHaveTextContent(/Removed|Added/);
+    const lines = within(within(card).getByRole("list", { name: "Changes" })).getAllByRole("listitem");
+    expect(lines.map((li) => li.textContent)).toEqual([
+      "The rain writes letters",
+      "Changed: on the tin roof all [removed: night,][added: night;]",
+      "Changed: [removed: and ]no one answers.",
+    ]);
+    expect(within(lines[1]).getByText("night,", { selector: "del" })).toBeInTheDocument();
+    expect(within(lines[1]).getByText("night;", { selector: "ins" })).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole("button", { name: "Apply" }));
 
