@@ -47,7 +47,7 @@ The data is already in MongoDB: poems (`writtenAt`, `updatedAt`, status, languag
 1. PRD and ADR; engagement on posts (API, post editor, Publishing Manager); tests. **Done.**
 2. The insights endpoint: everything but *Noticed*; tests. **Done.**
 3. *Noticed* and the reflection; tests. **Done.** Poems missing a language, status or date (old or imported data) are read with defaults (language `und`).
-4. Web: the Insights page; user guide.
+4. Web: the Insights page; user guide. **Done.**
 5. Browser check, reflection in the evaluation; README; phase 9 done.
 
 ## Consequences

@@ -39,7 +39,7 @@ export const navigation: NavGroup[] = [
   {
     label: "Discover",
     items: [
-      { label: "Creative Insights", href: "/insights", phase: 9, description: "Activity, trends, collection progress and timeline." },
+      { label: "Creative Insights", href: "/insights", phase: 9, description: "Your writing shown back to you: activity, rhythm, themes, collections, posts and what stands out." },
     ],
   },
   {

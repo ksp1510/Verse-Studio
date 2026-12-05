@@ -19,8 +19,9 @@ What the app can do today and how to use it. This guide is updated with every ph
 13. [Analysis, revisions and Inspiration](#13-analysis-revisions-and-inspiration)
 14. [Design Studio](#14-design-studio)
 15. [Publishing Manager and Content Calendar](#15-publishing-manager-and-content-calendar)
-16. [Privacy and your data](#16-privacy-and-your-data)
-17. [Coming next](#17-coming-next)
+16. [Creative Insights](#16-creative-insights)
+17. [Privacy and your data](#17-privacy-and-your-data)
+18. [Coming next](#18-coming-next)
 
 **Getting around.** The sidebar on the left lists every page, with the sync status and *Sign out* at the bottom. On a phone or a narrow window it's tucked away: tap **Menu** at the top right to open it, and choose a page (or press **Escape**) to close it again. The light beside *Menu* is the sync status. The browser tab shows the name of the poem or collection you have open. Keyboard users: the first **Tab** on any page shows *Skip to content*, which jumps past the sidebar.
 
@@ -89,7 +90,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
 - It finds poems both by their words and by what they're about, so it can find poems on a theme even when they never use the word, in any of your languages (see [Memory](#12-memory)). If it still can't find something, try naming the poem or a word from it.
 - It remembers what you've asked it to, across conversations, and may suggest remembering something you tell it (see [Memory](#12-memory)).
-- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#16-privacy-and-your-data).
+- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#17-privacy-and-your-data).
 - It runs only when the server has an OpenAI key. A typical answer costs about a third of a US cent, and reviewing a collection about 1.5 cents. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
@@ -414,7 +415,24 @@ For a post with an image, **Post now** has everything:
 
 If you delete a design, posts that used it lose their image and approved ones return to Draft. Deleting a poem for good deletes its posts.
 
-## 16. Privacy and your data
+## 16. Creative Insights
+
+**Creative Insights** (under *Discover* in the sidebar) shows your writing back to you: when and how much you write, what you return to, how collections and posts are doing, and a few things worth noticing. It's worked out fresh from your library each time you open it, so it needs a connection. Poems in the trash don't count. Days, weeks and times of day are in your browser's time zone.
+
+- **Noticed:** up to five short observations, the most useful first, each with a link where it helps. For example: a post due to go out, a few weeks since you last wrote, a draft untouched for months, a post that reached people much more than the others, a streak, a collection nearly finished, a theme you keep coming back to, nothing planned to post next week, the time you usually write, and posted posts still missing their likes. These follow fixed rules on your own data; no AI is involved.
+- **Ask the companion about this month:** a few warm sentences from the companion on your last 30 days. It sees that month's numbers, tags and poem titles, never the poems themselves, and nothing about poems marked *Keep away from the companion*. The reflection isn't saved; click **Ask again** for another. It's unavailable while the companion is off.
+- **At a glance:** poems (finished, revising, drafts), words, languages, collections, posts posted, and days you wrote this year.
+- **Activity:** a square for each day of the last year, darker on days you wrote more (poems started, poems edited and versions saved), with your current and longest run of days in a row. Today doesn't break a streak before you've written. Hover a square for its date and count.
+- **Poems by month:** the last 12 months, as bars.
+- **When you write:** a grid of weekdays by night (midnight–6 am), morning, afternoon and evening, counting the poems you started in the last year.
+- **Languages** and **Themes:** poems and words per language; your 15 most used tags, with **↑ rising** on those you've used more in the last three months than the three before. Click a tag to see its poems in the library.
+- **Collections:** how many of each collection's poems are finished, revising or drafts.
+- **Publishing:** what you've posted, the posts that reached people most (from the likes, comments and saves you entered on each posted post, see section 15) and, once there's enough to compare, average likes by language and by feed or story.
+- **Timeline:** milestones, newest first: your first poem, every 50th, the first in each language, the longest, each collection started and your first post.
+
+Screen readers get each chart as a table or a sentence.
+
+## 17. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
@@ -423,12 +441,12 @@ If you delete a design, posts that used it lose their image and approved ones re
 - **Memory:** your remembered memories are sent to OpenAI with each message while *Use memories* is on. To find poems by meaning, each poem's title, tags and lines are sent to OpenAI's embedding service, and the resulting numbers are stored in your database. Kept-away and trashed poems are never sent. The audit log records memory changes by kind, never their words.
 - **Analysis, revisions and prompts** send the poem (or, for prompts, your recent poems' titles and opening lines, tags and remembered memories) to OpenAI in the same way. Analyses, proposals and the last few sets of prompts are kept in your database; a conversation's proposals are deleted with it.
 - **Designs** store how a design looks and which line numbers it shows, not the poem's words; images are made in your browser and downloaded straight to your device. *Suggest a design* sends the poem's lines to OpenAI like any companion request.
+- **Creative Insights** is worked out on your server and not stored. *Ask the companion about this month* sends that month's numbers, tags and the titles of poems not kept away to OpenAI like any companion request, never poem text; the reflection isn't saved.
 - **Posts** are kept in your database with their captions, hashtags and dates; Verse Studio never connects to Instagram or posts anything. *Suggest a caption* sends the poem to OpenAI like any companion request.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 17. Coming next
+## 18. Coming next
 
 | Phase | What it adds |
 | --- | --- |
-| 9 | Creative Insights |
 | 10 | iOS app |

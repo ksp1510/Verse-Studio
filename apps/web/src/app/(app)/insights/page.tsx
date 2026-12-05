@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedScreen } from "@/components/planned-screen";
+import { InsightsPage } from "@/components/insights/insights-page";
 
 export const metadata: Metadata = { title: "Creative Insights" };
 
 export default function Page() {
-  return <PlannedScreen href="/insights" />;
+  return <InsightsPage />;
 }
