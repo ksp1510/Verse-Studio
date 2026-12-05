@@ -210,7 +210,11 @@ Everything that calls a model needs the companion on (`AI_DISABLED`, 403) and co
 | GET | `/api/v1/literary/proposals?conversationId=` | The conversation's pending and applied proposals, newest first. |
 | POST | `/api/v1/literary/proposals/{id}/apply` | `{expectedRevision}` for a revision (else `REVISION_CONFLICT`); no body for a new poem. The replaced text is kept as a `BEFORE_COMPANION` version. |
 | POST | `/api/v1/literary/proposals/{id}/dismiss` | 204. |
+| GET | `/api/v1/literary/inspiration` | The last set of prompts, or `data: null`. Free. |
+| POST | `/api/v1/literary/inspiration` | A new set of six prompts from the writer's visible poems and remembered memories; the latest 10 sets are kept. |
 
 An analysis is `{summary, originality: {score 1–10, reason}, imagery: [{quote, note}], sound: [{quote, note}], form, tone, strongest: {quote, why} | null, toWorkOn: [{quote, suggestion}], titles: [3]}`; every quote is in the poem.
 
 A proposal is `{id, conversationId, kind: REVISION | NEW_POEM, poemId, title, body, language, note, status: PENDING | APPLIED, resultPoemId, poemChanged, current: {title, body, revision} | null, createdAt}`. `poemChanged` means the poem was edited after the revision was proposed; `current` is the poem now, to show what would change.
+
+A set of prompts is `{prompts: [{kind: THEME | FORM | REVISIT | WILDCARD, title, prompt, poemId}], createdAt}`; only a REVISIT has a `poemId`, always one of the writer's visible poems.

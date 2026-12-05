@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prompts"
+  ],
+  "properties": {
+    "prompts": {
+      "type": "array",
+      "description": "Exactly six",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "title",
+          "prompt",
+          "poemId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "THEME",
+              "FORM",
+              "REVISIT",
+              "WILDCARD"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "poemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For REVISIT: the id of the poem to return to; otherwise null"
+          }
+        }
+      }
+    }
+  }
+}

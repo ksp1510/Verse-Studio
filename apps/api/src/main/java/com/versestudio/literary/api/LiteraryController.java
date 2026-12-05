@@ -4,7 +4,9 @@ import com.versestudio.auth.application.VerseUserPrincipal;
 import com.versestudio.common.api.ApiResponse;
 import com.versestudio.literary.application.AnalysisService;
 import com.versestudio.literary.domain.Analysis;
+import com.versestudio.literary.application.InspirationService;
 import com.versestudio.literary.application.ProposalService;
+import com.versestudio.literary.domain.InspirationSet;
 import com.versestudio.literary.domain.Proposal;
 import java.time.Instant;
 import java.util.List;
@@ -55,12 +57,22 @@ public class LiteraryController {
     public record ApplyRequest(Long expectedRevision) {
     }
 
+    /** @param prompts empty until the first set is made */
+    public record InspirationResponse(List<InspirationSet.Prompt> prompts, Instant createdAt) {
+
+        static InspirationResponse from(InspirationSet set) {
+            return new InspirationResponse(set.prompts(), set.createdAt());
+        }
+    }
+
     private final AnalysisService analyses;
     private final ProposalService proposals;
+    private final InspirationService inspiration;
 
-    public LiteraryController(AnalysisService analyses, ProposalService proposals) {
+    public LiteraryController(AnalysisService analyses, ProposalService proposals, InspirationService inspiration) {
         this.analyses = analyses;
         this.proposals = proposals;
+        this.inspiration = inspiration;
     }
 
     /** The kept analysis, or {@code data: null} when the poem hasn't been analysed. */
@@ -94,5 +106,16 @@ public class LiteraryController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void dismiss(@AuthenticationPrincipal VerseUserPrincipal owner, @PathVariable String id) {
         proposals.dismiss(owner.id(), id);
+    }
+
+    /** The last set of prompts, or {@code data: null}. Free. */
+    @GetMapping("/inspiration")
+    public ApiResponse<InspirationResponse> inspiration(@AuthenticationPrincipal VerseUserPrincipal owner) {
+        return ApiResponse.ok(inspiration.latest(owner.id()).map(InspirationResponse::from).orElse(null));
+    }
+
+    @PostMapping("/inspiration")
+    public ApiResponse<InspirationResponse> newInspiration(@AuthenticationPrincipal VerseUserPrincipal owner) {
+        return ApiResponse.ok(InspirationResponse.from(inspiration.generate(owner.id())));
     }
 }
