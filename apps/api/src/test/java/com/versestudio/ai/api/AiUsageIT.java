@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
-/** This month's usage, totalled in MongoDB (ADR 0005 §8). No OpenAI key in tests: the companion is off. */
+/** This month's usage, totalled in MongoDB (ADR 0005 §8). */
 class AiUsageIT extends IntegrationTest {
 
     @Autowired
@@ -50,7 +50,7 @@ class AiUsageIT extends IntegrationTest {
 
         mvc.perform(owner.apply(get("/api/v1/companion/usage")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.available").value(false))
+                .andExpect(jsonPath("$.data.available").value(true))
                 .andExpect(jsonPath("$.data.month").value(YearMonth.now(ZoneOffset.UTC).toString()))
                 .andExpect(jsonPath("$.data.calls").value(2))
                 .andExpect(jsonPath("$.data.spentUsd").value(0.0425))

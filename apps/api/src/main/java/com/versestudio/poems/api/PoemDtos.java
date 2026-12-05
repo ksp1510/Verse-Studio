@@ -38,10 +38,11 @@ public final class PoemDtos {
             PoemStatus status,
             @Size(max = MAX_TAGS) List<@NotBlank @Size(max = MAX_TAG) String> tags,
             @Pattern(regexp = CLIENT_ID, message = "must be a UUID") String clientId,
-            Instant writtenAt) {
+            Instant writtenAt,
+            Boolean aiExcluded) {
 
         public PoemContent toContent() {
-            return new PoemContent(title, body, language, status, tags);
+            return new PoemContent(title, body, language, status, tags, aiExcluded);
         }
     }
 
@@ -52,10 +53,12 @@ public final class PoemDtos {
             @Pattern(regexp = LANGUAGE, message = "must be a language code such as en, gu or hi") String language,
             @NotNull PoemStatus status,
             @NotNull @Size(max = MAX_TAGS) List<@NotBlank @Size(max = MAX_TAG) String> tags,
-            @NotNull @PositiveOrZero Long expectedRevision) {
+            @NotNull @PositiveOrZero Long expectedRevision,
+            Boolean aiExcluded) {
 
+        /** {@code aiExcluded} omitted (older clients): left as it is. */
         public PoemContent toContent() {
-            return new PoemContent(title, body, language, status, tags);
+            return new PoemContent(title, body, language, status, tags, aiExcluded);
         }
     }
 
@@ -79,13 +82,14 @@ public final class PoemDtos {
             Instant updatedAt,
             Instant deletedAt,
             Instant writtenAt,
-            String clientId) {
+            String clientId,
+            boolean aiExcluded) {
 
         public static PoemResponse from(Poem poem) {
             return new PoemResponse(poem.getId(), poem.getTitle(), poem.getBody(), poem.getLanguage(),
                     poem.getStatus(), poem.getTags(), poem.getWordCount(), poem.getLineCount(),
                     poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(), poem.getDeletedAt(),
-                    poem.getWrittenAt(), poem.getClientId());
+                    poem.getWrittenAt(), poem.getClientId(), poem.isAiExcluded());
         }
     }
 
@@ -103,13 +107,14 @@ public final class PoemDtos {
             Instant createdAt,
             Instant updatedAt,
             Instant deletedAt,
-            Instant writtenAt) {
+            Instant writtenAt,
+            boolean aiExcluded) {
 
         public static PoemSummary from(Poem poem) {
             return new PoemSummary(poem.getId(), poem.getTitle(), PoemText.excerpt(poem.getBody()),
                     poem.getLanguage(), poem.getStatus(), poem.getTags(), poem.getWordCount(),
                     poem.getLineCount(), poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(),
-                    poem.getDeletedAt(), poem.getWrittenAt());
+                    poem.getDeletedAt(), poem.getWrittenAt(), poem.isAiExcluded());
         }
     }
 

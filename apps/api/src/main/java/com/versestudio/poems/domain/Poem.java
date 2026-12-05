@@ -70,6 +70,9 @@ public class Poem {
 
     private String clientId;
 
+    /** Kept away from the companion: never searched, read or sent to the AI provider (ADR 0005 §7). */
+    private boolean aiExcluded;
+
     protected Poem() {
         // for persistence
     }
@@ -94,6 +97,9 @@ public class Poem {
         this.language = content.language();
         this.status = content.status();
         this.tags = content.tags();
+        if (content.aiExcluded() != null) {
+            this.aiExcluded = content.aiExcluded();
+        }
         measure();
     }
 
@@ -191,6 +197,10 @@ public class Poem {
 
     public String getImportId() {
         return importId;
+    }
+
+    public boolean isAiExcluded() {
+        return aiExcluded;
     }
 
     public String getClientId() {

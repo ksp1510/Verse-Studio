@@ -34,7 +34,16 @@ public class PoemSearch {
         }
     }
 
-    public record Filter(String text, PoemStatus status, String tag, String language, boolean trashed) {
+    /**
+     * @param ids          only these poems (null for any)
+     * @param forCompanion leave out poems kept away from the companion (ADR 0005 §7)
+     */
+    public record Filter(String text, PoemStatus status, String tag, String language, boolean trashed,
+                         java.util.Collection<String> ids, boolean forCompanion) {
+
+        public Filter(String text, PoemStatus status, String tag, String language, boolean trashed) {
+            this(text, status, tag, language, trashed, null, false);
+        }
     }
 
     private final MongoTemplate mongo;
@@ -56,6 +65,12 @@ public class PoemSearch {
         }
         if (filter.language() != null && !filter.language().isBlank()) {
             criteria.and("language").is(filter.language().strip());
+        }
+        if (filter.ids() != null) {
+            criteria.and("_id").in(filter.ids());
+        }
+        if (filter.forCompanion()) {
+            criteria.and("aiExcluded").ne(true);
         }
 
         Query query = new Query(criteria);

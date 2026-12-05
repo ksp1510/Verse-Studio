@@ -1,0 +1,137 @@
+package com.versestudio.companion.application;
+
+import com.versestudio.ai.application.AiItem;
+import com.versestudio.collections.application.CollectionQueryService;
+import com.versestudio.companion.application.tools.CollectionTools;
+import com.versestudio.companion.domain.ConversationContext;
+import com.versestudio.companion.domain.ConversationMessage;
+import com.versestudio.companion.domain.MessageRole;
+import com.versestudio.companion.domain.Reference;
+import com.versestudio.poems.application.PoetryQueryService;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Builds what the model sees for one turn (ADR 0005 §4), in a fixed order so the
+ * provider's prompt cache can reuse the start: the instructions, facts about the
+ * library, the poem or collection the conversation is about, then the history
+ * (newest kept, trimmed to a budget) and the new message. Poems kept away from the
+ * companion are never included.
+ */
+@Component
+public class ContextAssembler {
+
+    /** About 10–15k tokens of history; older turns are dropped first. */
+    static final int HISTORY_CHARS = 40_000;
+    private static final int COLLECTIONS_LISTED = 30;
+
+    /** What the model is given, and which items were included as context. */
+    public record Assembled(String instructions, List<AiItem> input, List<Reference> references) {
+    }
+
+    private final PoetryQueryService poems;
+    private final CollectionQueryService collections;
+    private final JsonMapper json;
+    private final Clock clock;
+    private final String rules;
+
+    public ContextAssembler(PoetryQueryService poems, CollectionQueryService collections, JsonMapper json, Clock clock) {
+        this.poems = poems;
+        this.collections = collections;
+        this.json = json;
+        this.clock = clock;
+        try {
+            this.rules = new ClassPathResource("companion/instructions.md").getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("companion/instructions.md is missing", ex);
+        }
+    }
+
+    public Assembled assemble(String userId, String writerName, ConversationContext context,
+                              List<ConversationMessage> history, String message) {
+        List<Reference> references = new ArrayList<>();
+        StringBuilder instructions = new StringBuilder(rules);
+        instructions.append("\n\n# The writer and their library\n\n");
+        instructions.append("- Name: ").append(writerName == null || writerName.isBlank() ? "(not given)" : writerName)
+                .append('\n');
+        instructions.append("- Today: ").append(LocalDate.now(clock.withZone(ZoneOffset.UTC))).append(" (UTC)\n");
+        var overview = poems.overview(userId);
+        instructions.append("- Poems you can see: ").append(overview.poems());
+        if (overview.privatePoems() > 0) {
+            instructions.append(" (plus ").append(overview.privatePoems()).append(" private)");
+        }
+        instructions.append("; languages: ").append(overview.byLanguage()).append('\n');
+        var shelf = collections.list(userId, COLLECTIONS_LISTED);
+        if (shelf.isEmpty()) {
+            instructions.append("- Collections: none yet\n");
+        } else {
+            instructions.append("- Collections (id: title):\n");
+            shelf.forEach(c -> instructions.append("  - ").append(c.id()).append(": ")
+                    .append(c.title().isEmpty() ? "(untitled)" : c.title()).append('\n'));
+        }
+        current(userId, context, instructions, references);
+        return new Assembled(instructions.toString(), input(history, message), references);
+    }
+
+    private void current(String userId, ConversationContext context, StringBuilder out, List<Reference> references) {
+        switch (context.type()) {
+            case NONE -> { }
+            case POEM -> {
+                out.append("\n# This conversation is about one poem\n\n");
+                poems.find(userId, context.referenceId()).ifPresentOrElse(poem -> {
+                    out.append("The writer opened this conversation from the poem below. \"This poem\" means it.\n\n")
+                            .append(json.writeValueAsString(java.util.Map.of(
+                                    "id", poem.id(),
+                                    "title", poem.title().isEmpty() ? "(untitled)" : poem.title(),
+                                    "status", poem.status(),
+                                    "tags", poem.tags(),
+                                    "text", poem.body())))
+                            .append('\n');
+                    references.add(new Reference(Reference.Type.POEM, poem.id(), poem.title()));
+                }, () -> out.append("It was opened from a poem you can't see: it is private, in the trash or"
+                        + " deleted. Say so if the writer asks about \"this poem\".\n"));
+            }
+            case COLLECTION -> {
+                out.append("\n# This conversation is about one collection\n\n");
+                collections.find(userId, context.referenceId()).ifPresentOrElse(collection -> {
+                    out.append("The writer opened this conversation from the collection below. \"This collection\""
+                                    + " means it. Read its poems with get_poem when you need their text.\n\n")
+                            .append(json.writeValueAsString(CollectionTools.describe(collection,
+                                    poems.titles(userId, CollectionTools.ids(collection)))))
+                            .append('\n');
+                    references.add(new Reference(Reference.Type.COLLECTION, collection.id(), collection.title()));
+                }, () -> out.append("It was opened from a collection that no longer exists.\n"));
+            }
+        }
+    }
+
+    /** Newest history that fits the budget, oldest first, then the new message. */
+    static List<AiItem> input(List<ConversationMessage> history, String message) {
+        Deque<AiItem> kept = new ArrayDeque<>();
+        int used = message.length();
+        for (int i = history.size() - 1; i >= 0; i--) {
+            ConversationMessage earlier = history.get(i);
+            used += earlier.content().length();
+            if (used > HISTORY_CHARS) {
+                break;
+            }
+            kept.addFirst(earlier.role() == MessageRole.USER
+                    ? new AiItem.UserMessage(earlier.content())
+                    : new AiItem.AssistantMessage(earlier.content()));
+        }
+        List<AiItem> input = new ArrayList<>(kept);
+        input.add(new AiItem.UserMessage(message));
+        return input;
+    }
+}

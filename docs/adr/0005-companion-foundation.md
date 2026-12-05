@@ -122,7 +122,11 @@ They call the poems and collections modules through new query interfaces (`Poetr
 ## Delivery slices
 
 1. API: `ai` module, provider interface, OpenAI adapter, model tiers, usage records and budget, `FakeAiProvider`. **Done.** Defaults: `gpt-6.1-terra` (low effort) everyday, `gpt-6.2-sol` (medium) deep, prices from OpenAI's pricing page. Verified live: a tool call, the result sent back, a streamed answer, on both models; the adapter tests replay real recorded streams.
-2. API: conversations and messages, query interfaces, tools, context assembler, orchestrator, SSE endpoint, `aiExcluded` on poems (and in sync), companion on/off.
+2. API: conversations and messages, query interfaces, tools, context assembler, orchestrator, SSE endpoint, `aiExcluded` on poems (and in sync), companion on/off. **Done.** Notes:
+   - Streaming through the Next.js rewrite was buffered by its gzip compression, not the rewrite. The API marks the event stream `Cache-Control: no-transform`, which the compressor respects, so no route handler was needed. Verified with a real OpenAI turn through a production build: events arrive as written.
+   - The companion switch is stored by the companion module (`companion_settings`), not on the user account, to keep module boundaries.
+   - A deep-tier review is chosen when the writer asks to review/critique/assess a collection, manuscript or book, or one is the conversation's context.
+   - Tool calls with bad arguments, unknown tools or invalid JSON are answered to the model as `{"error": …}` so it can recover; the writer never sees them.
 3. Web: Companion Home, conversation view with streaming, conversation list, sidebar.
 4. Web: *Ask the companion* panel in the poem and collection editors; *Keep away from the companion* switch; Settings (on/off, usage).
 5. Live check and evaluation with a real key, guide update, README.

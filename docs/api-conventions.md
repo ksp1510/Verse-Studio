@@ -154,7 +154,30 @@ For offline clients ([ADR 0004](adr/0004-offline-sync.md)).
 
 | Method | Path | |
 | --- | --- | --- |
-| GET | `/api/v1/companion/usage` | This month's usage: `{available, month, calls, spentUsd, budgetUsd, budgetReached}`. `available` is false when no OpenAI key is configured. |
+| GET / PUT | `/api/v1/companion/settings` | `{enabled}` (PUT) → `{enabled, available}`. Off: nothing is sent to the AI provider. `available` is false without an OpenAI key. |
+| GET | `/api/v1/companion/usage` | This month's usage: `{available, month, calls, spentUsd, budgetUsd, budgetReached}`. |
+| POST | `/api/v1/companion/conversations` | Optional `{context: {type: NONE \| POEM \| COLLECTION, referenceId}}`. 201 with the conversation. The poem or collection must be the writer's (404 otherwise). |
+| GET | `/api/v1/companion/conversations` | Newest first, paged (`page`, `size` ≤ 100). |
+| GET | `/api/v1/companion/conversations/{id}` | `{conversation, messages[]}`, the newest 200 messages in reading order. |
+| PATCH | `/api/v1/companion/conversations/{id}` | `{title?, context?}`: omitted fields are unchanged; a blank title clears it. |
+| DELETE | `/api/v1/companion/conversations/{id}` | Deletes it and all its messages. 204. |
+| POST | `/api/v1/companion/conversations/{id}/messages` | `{message, clientMessageId?, thinkHarder?}`. Answers with Server-Sent Events (below). |
+
+**Sending a message.** Problems found before the reply starts are ordinary JSON errors: `AI_DISABLED` (switched off or no key), `AI_BUDGET_REACHED`, `NOT_FOUND`, `VALIDATION_FAILED`. Otherwise the response is `text/event-stream` with these events, each with JSON data:
+
+| Event | Data |
+| --- | --- |
+| `tool` | `{label}`: what the companion is looking up, e.g. "Searching your poems for “rain”" |
+| `delta` | `{text}`: more of the reply; append in order |
+| `done` | `{conversation, userMessage, reply, usage, replayed}`: the saved messages; the conversation has its new title |
+| `error` | `{code, message}`: e.g. `AI_UNAVAILABLE`. The writer's message is kept |
+
+- Send a `clientMessageId` (a UUID) with every message. Sending the same one again after a failure retries the turn without adding a second message; after a success it returns the saved reply with `replayed: true` and costs nothing.
+- If the connection drops mid-reply, the server finishes and saves the reply; reload the conversation to see it.
+- The response is marked `Cache-Control: no-cache, no-transform` so proxies (including the Next.js server's compression) pass events on as they come.
+- A message has `references` (poems and collections the companion looked at: `{type, id, title}`) and `toolUses` (`{name, summary}`).
+
+**Poems kept away from the companion.** Poems have `aiExcluded` (default false), sent and returned like `tags`. Omitting it on `PUT /poems/{id}` leaves it unchanged. Such poems are never searched, read or sent to the AI provider; collections show them to the companion only as "(private poem)".
 
 - Every model call is recorded in `ai_interactions` (tokens, estimated cost, model, outcome), never with prompt or reply text.
 - The month is the calendar month in UTC. Cost is estimated from the prices in `verse.ai.prices`.

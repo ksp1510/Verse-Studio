@@ -8,8 +8,15 @@ import java.util.Set;
 /**
  * Everything the writer edits on a poem, normalized: null text becomes empty,
  * line endings become \n, tags are trimmed, lower-cased and de-duplicated.
+ * {@code aiExcluded} ("Keep away from the companion", ADR 0005 §7) is null when
+ * the client didn't send it: a new poem is then visible, an edited one unchanged.
  */
-public record PoemContent(String title, String body, String language, PoemStatus status, List<String> tags) {
+public record PoemContent(String title, String body, String language, PoemStatus status, List<String> tags,
+                          Boolean aiExcluded) {
+
+    public PoemContent(String title, String body, String language, PoemStatus status, List<String> tags) {
+        this(title, body, language, status, tags, null);
+    }
 
     public PoemContent {
         title = title == null ? "" : title.strip();
