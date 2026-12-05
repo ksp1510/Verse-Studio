@@ -41,6 +41,7 @@ Every JSON response, success or failure:
 | `NOT_FOUND` | 404 | No such resource, or it belongs to another user. |
 | `METHOD_NOT_ALLOWED` | 405 | |
 | `REVISION_CONFLICT` | 409 | `expectedRevision` is stale. The server keeps both versions. |
+| `MEMORY_LIMIT_REACHED` | 409 | The writer already has 200 memories; delete one to add or accept another. |
 | `SYNC_RESET` | 410 | The sync cursor is older than the 90-day deletion record; download everything again (call `/sync/changes` without `since`). |
 | `PAYLOAD_TOO_LARGE` | 413 | Upload over 50 MB. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json` (or `multipart/form-data` for uploads). |
@@ -181,3 +182,18 @@ For offline clients ([ADR 0004](adr/0004-offline-sync.md)).
 
 - Every model call is recorded in `ai_interactions` (tokens, estimated cost, model, outcome), never with prompt or reply text.
 - The month is the calendar month in UTC. Cost is estimated from the prices in `verse.ai.prices`.
+
+## Memory (ADR 0006)
+
+| Method | Path | |
+| --- | --- | --- |
+| GET | `/api/v1/memory/status` | `{memoryEnabled, remembered, suggested, limit, index}`; `index` is `{available, searchable, waiting, model}` for meaning search. |
+| PUT | `/api/v1/memory/settings` | `{memoryEnabled}` → the status. Off: memories are kept but not sent, and nothing is suggested. |
+| GET | `/api/v1/memory/memories` | Newest first. `status=ACTIVE` (default) or `SUGGESTED`; `conversationId=` for one conversation's suggestions. |
+| POST | `/api/v1/memory/memories` | `{kind: ABOUT_ME \| PREFERENCE \| PROJECT \| STYLE, text}` (1–300 characters). 201. |
+| PATCH | `/api/v1/memory/memories/{id}` | `{kind?, text?, accept?}`; `accept: true` remembers a suggestion. |
+| DELETE | `/api/v1/memory/memories/{id}` | Deletes a memory; a suggestion is dismissed and never suggested again. 204. |
+| DELETE | `/api/v1/memory/memories?confirm=FORGET_EVERYTHING` | Deletes every memory and suggestion, and what meaning search stored. 204. Without `confirm`: 400. |
+| GET | `/api/v1/memory/memories/export` | `verse-studio-memories.json`: remembered and suggested memories. |
+
+A memory is `{id, kind, text, status, source: WRITER | COMPANION, conversationId, createdAt, updatedAt}`. The audit log records memory changes by id and kind, never the text.
