@@ -27,6 +27,7 @@ import { displayTitle, languages, relativeTime, statusLabels } from "@/lib/poems
 import { countLines, countWords } from "@/lib/poems/text";
 import { TagInput } from "./tag-input";
 import { AnalysisPanel } from "@/components/literary/analysis-panel";
+import { useNewDesign } from "@/lib/design/use-new-design";
 import { clearPromptNote, type PromptNote, readPromptNote } from "@/lib/literary/prompt-note";
 import { VersionsPanel } from "./versions-panel";
 
@@ -142,6 +143,7 @@ function PoemEditor({
   const companionOpen = panel === "companion" && !draft.aiExcluded;
   const analysisOpen = panel === "analysis" && !draft.aiExcluded;
   const online = useOnline();
+  const newDesign = useNewDesign();
   const [actionError, setActionError] = useState<string | null>(null);
   /** The text this editor last loaded or saved: saves are refused if the poem changed underneath it. */
   const basedOn = useRef<PoemDraft>(draftOf(initial));
@@ -422,6 +424,19 @@ function PoemEditor({
             </fieldset>
             <button
               type="button"
+              disabled={!online || newDesign.isPending}
+              title={online ? undefined : NEEDS_CONNECTION}
+              className="enabled:hover:text-foreground enabled:hover:underline disabled:opacity-50"
+              onClick={async () => {
+                setActionError(null);
+                await saverRef.current?.flush();
+                newDesign.mutate({ studio, poemId: id });
+              }}
+            >
+              {newDesign.isPending ? "Starting a design…" : "Design an image"}
+            </button>
+            <button
+              type="button"
               className="hover:text-danger hover:underline disabled:opacity-60"
               disabled={trash.isPending}
               onClick={() => {
@@ -434,6 +449,11 @@ function PoemEditor({
           <div className="mt-3">
             <PoemCollections poemId={id} />
           </div>
+          {newDesign.isError && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              Couldn&apos;t start a design: {failureMessage(newDesign.error)}
+            </p>
+          )}
           {trash.isError && (
             <p role="alert" className="mt-2 text-sm text-danger">
               Couldn&apos;t move this poem to the trash. Try again.

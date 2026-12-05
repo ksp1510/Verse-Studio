@@ -26,7 +26,7 @@ export const navigation: NavGroup[] = [
       { label: "Poetry Library", href: "/library", phase: 1, description: "Search, filters, status, tags and poem details." },
       { label: "Collections", href: "/collections", phase: 2, description: "Sections, ordered poems, manuscript preview and export." },
       { label: "Inspiration", href: "/inspiration", phase: 6, description: "Writing prompts drawn from your own poems." },
-      { label: "Design Studio", href: "/design", phase: 7, description: "Canvas, typography, brand controls and export." },
+      { label: "Design Studio", href: "/design", phase: 7, description: "Poems as images to share, in your colours and signature." },
     ],
   },
   {

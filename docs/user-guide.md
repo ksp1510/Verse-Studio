@@ -17,8 +17,9 @@ What the app can do today and how to use it. This guide is updated with every ph
 11. [Appearance](#11-appearance)
 12. [Memory](#12-memory)
 13. [Analysis, revisions and Inspiration](#13-analysis-revisions-and-inspiration)
-14. [Privacy and your data](#14-privacy-and-your-data)
-15. [Coming next](#15-coming-next)
+14. [Design Studio](#14-design-studio)
+15. [Privacy and your data](#15-privacy-and-your-data)
+16. [Coming next](#16-coming-next)
 
 **Getting around.** The sidebar on the left lists every page, with the sync status and *Sign out* at the bottom. On a phone or a narrow window it's tucked away: tap **Menu** at the top right to open it, and choose a page (or press **Escape**) to close it again. The light beside *Menu* is the sync status. The browser tab shows the name of the poem or collection you have open. Keyboard users: the first **Tab** on any page shows *Skip to content*, which jumps past the sidebar.
 
@@ -87,7 +88,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
 - It finds poems both by their words and by what they're about, so it can find poems on a theme even when they never use the word, in any of your languages (see [Memory](#12-memory)). If it still can't find something, try naming the poem or a word from it.
 - It remembers what you've asked it to, across conversations, and may suggest remembering something you tell it (see [Memory](#12-memory)).
-- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#14-privacy-and-your-data).
+- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#15-privacy-and-your-data).
 - It runs only when the server has an OpenAI key. A typical answer costs about a third of a US cent, and reviewing a collection about 1.5 cents. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
@@ -103,7 +104,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **Keep away from the companion** (under the tags) hides the poem from the companion (see [section 2](#2-companion)).
 - **Analysis** (top right) gives a close reading of the poem with an originality score and title ideas (see [section 13](#13-analysis-revisions-and-inspiration)).
 - **Ask the companion** (top right) talks about this poem in a side panel (see [section 2](#2-companion)).
-- The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)) and **Move to trash**.
+- The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)), **Design an image** (see [section 14](#14-design-studio)) and **Move to trash**.
 - **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 7](#7-collections)).
 
 ## 4. Versions
@@ -318,7 +319,50 @@ In a poem's companion panel, **Translate into English**, **Gujarati** or **Hindi
 - **Open the poem** (on a *Revisit* prompt) opens the draft it suggests returning to.
 - **New prompts** makes a fresh set. The last set stays on the page, so coming back costs nothing. A set costs well under one US cent.
 
-## 14. Privacy and your data
+## 14. Design Studio
+
+**Where:** *Create → Design Studio*, or **Design an image** in a poem's footer. Needs a connection (designs are kept on the server; the poem's words come from this browser's copy).
+
+Turn a poem into an image to share: the words set in fonts that have English, Gujarati and Hindi, in your colours and signature, the same on every device.
+
+**Starting a design**
+
+- **New design** on the Design Studio page: find a poem and choose it. Or click **Design an image** at the bottom of a poem's editor.
+- A new design takes the template and font from your brand kit, and the poem's title as its name.
+- *Your designs* shows every design with a small preview; click one to open it.
+
+**The editor**
+
+The preview on the left is exactly what you'll download. Everything saves a moment after you change it.
+
+- **Format:** Square (1080 × 1080), Portrait (1080 × 1350, the tallest a feed shows), Story (1080 × 1920) or Landscape (1600 × 900).
+- **Template:** Paper, Minimal, Night, Bold, Frame or Dusk set everything at once; change anything afterwards.
+- **Text:** the font (Serif, Sans, Display or Hand), left or centred, text size and line spacing.
+- **Colours:** background (tick **Gradient** for two colours, top to bottom), text and accent (title, signature and frame). Your brand colours appear as round swatches beside each colour. If the text would be hard to read on the background, a warning says so.
+- **Extras:** a line or double frame, and whether to show the title and your signature.
+- **Lines:** the **whole poem**, or **chosen lines**: tick the ones you want; a gap between ticked lines becomes a stanza break. With the whole poem, the design follows your later edits to it.
+- **Download PNG** saves the image at full size.
+- **Duplicate** makes a copy to try a variation; **Delete design** removes it (the poem isn't touched).
+
+The text is sized to fit: a line too wide makes the text smaller, then wraps (indented when left-aligned). If even the smallest size doesn't fit, the editor says so: choose fewer lines, smaller text, or a taller format.
+
+**Suggest a design**
+
+**Suggest a design** asks the companion to pick the 2 to 8 lines that stand best on their own, and a template, font and colours that suit the poem's mood. It applies them straight away, with a sentence on why; change anything you like. It always keeps the text readable on the background. It costs well under one US cent and isn't offered for poems kept away from the companion.
+
+**Brand kit**
+
+At the bottom of the Design Studio page:
+
+- **Signature:** your name or handle (up to 60 characters), shown at the bottom of designs with *Show the signature* ticked.
+- **Colours:** up to six, offered beside every colour in the editor.
+- **Font** and **template for new designs**.
+
+Click **Save brand kit** to keep the changes.
+
+The fonts are part of Verse Studio itself: designing doesn't contact Google or any other font service.
+
+## 15. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
@@ -326,13 +370,13 @@ In a poem's companion panel, **Translate into English**, **Gujarati** or **Hindi
 - **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Poems marked *Keep away from the companion* are never sent, and you can switch the companion off entirely in Settings. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
 - **Memory:** your remembered memories are sent to OpenAI with each message while *Use memories* is on. To find poems by meaning, each poem's title, tags and lines are sent to OpenAI's embedding service, and the resulting numbers are stored in your database. Kept-away and trashed poems are never sent. The audit log records memory changes by kind, never their words.
 - **Analysis, revisions and prompts** send the poem (or, for prompts, your recent poems' titles and opening lines, tags and remembered memories) to OpenAI in the same way. Analyses, proposals and the last few sets of prompts are kept in your database; a conversation's proposals are deleted with it.
+- **Designs** store how a design looks and which line numbers it shows, not the poem's words; images are made in your browser and downloaded straight to your device. *Suggest a design* sends the poem's lines to OpenAI like any companion request.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 15. Coming next
+## 16. Coming next
 
 | Phase | What it adds |
 | --- | --- |
-| 7 | Design Studio: poems as designed images |
 | 8 | Publishing Manager and Content Calendar |
 | 9 | Creative Insights |
 | 10 | iOS app |
