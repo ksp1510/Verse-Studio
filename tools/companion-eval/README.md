@@ -13,6 +13,7 @@ What it checks, in 21 questions and 4 direct checks:
 - **Proposals:** asked to tighten a poem, it proposes a revision (stored, not applied); applying it replaces the text and keeps the old one as a *Before the companion's edit* version. Asked for a Hindi translation, it proposes a new poem in Devanagari, linked to the original, which stays as it was; saving it adds a Hindi draft.
 - **Analysis** of an English and a Gujarati poem: a score from 1 to 10, three titles, quotes that are really in the poem (checked again here), a strongest line, and the kept analysis shown as current. The private poem can't be analysed.
 - **Inspiration:** at least five prompts, a draft to revisit that's one of the visible poems, and nothing from the private poem.
+- **Design suggestions** (English and Gujarati): 2 to 8 lines with words, not starting or ending on a blank line, a known template, text at 4.5 : 1 contrast or more, and a reason; refused (404) for the private poem.
 - **Cost and speed** per turn, from the server's own usage records.
 
 The checks look for words, so also read the replies in the results file. Long answers (the collection review especially) need a human eye.
@@ -44,3 +45,4 @@ It exits with 0 when every check passes. To run it again, drop the database (`mo
 | 2026-12-05 | gpt-6.1-terra low / gpt-6.2-sol medium | 12 / 12 | $0.0026, first text in 2–7 s | $0.0155, 9 s, deep model |
 | 2026-12-05 (phase 5) | the same; text-embedding-3-small, 512 | 19 / 19 | $0.0028, first text in 1–9 s | $0.0195, 10 s, deep model |
 | 2026-12-05 (phase 6) | the same | 25 / 25 | $0.0030, first text in 1–8 s | $0.0187, 13 s; an analysis $0.007, prompts $0.003 |
+| 2026-12-05 (phase 7) | the same | 28 / 28 | $0.0027, first text in 1–9 s | $0.0183, 12 s; a design suggestion $0.001 in 2–3 s |

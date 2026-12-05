@@ -394,6 +394,45 @@ await direct("inspiration", "Six writing prompts from the library", async () => 
   return { problems, notes: [scripts, ...set.prompts.map((p) => `${p.kind}: ${p.title} — ${p.prompt}`)], reply: text };
 });
 
+// ---- design suggestion (ADR 0008 §4) ---------------------------------------
+
+const luminance = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c((n >> 16) & 255) + 0.7152 * c((n >> 8) & 255) + 0.0722 * c(n & 255);
+};
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+
+async function designCheck(title) {
+  const lines = POEMS.find((p) => p.title === title).body.split("\n");
+  const s = await call("POST", "/design/suggestions", { poemId: ids[title] });
+  const problems = [];
+  const chosen = s.lines.map((i) => lines[i]).filter((l) => l !== undefined);
+  const withWords = chosen.filter((l) => l.trim()).length;
+  if (withWords < 2 || s.lines.length > 8) problems.push(`${s.lines.length} lines chosen (${withWords} with words)`);
+  if (!chosen[0]?.trim() || !chosen.at(-1)?.trim()) problems.push("starts or ends on a blank line");
+  if (!["PAPER", "MINIMAL", "NIGHT", "BOLD", "FRAME", "DUSK"].includes(s.template)) problems.push(`template ${s.template}`);
+  const worst = Math.min(...s.background.map((bg) => contrast(s.textColor, bg)));
+  if (worst < 4.5) problems.push(`text contrast ${worst.toFixed(2)}`);
+  if (!s.reason.trim()) problems.push("no reason");
+  return {
+    problems,
+    notes: [`${s.template} · ${s.font} · ${s.background.join("→")} · text ${s.textColor} (${worst.toFixed(1)} : 1)`, `lines: ${chosen.join(" / ")}`, `reason: ${s.reason}`],
+    reply: JSON.stringify(s, null, 2),
+  };
+}
+
+await direct("design", "Suggest a design for Monsoon Letters", () => designCheck("Monsoon Letters"));
+await direct("design-gu", "Suggest a design for વરસાદની સાંજ (Gujarati)", () => designCheck("વરસાદની સાંજ"));
+await direct("design-private", "A design suggestion for the private poem is refused", async () => {
+  try {
+    await call("POST", "/design/suggestions", { poemId: ids[PRIVATE.title] });
+    return { problems: ["a suggestion was made for the private poem"], notes: [] };
+  } catch (error) {
+    return { problems: String(error.message).includes("404") ? [] : [String(error.message)], notes: [] };
+  }
+});
+
 // ---- report ---------------------------------------------------------------
 
 const passed = results.filter((r) => r.pass).length;

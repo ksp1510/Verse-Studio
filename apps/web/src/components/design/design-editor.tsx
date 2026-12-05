@@ -229,7 +229,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
           {layout && !layout.overflow && layout.wrapped && (
             <p className="mt-3 text-sm text-muted">Some long lines wrap. Make the text smaller to keep them whole.</p>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-start gap-2">
             <button
               type="button"
               disabled={!poem.data || download.isPending}

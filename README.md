@@ -104,4 +104,5 @@ Secrets (database credentials, the OpenAI key, later AWS keys) live only in the 
 | 4 | Companion: conversation, recent work, suggestions | Done |
 | 5 | Memory: memories the writer approves, finding poems by meaning | Done |
 | 6 | Literary intelligence: analysis, revisions and translations you apply, Inspiration prompts | Done |
-| 7–10 | Design, publishing, insights, iOS | Planned |
+| 7 | Design Studio: poems as images in English, Gujarati and Hindi, brand kit, suggested designs | Done |
+| 8–10 | Publishing, insights, iOS | Planned |

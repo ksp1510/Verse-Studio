@@ -21,8 +21,9 @@ export function designContent(
 /** A file name for a download: the design's name in plain letters. */
 export function pngName(name: string): string {
   const slug = name
-    .normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .normalize("NFC")
+    // Marks (\p{M}) are Gujarati and Devanagari vowel signs and viramas: keep them.
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "")
     .toLowerCase()
     .slice(0, 60);

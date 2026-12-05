@@ -66,7 +66,10 @@ design_brand { _id: userId, signature (≤ 60), palette: [#rrggbb] (≤ 6), font
 2. Web: model, templates, layout, renderer, fonts; unit tests. **Done.**
 3. Web: Design Studio pages, editor, download, brand kit, poem editor link; user guide. **Done.**
 4. Suggest a design: endpoint, button; tests. **Done.**
-5. Browser check of real exports, real-model suggestion; README; phase 7 done.
+5. Browser check of real exports, real-model suggestion; README; phase 7 done. **Done.**
+   - Headless Chromium: English, Gujarati and Hindi poems in all six templates and four fonts, plus a Story design with chosen lines. Conjuncts, vowel signs and the nukta shaped correctly; no console errors; the editor fits a 390 px phone.
+   - *Download PNG* saved a 1080 × 1350 PNG. Its name lost Gujarati vowel signs (marks were stripped); fixed and tested.
+   - The real model: 3 suggestions, each about $0.001 in 2–5 s, reasons in the poem's language, text contrast 12 : 1 or more. All three chose Night; worth watching. The evaluation has 3 design checks (28 / 28).
 
 ## Consequences
 
