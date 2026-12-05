@@ -55,8 +55,12 @@ public class ConversationService {
         return conversations.save(new Conversation(null, userId, null, checked(userId, context), 0, now, now));
     }
 
-    public Page<Conversation> list(String userId, int page, int size) {
-        return conversations.findByUserIdOrderByUpdatedAtDesc(userId, PageRequest.of(page, size));
+    /** @param about a poem or collection id: only conversations about it; null for all */
+    public Page<Conversation> list(String userId, String about, int page, int size) {
+        var pageable = PageRequest.of(page, size);
+        return about == null || about.isBlank()
+                ? conversations.findByUserIdOrderByUpdatedAtDesc(userId, pageable)
+                : conversations.findByUserIdAndContextReferenceIdOrderByUpdatedAtDesc(userId, about, pageable);
     }
 
     public Conversation get(String userId, String conversationId) {

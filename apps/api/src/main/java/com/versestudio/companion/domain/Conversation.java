@@ -13,6 +13,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  */
 @Document("conversations")
 @CompoundIndex(name = "user_updated", def = "{'userId': 1, 'updatedAt': -1}")
+@CompoundIndex(name = "user_about_updated", def = "{'userId': 1, 'context.referenceId': 1, 'updatedAt': -1}")
 public record Conversation(
         @Id String id,
         String userId,

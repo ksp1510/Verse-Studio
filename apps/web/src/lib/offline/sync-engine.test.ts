@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api/client";
 import type { PoemDraft } from "@/lib/poems/api";
 import { FakeServer } from "@/test/fake-server";
 import { openOfflineDb } from "./db";
-import { draftOfPoem as draftOf, LocalConflictError, type SyncEvent, SyncEngine } from "./sync-engine";
+import { draftOfPoem as draftOf, LocalConflictError, sameDraft, type SyncEvent, SyncEngine } from "./sync-engine";
 
 let dbCount = 0;
 async function setup() {
@@ -42,6 +42,32 @@ describe("SyncEngine", () => {
     expect((await engine.getPoem(poem.id))?.id).toBe(saved.id); // old links still work
     expect(await engine.allPoems()).toHaveLength(1);
     expect(engine.currentStatus).toMatchObject({ state: "synced", pending: 0 });
+  });
+
+  it("keeps a poem away from the companion offline, and sends it with the poem", async () => {
+    const { server, engine } = await setup();
+    const made = await server.createPoem({ ...draft("secret"), clientId: "c1", writtenAt: "2026-12-01T00:00:00Z" });
+    await engine.sync();
+    server.online = false;
+
+    const local = (await engine.getPoem(made.id))!;
+    await engine.updatePoem(made.id, { ...draftOf(local), aiExcluded: true }, draftOf(local));
+    // A save that doesn't mention it (an older tab, a copy saved before the field existed) leaves it as it is.
+    await engine.updatePoem(made.id, draft("secret, still"), { ...draftOf(local), aiExcluded: true });
+    expect((await engine.getPoem(made.id))?.aiExcluded).toBe(true);
+
+    server.online = true;
+    await engine.sync();
+    expect(server.poems.get(made.id)).toMatchObject({ body: "secret, still", aiExcluded: true });
+
+    const offline = await engine.createPoem({ title: "Diary", aiExcluded: true });
+    await engine.sync();
+    expect(server.poems.get(await engine.resolveId(offline.id))?.aiExcluded).toBe(true);
+  });
+
+  it("counts a change to it as a change, so an edit from elsewhere isn't missed", async () => {
+    expect(sameDraft({ ...draft("x"), aiExcluded: true }, draft("x"))).toBe(false);
+    expect(sameDraft({ ...draft("x"), aiExcluded: false }, draft("x"))).toBe(true); // missing = not kept away
   });
 
   it("downloads the library, then only what changed, including deletions", async () => {

@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CompanionPanel } from "@/components/companion/companion-panel";
 import { ApiError } from "@/lib/api/client";
 import {
   collectionExportUrl,
@@ -111,7 +112,9 @@ function CollectionEditor({
   const [draft, setDraft] = useState<CollectionDraft>(() => draftOfCollection(initial));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [panel, setPanel] = useState<"picker" | "companion" | null>(null);
+  const pickerOpen = panel === "picker";
+  const companionOpen = panel === "companion";
   const [actionError, setActionError] = useState<string | null>(null);
   /** The structure this editor last loaded or saved: saves are refused if it changed underneath. */
   const basedOn = useRef<CollectionBody>(bodyOf(draftOfCollection(initial)));
@@ -227,9 +230,21 @@ function CollectionEditor({
           <Link href="/collections" className="text-muted hover:underline">
             ← Collections
           </Link>
-          <span role="status" aria-live="polite" className={status === "error" || conflict ? "text-danger" : "text-muted"}>
-            {status === "saved" ? `Saved ${relativeTime(lastSavedAt)}` : statusText[status]}
-          </span>
+          <div className="flex items-center gap-3">
+            <span role="status" aria-live="polite" className={status === "error" || conflict ? "text-danger" : "text-muted"}>
+              {status === "saved" ? `Saved ${relativeTime(lastSavedAt)}` : statusText[status]}
+            </span>
+            <button
+              type="button"
+              className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
+              aria-expanded={companionOpen}
+              disabled={!online && !companionOpen}
+              title={online ? undefined : NEEDS_CONNECTION}
+              onClick={() => setPanel((open) => (open === "companion" ? null : "companion"))}
+            >
+              Ask the companion
+            </button>
+          </div>
         </div>
 
         {conflict && (
@@ -278,7 +293,7 @@ function CollectionEditor({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setPickerOpen((open) => !open)}
+                onClick={() => setPanel((open) => (open === "picker" ? null : "picker"))}
                 aria-expanded={pickerOpen}
                 className="rounded-md bg-accent px-3 py-1.5 font-medium text-accent-foreground"
               >
@@ -462,7 +477,22 @@ function CollectionEditor({
           inCollection={inCollection}
           disabled={conflict}
           onAdd={(poems, sectionId) => setSections(addPoems(sections, poems, sectionId))}
-          onClose={() => setPickerOpen(false)}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {companionOpen && (
+        <CompanionPanel
+          type="COLLECTION"
+          name={draft.title.trim() || "Untitled collection"}
+          serverId={isLocalId(id) ? undefined : id}
+          onClose={() => setPanel(null)}
+          prepare={async () => {
+            const serverId = await onServer();
+            if (saverRef.current?.currentStatus === "conflict") {
+              throw new ApiError(409, "UNSAVED", "This collection has changes that couldn't be saved yet. Reload it, then ask again.");
+            }
+            return serverId;
+          }}
         />
       )}
     </div>

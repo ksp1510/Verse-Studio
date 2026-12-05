@@ -333,9 +333,14 @@ class CompanionIT extends IntegrationTest {
         String poem = poem("Context " + word, "x", false);
         String id = conversation("{\"type\":\"POEM\",\"referenceId\":\"" + poem + "\"}");
 
+        String other = conversation(null);
         perform(get("/api/v1/companion/conversations")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.items[0].id").value(id))
-                .andExpect(jsonPath("$.data.items[0].context.type").value("POEM"));
+                .andExpect(jsonPath("$.data.items[0].id").value(other))
+                .andExpect(jsonPath("$.data.items[1].context.type").value("POEM"));
+        // Only the conversations about one poem (the editor's companion panel).
+        perform(get("/api/v1/companion/conversations?about=" + poem)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalItems").value(1))
+                .andExpect(jsonPath("$.data.items[0].id").value(id));
         perform(patch("/api/v1/companion/conversations/" + id).content("{\"title\":\"  Mine \"}"))
                 .andExpect(jsonPath("$.data.title").value("Mine"))
                 .andExpect(jsonPath("$.data.context.referenceId").value(poem));

@@ -34,16 +34,52 @@ export function ConversationRoute() {
 
 export function ConversationView({ id }: { id: string }) {
   const online = useOnline();
-  const detail = useQuery({
+  const detail = useConversation(id);
+
+  if (!online && !detail.data) {
+    return (
+      <section className="mx-auto max-w-3xl">
+        <h1 className="font-serif text-3xl">Conversation</h1>
+        <p className="mt-4 text-muted">Conversations need a connection. Your poems and collections are still here to write in.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="mx-auto flex max-w-3xl flex-col gap-6">
+      {detail.data && <Header conversation={detail.data.conversation} />}
+      <ConversationThread id={id} autoFocus stickyBox />
+    </section>
+  );
+}
+
+function useConversation(id: string) {
+  const online = useOnline();
+  return useQuery({
     queryKey: companionKeys.detail(id),
     queryFn: () => getConversation(id),
     enabled: online,
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
-  const status = useCompanionStatus();
-  const { turn, busy, send, retry, dismiss } = useTurn(id);
+}
 
-  // A first message typed on Companion Home is sent as soon as the page opens.
+interface ThreadProps {
+  id: string;
+  /** Runs before each message is sent (the editor saves and syncs first). */
+  beforeSend?: () => Promise<void>;
+  autoFocus?: boolean;
+  /** Keep the message box in view at the bottom of the page. */
+  stickyBox?: boolean;
+  compact?: boolean;
+}
+
+/** The messages, the reply being written, and the message box: the full page and the editors' panel. */
+export function ConversationThread({ id, beforeSend, autoFocus, stickyBox, compact }: ThreadProps) {
+  const detail = useConversation(id);
+  const status = useCompanionStatus();
+  const { turn, busy, send, retry, dismiss } = useTurn(id, beforeSend);
+
+  // A first message (typed on Companion Home or in a new panel) is sent as soon as the thread opens.
   useEffect(() => {
     const pending = takePendingMessage(id);
     if (pending) void send(pending.message, pending.thinkHarder);
@@ -59,54 +95,44 @@ export function ConversationView({ id }: { id: string }) {
 
   const bottom = useRef<HTMLDivElement>(null);
   const replyLength = turn?.reply.length ?? 0;
-  const messageCount = detail.data?.messages.length ?? 0;
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: "end" });
-  }, [replyLength, messageCount, turn?.looking]);
+  }, [replyLength, saved.length, turn?.looking]);
 
-  if (!online && !detail.data) {
-    return (
-      <section className="mx-auto max-w-3xl">
-        <h1 className="font-serif text-3xl">Conversation</h1>
-        <p className="mt-4 text-muted">Conversations need a connection. Your poems and collections are still here to write in.</p>
-      </section>
-    );
+  if (detail.isPending && detail.fetchStatus !== "idle" && !turn) {
+    return <p className="text-muted" role="status">Opening conversation…</p>;
   }
-  if (detail.isPending && !turn) return <p className="text-muted" role="status">Opening conversation…</p>;
   if (detail.isError && !turn) {
     return (
-      <section className="mx-auto max-w-3xl space-y-3" role="alert">
+      <div className="space-y-3" role="alert">
         <p>{companionFailureMessage(detail.error)}</p>
-        <Link href="/companion" className="text-sm underline-offset-2 hover:underline">
-          ← All conversations
-        </Link>
-      </section>
+        {!compact && (
+          <Link href="/companion" className="text-sm underline-offset-2 hover:underline">
+            ← All conversations
+          </Link>
+        )}
+      </div>
     );
   }
 
-  const messages = detail.data?.messages ?? [];
-
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-6">
-      {detail.data && <Header conversation={detail.data.conversation} />}
-
-      <ol className="space-y-6" aria-label="Messages" aria-live="polite">
-        {messages.map((message) => (
+    <>
+      <ol className={compact ? "space-y-4 text-sm" : "space-y-6"} aria-label="Messages" aria-live="polite">
+        {saved.map((message) => (
           <li key={message.id}>
             <MessageItem message={message} />
           </li>
         ))}
         {turn && !answered && <TurnItems turn={turn} alreadySaved={sentAt >= 0} onRetry={retry} />}
       </ol>
-      {messages.length === 0 && !turn && (
+      {saved.length === 0 && !turn && !compact && (
         <p className="text-muted">Ask anything about your poems and collections. The companion looks things up before it answers.</p>
       )}
       <div ref={bottom} />
-
-      <div className="sticky bottom-4">
-        <MessageBox onSend={(m, deep) => void send(m, deep)} busy={busy} disabledReason={status.reason} autoFocus />
+      <div className={stickyBox ? "sticky bottom-4" : undefined}>
+        <MessageBox onSend={(m, deep) => void send(m, deep)} busy={busy} disabledReason={status.reason} autoFocus={autoFocus} />
       </div>
-    </section>
+    </>
   );
 }
 

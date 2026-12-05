@@ -103,9 +103,10 @@ public class CompanionController {
     @GetMapping("/conversations")
     public ApiResponse<PageResponse<ConversationResponse>> list(
             @AuthenticationPrincipal VerseUserPrincipal owner,
+            @RequestParam(required = false) String about,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ApiResponse.ok(PageResponse.from(conversations.list(owner.id(), page, size),
+        return ApiResponse.ok(PageResponse.from(conversations.list(owner.id(), about, page, size),
                 ConversationResponse::from));
     }
 

@@ -15,6 +15,11 @@ export interface PoemDraft {
   language: string | null;
   status: PoemStatus;
   tags: string[];
+  /**
+   * Kept away from the companion: never searched, read or sent to the AI provider.
+   * Missing means "leave as it is" (copies saved before this field existed).
+   */
+  aiExcluded?: boolean;
 }
 
 export interface Poem extends PoemDraft {
@@ -167,5 +172,6 @@ export function draftOf(poem: Poem): PoemDraft {
     language: poem.language,
     status: poem.status,
     tags: poem.tags,
+    aiExcluded: poem.aiExcluded ?? false,
   };
 }

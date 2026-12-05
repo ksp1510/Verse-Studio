@@ -11,4 +11,7 @@ public interface ConversationRepository extends MongoRepository<Conversation, St
     Optional<Conversation> findByIdAndUserId(String id, String userId);
 
     Page<Conversation> findByUserIdOrderByUpdatedAtDesc(String userId, Pageable pageable);
+
+    Page<Conversation> findByUserIdAndContextReferenceIdOrderByUpdatedAtDesc(String userId, String referenceId,
+                                                                             Pageable pageable);
 }

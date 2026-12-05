@@ -26,10 +26,13 @@ export interface Turn {
  * replace the in-progress ones in the conversation's cached detail. A failed turn
  * can be retried: the same clientMessageId means the server won't answer twice.
  */
-export function useTurn(conversationId: string) {
+export function useTurn(conversationId: string, beforeSend?: () => Promise<void>) {
   const queryClient = useQueryClient();
   const [turn, setTurn] = useState<Turn | null>(null);
   const busy = useRef(false);
+  // Read when sending, so a new function each render doesn't matter.
+  const prepare = useRef(beforeSend);
+  prepare.current = beforeSend;
 
   const run = useCallback(
     async (next: Turn) => {
@@ -37,6 +40,8 @@ export function useTurn(conversationId: string) {
       busy.current = true;
       setTurn(next);
       try {
+        // e.g. the editor saves and syncs, so the companion reads the latest text.
+        await prepare.current?.();
         const done = await sendMessage(
           conversationId,
           { message: next.message, clientMessageId: next.clientMessageId, thinkHarder: next.thinkHarder },

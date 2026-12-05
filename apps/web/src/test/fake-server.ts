@@ -74,7 +74,8 @@ export class FakeServer implements SyncApi {
     this.check(`updatePoem ${id} ${draft.body}`);
     const poem = this.poem(id);
     if (poem.revision !== expectedRevision) throw new ApiError(409, "REVISION_CONFLICT", "stale");
-    const saved = { ...poem, ...draft, revision: poem.revision + 1 };
+    // Like the server: a missing aiExcluded leaves it as it was.
+    const saved = { ...poem, ...draft, aiExcluded: draft.aiExcluded ?? poem.aiExcluded, revision: poem.revision + 1 };
     this.poems.set(id, saved);
     this.touch(id);
     return saved;

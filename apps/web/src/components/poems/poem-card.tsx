@@ -30,6 +30,11 @@ export function PoemCard({ poem, actions }: { poem: PoemSummary; actions?: React
       )}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
         <span className="rounded-full border border-border px-2 py-0.5">{statusLabels[poem.status]}</span>
+        {poem.aiExcluded && (
+          <span className="rounded-full border border-dashed border-border px-2 py-0.5" title="Kept away from the companion">
+            Private
+          </span>
+        )}
         {poem.tags.map((tag) => (
           <span key={tag} className="rounded-full bg-border/60 px-2 py-0.5">
             {tag}

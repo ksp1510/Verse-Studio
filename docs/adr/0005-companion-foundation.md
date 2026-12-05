@@ -135,7 +135,13 @@ They call the poems and collections modules through new query interfaces (`Poetr
    - Home's *Recent work* syncs on open, like opening a poem, so poems written on another device show straight away.
    - The service worker keeps `/`, `/companion` and one shared conversation page, so they open offline (recent work shows, the message box says *Needs a connection*).
    - Verified with a real OpenAI turn through a production build: lookup lines, a reply streamed in pieces, a generated title, and the private test poem never surfaced, even when asked about "secrets or diaries".
-4. Web: *Ask the companion* panel in the poem and collection editors; *Keep away from the companion* switch; Settings (on/off, usage).
+4. Web: *Ask the companion* panel in the poem and collection editors; *Keep away from the companion* switch; Settings (on/off, usage). **Done.** Notes:
+   - The panel reopens the latest conversation about the item: the list endpoint takes `about=<id>` (indexed on `userId, context.referenceId, updatedAt`).
+   - Before every message the panel flushes the editor and syncs it (`studio.onServer`), so the companion reads the text on screen. An item made offline gets its server id this way on the first question.
+   - `aiExcluded` is part of the web's poem draft: saved locally, queued, sent with create and update. A local copy saved before the field existed has none, and the server leaves the value unchanged for it, as for older clients. A draft without it keeps the stored value.
+   - The panel and *Versions* (or *Add poems* in a collection) share one side slot; ticking *Keep away* closes the panel.
+   - The library marks kept-away poems *Private*.
+   - Verified with a real OpenAI turn: an edit typed a second before asking was quoted back exactly; *Keep away* reached the server; Settings showed the month's spend; switching off greyed out Home.
 5. Live check and evaluation with a real key, guide update, README.
 
 ## Consequences

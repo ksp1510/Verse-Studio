@@ -72,6 +72,7 @@ export function normalizeDraft(draft: PoemDraft): PoemDraft {
     language: draft.language?.trim() ? draft.language.trim() : null,
     status: draft.status ?? "DRAFT",
     tags,
+    aiExcluded: draft.aiExcluded ?? false,
   };
 }
 
@@ -81,7 +82,7 @@ export function sameDraft(a: PoemDraft, b: PoemDraft): boolean {
   const y = normalizeDraft(b);
   return (
     x.title === y.title && x.body === y.body && x.language === y.language && x.status === y.status &&
-    x.tags.join("\u0000") === y.tags.join("\u0000")
+    x.tags.join("\u0000") === y.tags.join("\u0000") && x.aiExcluded === y.aiExcluded
   );
 }
 
@@ -91,6 +92,7 @@ export const draftOfPoem = (poem: PoemDraft): PoemDraft => ({
   language: poem.language ?? null,
   status: poem.status,
   tags: poem.tags,
+  aiExcluded: poem.aiExcluded ?? false,
 });
 
 export interface SyncEngineOptions {
@@ -314,6 +316,7 @@ export class SyncEngine {
       language: draft.language ?? null,
       status: draft.status ?? "DRAFT",
       tags: draft.tags ?? [],
+      aiExcluded: draft.aiExcluded ?? false,
       wordCount: 0,
       lineCount: 0,
       revision: 0,
@@ -341,7 +344,12 @@ export class SyncEngine {
       }
       throw new LocalConflictError();
     }
-    const poem = withCounts({ ...current, ...draft, updatedAt: this.now().toISOString() });
+    const poem = withCounts({
+      ...current,
+      ...draft,
+      aiExcluded: draft.aiExcluded ?? current.aiExcluded,
+      updatedAt: this.now().toISOString(),
+    });
     await this.write([["poems", poem]], { kind: "poem.update", itemId: poem.id });
     return poem;
   }
@@ -577,9 +585,9 @@ export class SyncEngine {
       case "poem.create": {
         const local = await this.db.get("poems", entry.itemId);
         if (!local?.clientId) return;
-        const { title, body, language, status, tags } = local;
+        const { title, body, language, status, tags, aiExcluded } = local;
         const server = await this.api.createPoem({
-          title, body, language, status, tags, clientId: local.clientId, writtenAt: local.writtenAt,
+          title, body, language, status, tags, aiExcluded, clientId: local.clientId, writtenAt: local.writtenAt,
         });
         await this.assignId("poem", local.id, server.id);
         await this.storeServerPoem(server);
@@ -588,8 +596,11 @@ export class SyncEngine {
       case "poem.update": {
         const local = await this.db.get("poems", entry.itemId);
         if (!local || local.deletedAt) return;
-        const { title, body, language, status, tags } = local;
-        await this.storeServerPoem(await this.api.updatePoem(local.id, { title, body, language, status, tags }, local.revision));
+        // aiExcluded is undefined for a copy saved before the field existed: the server leaves it unchanged.
+        const { title, body, language, status, tags, aiExcluded } = local;
+        await this.storeServerPoem(
+          await this.api.updatePoem(local.id, { title, body, language, status, tags, aiExcluded }, local.revision),
+        );
         return;
       }
       case "poem.keep":

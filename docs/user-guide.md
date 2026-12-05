@@ -50,12 +50,31 @@ The companion is an assistant that knows your library. Ask it about your poems a
 - A conversation can be *About* one poem or collection, shown as a chip under the title; **×** makes it about your whole library again.
 - If a reply fails, your message is kept and **Try again** resends it (you're never charged twice for the same message). If the connection drops halfway, the reply is still saved and appears after a moment.
 
+**Asking about one poem or collection**
+
+In the poem editor or a collection, click **Ask the companion** (top right). A panel opens beside your work:
+
+- It reopens your latest conversation about this poem or collection. **New** starts another; **Full view** opens it on its own page.
+- Suggestions to start: for a poem, *What's working in this poem?*, *Which of my other poems is it closest to?*, *Suggest a few titles*; for a collection, *Review this collection*, *Is the order working?*, *Which poem feels out of place?*
+- Each time you send, your latest edits are saved and synced first, so the companion reads the poem as it is on your screen, not as it was a minute ago.
+
+**Keeping a poem away from the companion**
+
+Tick **Keep away from the companion** under a poem's tags. From then on the companion can't search it, read it or send it to OpenAI; in a collection it sees only *(private poem)* in its place. *Ask the companion* is greyed out for that poem, and the library marks it **Private**. It's like any other change: it works offline and syncs to your other devices. Untick it to let the companion see the poem again.
+
+**Switching it off and checking spending**
+
+**Settings → Preferences → Companion**:
+
+- **Use the companion:** untick to switch it off. Nothing is sent to OpenAI while it's off and the message boxes are greyed out; your conversations are kept.
+- **This month:** an estimate of what the companion has cost this month (UTC calendar month), against the monthly budget, and how many model calls it made. One answer can take a few calls when it looks things up.
+
 **Good to know**
 
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
 - It finds poems by words, so for a theme it tries several related words. If it can't find something, try naming the poem or a word from it. (Understanding meaning rather than words comes with Memory in phase 5.)
 - The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#12-privacy-and-your-data).
-- It runs only when the server has an OpenAI key. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message.
+- It runs only when the server has an OpenAI key. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
 
@@ -67,6 +86,8 @@ The companion is an assistant that knows your library. Ask it about your poems a
 - **Status:** *Draft*, *Revising* or *Finished*.
 - **Language:** English, ગુજરાતી (Gujarati) or हिन्दी (Hindi). This sets the right fonts, spellcheck and screen-reader voice.
 - **Tags:** type a tag and press **Enter** or **,**. **Backspace** in an empty tag box removes the last one. Tags are stored in lower case.
+- **Keep away from the companion** (under the tags) hides the poem from the companion (see [section 2](#2-companion)).
+- **Ask the companion** (top right) talks about this poem in a side panel (see [section 2](#2-companion)).
 - The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)) and **Move to trash**.
 - **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 7](#7-collections)).
 
@@ -187,7 +208,7 @@ Verse Studio keeps a copy of your poems and collections in this browser so it ca
 
 ## 11. Appearance
 
-Open **Settings → Preferences** to choose how Verse Studio looks:
+Open **Settings → Preferences** to choose how Verse Studio looks (the companion's settings are on the same page, see [section 2](#2-companion)):
 
 | Theme | Look |
 | --- | --- |
@@ -206,14 +227,14 @@ The change is instant, and other open tabs switch too. Each device keeps its own
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
 - An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
-- **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
+- **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Poems marked *Keep away from the companion* are never sent, and you can switch the companion off entirely in Settings. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
 ## 13. Coming next
 
 | Phase | What it adds |
 | --- | --- |
-| 4 (in progress) | **Companion**: next, *Ask the companion* from a poem or collection, keeping chosen poems away from the companion, and its on/off switch and monthly usage in Settings |
+| 4 (in progress) | **Companion**: next, a round of testing with real questions, then phase 4 is done |
 | 5 | Memory: what the companion knows about your work, under your control |
 | 6 | Literary intelligence and Inspiration |
 | 7 | Design Studio: poems as designed images |

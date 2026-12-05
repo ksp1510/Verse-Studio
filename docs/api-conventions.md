@@ -157,7 +157,7 @@ For offline clients ([ADR 0004](adr/0004-offline-sync.md)).
 | GET / PUT | `/api/v1/companion/settings` | `{enabled}` (PUT) → `{enabled, available}`. Off: nothing is sent to the AI provider. `available` is false without an OpenAI key. |
 | GET | `/api/v1/companion/usage` | This month's usage: `{available, month, calls, spentUsd, budgetUsd, budgetReached}`. |
 | POST | `/api/v1/companion/conversations` | Optional `{context: {type: NONE \| POEM \| COLLECTION, referenceId}}`. 201 with the conversation. The poem or collection must be the writer's (404 otherwise). |
-| GET | `/api/v1/companion/conversations` | Newest first, paged (`page`, `size` ≤ 100). |
+| GET | `/api/v1/companion/conversations` | Newest first, paged (`page`, `size` ≤ 100). `about=<poem or collection id>` lists only conversations about it (the editors' panel). |
 | GET | `/api/v1/companion/conversations/{id}` | `{conversation, messages[]}`, the newest 200 messages in reading order. |
 | PATCH | `/api/v1/companion/conversations/{id}` | `{title?, context?}`: omitted fields are unchanged; a blank title clears it. |
 | DELETE | `/api/v1/companion/conversations/{id}` | Deletes it and all its messages. 204. |

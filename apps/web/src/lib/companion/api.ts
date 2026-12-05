@@ -56,15 +56,18 @@ export interface CompanionSettings {
 export const companionKeys = {
   all: ["companion"] as const,
   conversations: () => [...companionKeys.all, "conversations"] as const,
-  list: (size: number) => [...companionKeys.conversations(), "list", size] as const,
+  list: (size: number, about?: string) => [...companionKeys.conversations(), "list", size, about ?? null] as const,
   detail: (id: string) => [...companionKeys.conversations(), "detail", id] as const,
   settings: () => [...companionKeys.all, "settings"] as const,
+  usage: () => [...companionKeys.all, "usage"] as const,
 };
 
 const BASE = "/companion";
 
-export function listConversations(size = 20, page = 0) {
-  return apiFetch<Page<Conversation>>(`${BASE}/conversations?page=${page}&size=${size}`);
+/** @param about a poem or collection id: only conversations about it */
+export function listConversations(size = 20, page = 0, about?: string) {
+  const filter = about ? `&about=${encodeURIComponent(about)}` : "";
+  return apiFetch<Page<Conversation>>(`${BASE}/conversations?page=${page}&size=${size}${filter}`);
 }
 
 export function getConversation(id: string) {
@@ -85,6 +88,24 @@ export function deleteConversation(id: string) {
 
 export function getCompanionSettings() {
   return apiFetch<CompanionSettings>(`${BASE}/settings`);
+}
+
+export function updateCompanionSettings(enabled: boolean) {
+  return apiFetch<CompanionSettings>(`${BASE}/settings`, { method: "PUT", body: { enabled } });
+}
+
+/** This month's usage (UTC calendar month). */
+export interface CompanionUsage {
+  available: boolean;
+  month: string;
+  calls: number;
+  spentUsd: number;
+  budgetUsd: number;
+  budgetReached: boolean;
+}
+
+export function getCompanionUsage() {
+  return apiFetch<CompanionUsage>(`${BASE}/usage`);
 }
 
 export interface SendInput {
@@ -171,6 +192,7 @@ export async function sendMessage(conversationId: string, input: SendInput, hand
 export function companionFailureMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return "Something went wrong. Try again.";
   if (error.code === STREAM_INTERRUPTED) return "The connection dropped. The reply may still arrive; reloading…";
+  if (error.code === "NEEDS_CONNECTION") return error.message;
   if (error.isNetworkError) return "Can't reach the server. Check your connection and try again.";
   if (error.code === "AI_DISABLED" || error.code === "AI_BUDGET_REACHED" || error.code === "AI_UNAVAILABLE") {
     return error.message;

@@ -20,6 +20,7 @@ import {
   type PoemStatus,
 } from "@/lib/poems/api";
 import { PoemCollections } from "@/components/collections/poem-collections";
+import { CompanionPanel } from "@/components/companion/companion-panel";
 import { Autosaver, type SaveStatus } from "@/lib/poems/autosaver";
 import { displayTitle, languages, relativeTime, statusLabels } from "@/lib/poems/format";
 import { countLines, countWords } from "@/lib/poems/text";
@@ -126,7 +127,9 @@ function PoemEditor({
   const [draft, setDraft] = useState<PoemDraft>(() => draftOf(initial));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
-  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [panel, setPanel] = useState<"versions" | "companion" | null>(null);
+  const versionsOpen = panel === "versions";
+  const companionOpen = panel === "companion" && !draft.aiExcluded;
   const online = useOnline();
   const [actionError, setActionError] = useState<string | null>(null);
   /** The text this editor last loaded or saved: saves are refused if the poem changed underneath it. */
@@ -257,9 +260,19 @@ function PoemEditor({
                 aria-expanded={versionsOpen}
                 disabled={!online && !versionsOpen}
                 title={online ? undefined : NEEDS_CONNECTION}
-                onClick={() => setVersionsOpen((open) => !open)}
+                onClick={() => setPanel((open) => (open === "versions" ? null : "versions"))}
               >
                 Versions
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
+                aria-expanded={companionOpen}
+                disabled={(!online || Boolean(draft.aiExcluded)) && !companionOpen}
+                title={draft.aiExcluded ? "This poem is kept away from the companion" : online ? undefined : NEEDS_CONNECTION}
+                onClick={() => setPanel((open) => (open === "companion" ? null : "companion"))}
+              >
+                Ask the companion
               </button>
             </div>
           </div>
@@ -329,6 +342,18 @@ function PoemEditor({
               <TagInput tags={draft.tags} disabled={conflict} onChange={(tags) => change({ tags })} />
             </div>
           </div>
+          <label
+            className="mt-3 flex w-fit items-center gap-2 text-sm text-muted"
+            title="The companion won't search, read or send this poem to OpenAI. Works offline."
+          >
+            <input
+              type="checkbox"
+              checked={Boolean(draft.aiExcluded)}
+              disabled={conflict}
+              onChange={(e) => change({ aiExcluded: e.target.checked })}
+            />
+            Keep away from the companion
+          </label>
 
           <textarea
             aria-label="Poem"
@@ -393,7 +418,7 @@ function PoemEditor({
         <VersionsPanel
           poemId={id}
           studio={studio}
-          onClose={() => setVersionsOpen(false)}
+          onClose={() => setPanel(null)}
           prepare={async () => {
             await saverRef.current?.flush();
             if (saverRef.current?.currentStatus === "conflict" || saverRef.current?.currentStatus === "error") {
@@ -401,6 +426,20 @@ function PoemEditor({
             }
           }}
           onRestored={() => onReload()}
+        />
+      )}
+      {companionOpen && (
+        <CompanionPanel
+          type="POEM"
+          name={displayTitle(draft.title)}
+          serverId={isLocalId(id) ? undefined : id}
+          onClose={() => setPanel(null)}
+          prepare={async () => {
+            await saverRef.current?.flush();
+            const saved = saverRef.current?.currentStatus;
+            if (saved === "conflict" || saved === "error") throw new ApiError(409, "UNSAVED", "This poem has changes that couldn't be saved yet. Sort those out, then ask again.");
+            return studio.onServer(id);
+          }}
         />
       )}
     </div>
