@@ -36,6 +36,7 @@ Every JSON response, success or failure:
 | `UNAUTHENTICATED` | 401 | No valid session. |
 | `INVALID_CREDENTIALS` | 401 | Login failed. Same message for unknown email and wrong password. |
 | `FORBIDDEN` | 403 | Authenticated but not allowed. |
+| `AI_DISABLED` | 403 | The companion is switched off, or no OpenAI key is configured on the server. |
 | `CSRF_INVALID` | 403 | Missing or stale CSRF token; fetch a new one and retry once. |
 | `NOT_FOUND` | 404 | No such resource, or it belongs to another user. |
 | `METHOD_NOT_ALLOWED` | 405 | |
@@ -44,7 +45,9 @@ Every JSON response, success or failure:
 | `PAYLOAD_TOO_LARGE` | 413 | Upload over 50 MB. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json` (or `multipart/form-data` for uploads). |
 | `TOO_MANY_ATTEMPTS` | 429 | Login throttled. |
+| `AI_BUDGET_REACHED` | 429 | This month's companion budget is spent; it resets on the 1st (UTC). |
 | `INTERNAL_ERROR` | 500 | Unexpected; report the `requestId`. |
+| `AI_UNAVAILABLE` | 503 | The AI provider failed or timed out. Nothing was changed; safe to retry. |
 
 Codes are stable: add new ones, never repurpose.
 
@@ -146,3 +149,12 @@ For offline clients ([ADR 0004](adr/0004-offline-sync.md)).
 - Changes from the last 2 seconds are held back until the next call, so a save that's still being written can't be skipped.
 - Deletion records are kept 90 days. An older cursor gets `410 SYNC_RESET`.
 - Poems and collections include `clientId` when an offline client created them, so the client can match its local item to the server's id.
+
+## Companion (ADR 0005)
+
+| Method | Path | |
+| --- | --- | --- |
+| GET | `/api/v1/companion/usage` | This month's usage: `{available, month, calls, spentUsd, budgetUsd, budgetReached}`. `available` is false when no OpenAI key is configured. |
+
+- Every model call is recorded in `ai_interactions` (tokens, estimated cost, model, outcome), never with prompt or reply text.
+- The month is the calendar month in UTC. Cost is estimated from the prices in `verse.ai.prices`.

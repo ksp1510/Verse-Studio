@@ -64,6 +64,7 @@ docker-compose.yml     Optional local MongoDB
 | API unit + integration tests (needs Docker) | `cd apps/api && ./mvnw verify` |
 | Same, against a MongoDB you already run (no Docker) | `cd apps/api && VERSE_TEST_MONGODB_URI=mongodb://localhost:27017 ./mvnw verify` |
 | API unit tests only | `cd apps/api && ./mvnw test` |
+| One real OpenAI call (needs the key; costs well under a cent) | `cd apps/api && ./mvnw test -Dtest=OpenAiProviderLiveTest -Dverse.ai.live=true` |
 | Web lint / types / tests / build | `cd apps/web && npm run lint && npm run typecheck && npm test && npm run build` |
 
 CI runs all of these on every push to `main` and every pull request.
@@ -77,9 +78,15 @@ CI runs all of these on every push to `main` and every pull request.
 | `VERSE_OWNER_DISPLAY_NAME` | api | `Writer` | Shown in the app |
 | `VERSE_COOKIE_SECURE` | api | `true` | `false` only for plain-HTTP local dev (the `local` profile sets it) |
 | `SPRING_PROFILES_ACTIVE` | api | — | `local` for development, `prod` for JSON logs |
+| `VERSE_OPENAI_API_KEY` | api | — | Turns the companion on. Secret: `.env` or a secrets manager only |
+| `VERSE_AI_EVERYDAY_MODEL` / `VERSE_AI_EVERYDAY_EFFORT` | api | `gpt-6.1-terra` / `low` | Model for conversation turns |
+| `VERSE_AI_DEEP_MODEL` / `VERSE_AI_DEEP_EFFORT` | api | `gpt-6.2-sol` / `medium` | Model for collection reviews and *Think harder* |
+| `VERSE_AI_MONTHLY_BUDGET_USD` | api | `10` | The companion stops for the month once estimated spend reaches this |
 | `VERSE_API_ORIGIN` | web | `http://localhost:8080` | Where Next.js forwards `/api/*` |
 
-Secrets (database credentials, later OpenAI and AWS keys) live only in the environment or a secrets manager, never in the repository or the browser.
+Model prices for the usage estimate are in `apps/api/src/main/resources/application.yml` (`verse.ai.prices`, from OpenAI's pricing page on 2026-12-05). If you switch a tier to another model, add its price there.
+
+Secrets (database credentials, the OpenAI key, later AWS keys) live only in the environment or a secrets manager, never in the repository or the browser.
 
 ## Roadmap status
 

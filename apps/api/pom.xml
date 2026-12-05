@@ -21,6 +21,7 @@
     <java.version>21</java.version>
     <!-- MongoDB-maintained Spring Session; Spring Boot 4 no longer auto-configures it. -->
     <mongodb-spring-session.version>4.0.0</mongodb-spring-session.version>
+    <openai-java.version>4.119.0</openai-java.version>
   </properties>
 
   <dependencies>
@@ -48,6 +49,13 @@
       <groupId>org.mongodb</groupId>
       <artifactId>mongodb-spring-session</artifactId>
       <version>${mongodb-spring-session.version}</version>
+    </dependency>
+
+    <!-- Companion (ADR 0005): the official OpenAI SDK, used only by ai.infrastructure. -->
+    <dependency>
+      <groupId>com.openai</groupId>
+      <artifactId>openai-java</artifactId>
+      <version>${openai-java.version}</version>
     </dependency>
 
     <dependency>

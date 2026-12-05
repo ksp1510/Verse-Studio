@@ -41,6 +41,25 @@ verse:
     display-name: ${VERSE_OWNER_DISPLAY_NAME:Writer}
   security:
     cookie-secure: ${VERSE_COOKIE_SECURE:true}
+  # Companion (ADR 0005). No key: the companion is off, everything else works.
+  ai:
+    openai:
+      api-key: ${VERSE_OPENAI_API_KEY:}
+    models:
+      everyday:
+        model: ${VERSE_AI_EVERYDAY_MODEL:gpt-6.1-terra}
+        reasoning-effort: ${VERSE_AI_EVERYDAY_EFFORT:low}
+      deep:
+        model: ${VERSE_AI_DEEP_MODEL:gpt-6.2-sol}
+        reasoning-effort: ${VERSE_AI_DEEP_EFFORT:medium}
+    monthly-budget-usd: ${VERSE_AI_MONTHLY_BUDGET_USD:10}
+    # US$ per million tokens, from OpenAI's pricing page (standard tier, 2026-12-05).
+    # A model used by a tier needs a price here, or its calls count as free.
+    prices:
+      "[gpt-6-luna]": { input: 0.10, cached-input: 0.01, output: 0.50 }
+      "[gpt-6.1-terra]": { input: 1.00, cached-input: 0.05, output: 5.00 }
+      "[gpt-6.2-sol]": { input: 2.00, cached-input: 0.10, output: 10.00 }
+      "[gpt-6.2-astra]": { input: 8.00, cached-input: 0.40, output: 40.00 }
 
 logging:
   pattern:
