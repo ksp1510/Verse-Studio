@@ -60,7 +60,7 @@ In the poem editor or a collection, click **Ask the companion** (top right). A p
 
 **Keeping a poem away from the companion**
 
-Tick **Keep away from the companion** under a poem's tags. From then on the companion can't search it, read it or send it to OpenAI; in a collection it sees only *(private poem)* in its place. *Ask the companion* is greyed out for that poem, and the library marks it **Private**. It's like any other change: it works offline and syncs to your other devices. Untick it to let the companion see the poem again.
+Tick **Keep away from the companion** under a poem's tags. From then on the companion can't search it, read it or send it to OpenAI; in a collection it sees only *(private poem)* in its place. *Ask the companion* is greyed out for that poem, and the library marks it **Private**. It's like any other change: it works offline and syncs to your other devices. Untick it to let the companion see the poem again. If you ask for a kept-away poem by its title, the companion says it may be one you've kept away, without seeing anything in it.
 
 **Switching it off and checking spending**
 
@@ -74,7 +74,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
 - It finds poems by words, so for a theme it tries several related words. If it can't find something, try naming the poem or a word from it. (Understanding meaning rather than words comes with Memory in phase 5.)
 - The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#12-privacy-and-your-data).
-- It runs only when the server has an OpenAI key. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
+- It runs only when the server has an OpenAI key. A typical answer costs about a third of a US cent, and reviewing a collection about 1.5 cents. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
 
@@ -234,7 +234,6 @@ The change is instant, and other open tabs switch too. Each device keeps its own
 
 | Phase | What it adds |
 | --- | --- |
-| 4 (in progress) | **Companion**: next, a round of testing with real questions, then phase 4 is done |
 | 5 | Memory: what the companion knows about your work, under your control |
 | 6 | Literary intelligence and Inspiration |
 | 7 | Design Studio: poems as designed images |

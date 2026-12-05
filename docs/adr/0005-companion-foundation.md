@@ -142,7 +142,12 @@ They call the poems and collections modules through new query interfaces (`Poetr
    - The panel and *Versions* (or *Add poems* in a collection) share one side slot; ticking *Keep away* closes the panel.
    - The library marks kept-away poems *Private*.
    - Verified with a real OpenAI turn: an edit typed a second before asking was quoted back exactly; *Keep away* reached the server; Settings showed the month's spend; switching off greyed out Home.
-5. Live check and evaluation with a real key, guide update, README.
+5. Live check and evaluation with a real key, guide update, README. **Done.** Notes:
+   - The evaluation is a script, [`tools/companion-eval`](../../tools/companion-eval/README.md), so it can be rerun after any change to instructions, tools or models. It seeds a known library (11 poems in English, Gujarati and Hindi, plus one kept away and also placed in a collection; two collections) into an empty account, refusing any account that already has data, and asks 12 questions through the real API.
+   - Final run (2026-12-05): **12/12**. Quotes exact, no invented poems, the private poem's contents in no reply, the rename refused, the follow-up answered from history. The review used the deep model; every other turn the everyday one. Average **$0.0026 per turn**, first text after 2–7 s; the collection review cost $0.0155 (9 s).
+   - Found and fixed by the evaluation: asked for the private poem by title, the companion said it "couldn't find" it and suggested another title, which could send the writer looking for a poem that exists. The instructions now say that a poem asked for by title may be one they've kept away (the writer knows which those are, so this reveals nothing), but not for theme searches, where it first over-applied.
+   - Also found: the first checker missed correct answers because the model writes curly apostrophes; it compares them as straight ones.
+   - A flaky integration test from slice 2 (failed about half the time in full runs) was fixed: it read the stream as soon as `event:done` appeared, sometimes before that event's data had arrived. It now waits for the event's closing blank line, as the browser and the evaluation do; 8 runs in a row passed.
 
 ## Consequences
 

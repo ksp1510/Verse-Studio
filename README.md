@@ -10,6 +10,8 @@ Single-user, web first (iOS later). **What the app can do and how to use it: [`d
 apps/
   api/   Java 21 · Spring Boot 4.2 · MongoDB   (modular monolith, com.versestudio.*)
   web/   Next.js 16 · React 19 · TypeScript · Tailwind CSS 4
+tools/
+  companion-eval/      Asks the real companion known questions and checks the answers
 docs/
   adr/                 Architecture decision records
   api-conventions.md   Envelope, error codes, request IDs, rules for new endpoints
@@ -65,6 +67,7 @@ docker-compose.yml     Optional local MongoDB
 | Same, against a MongoDB you already run (no Docker) | `cd apps/api && VERSE_TEST_MONGODB_URI=mongodb://localhost:27017 ./mvnw verify` |
 | API unit tests only | `cd apps/api && ./mvnw test` |
 | One real OpenAI call (needs the key; costs well under a cent) | `cd apps/api && ./mvnw test -Dtest=OpenAiProviderLiveTest -Dverse.ai.live=true` |
+| Companion evaluation: 12 real questions against a seeded test account (about 3 cents) | see [`tools/companion-eval`](tools/companion-eval/README.md) |
 | Web lint / types / tests / build | `cd apps/web && npm run lint && npm run typecheck && npm test && npm run build` |
 
 CI runs all of these on every push to `main` and every pull request.
@@ -96,5 +99,5 @@ Secrets (database credentials, the OpenAI key, later AWS keys) live only in the 
 | 1 | Writing foundation: poems, editor, versions, library, search, exports, Diaro import | Done |
 | 2 | Collections: sections, ordered poems, manuscript preview and export | Done |
 | 3 | Offline sync: write without a connection, sync on reconnect | Done |
-| 4 | Companion: conversation, recent work, suggestions | **In progress** |
+| 4 | Companion: conversation, recent work, suggestions | Done |
 | 5–10 | Memory, literary intelligence, design, publishing, insights, iOS | Planned |

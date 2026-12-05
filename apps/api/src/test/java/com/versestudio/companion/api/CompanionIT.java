@@ -91,7 +91,10 @@ class CompanionIT extends IntegrationTest {
         String text;
         do {
             text = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
-            if (text.contains("event:done") || text.contains("event:error")) {
+            // The last event is complete only once its blank line has arrived: the server may
+            // write an event's name and its data separately.
+            boolean finished = text.contains("event:done") || text.contains("event:error");
+            if (finished && text.endsWith("\n\n")) {
                 break;
             }
             Thread.sleep(20);
