@@ -26,6 +26,7 @@ const publishing = vi.hoisted(() => ({
   approvePost: vi.fn(),
   markPosted: vi.fn(),
   reopenPost: vi.fn(),
+  recordEngagement: vi.fn(),
   deletePost: vi.fn(),
   suggestCaption: vi.fn(),
 }));
@@ -237,6 +238,33 @@ describe("The post editor", () => {
   });
 });
 
+describe("Engagement", () => {
+  it("is recorded for a posted post and shown in the Publishing Manager", async () => {
+    const { render, poem } = await withPoem();
+    const done = aPost(poem.id, { status: "POSTED", designId: "d1", caption: "Rain.", postedAt: "2026-12-01T12:00:00Z" });
+    publishing.getPost.mockResolvedValue(done);
+    design.listDesigns.mockResolvedValue([aDesign(poem.id)]);
+    design.getDesign.mockResolvedValue(aDesign(poem.id));
+    publishing.recordEngagement.mockImplementation(async (_id: string, numbers: object) => ({
+      ...done,
+      engagement: { ...numbers, updatedAt: "2026-12-05T12:00:00Z" },
+      revision: 1,
+    }));
+    render(<PostEditorRoute />);
+    const form = await screen.findByRole("form", { name: "Engagement" });
+    await userEvent.type(within(form).getByLabelText("Likes"), "1x");
+    expect(within(form).getByText(/whole numbers/)).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Save engagement" })).toBeDisabled();
+    await userEvent.clear(within(form).getByLabelText("Likes"));
+    await userEvent.type(within(form).getByLabelText("Likes"), "120");
+    await userEvent.type(within(form).getByLabelText("Saves"), "15");
+    await userEvent.click(within(form).getByRole("button", { name: "Save engagement" }));
+    expect(await screen.findByText("Engagement saved.")).toBeInTheDocument();
+    expect(publishing.recordEngagement).toHaveBeenCalledWith("post1", { likes: 120, comments: null, saves: 15, reach: null });
+    expect(screen.getByLabelText("Likes")).toHaveValue("120");
+  });
+});
+
 describe("The Publishing Manager", () => {
   it("groups posts and starts a new one from a poem", async () => {
     const { render, poem } = await withPoem();
@@ -246,7 +274,7 @@ describe("The Publishing Manager", () => {
       aPost(poem.id, { id: "a", scheduledAt: hourAgo, caption: "Due one" }),
       aPost(poem.id, { id: "b", caption: "Just a draft" }),
       aPost(poem.id, { id: "c", status: "APPROVED", designId: "d1", scheduledAt: nextWeek }),
-      aPost(poem.id, { id: "d", status: "POSTED", postedAt: hourAgo }),
+      aPost(poem.id, { id: "d", status: "POSTED", postedAt: hourAgo, engagement: { likes: 1200, comments: 3, saves: null, reach: null, updatedAt: hourAgo } }),
     ]);
     publishing.createPost.mockResolvedValue(aPost(poem.id, { id: "new" }));
     render(<PublishingHome />);
@@ -257,6 +285,7 @@ describe("The Publishing Manager", () => {
     }
     expect(screen.getByRole("heading", { name: /^Scheduled \(1\)/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Posted \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByText(/1,200 likes/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Approved, not scheduled/ })).not.toBeInTheDocument();
     expect(await screen.findAllByText("Monsoon")).toHaveLength(4);
 

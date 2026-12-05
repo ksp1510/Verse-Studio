@@ -188,6 +188,26 @@ class PostIT extends IntegrationTest {
     }
 
     @Test
+    void engagementIsRecordedForPostedPostsOnly() throws Exception {
+        String id = create(poem("Engaged"), null, null).read("$.data.id");
+        String url = "/api/v1/publishing/posts/" + id + "/engagement";
+        perform(put(url).content("{\"likes\":10}")).andExpect(status().isBadRequest());
+        perform(post("/api/v1/publishing/posts/" + id + "/posted")).andExpect(status().isOk());
+
+        perform(put(url).content("{\"likes\":-1}")).andExpect(status().isBadRequest());
+        perform(put(url).content("{\"likes\":120,\"comments\":8,\"saves\":15}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("POSTED"))
+                .andExpect(jsonPath("$.data.engagement.likes").value(120))
+                .andExpect(jsonPath("$.data.engagement.reach").doesNotExist())
+                .andExpect(jsonPath("$.data.engagement.updatedAt").isNotEmpty());
+        // Reopening keeps the numbers; empty numbers clear them.
+        perform(post("/api/v1/publishing/posts/" + id + "/reopen")).andExpect(jsonPath("$.data.engagement.saves").value(15));
+        perform(post("/api/v1/publishing/posts/" + id + "/posted")).andExpect(status().isOk());
+        perform(put(url).content("{}")).andExpect(jsonPath("$.data.engagement").doesNotExist());
+    }
+
+    @Test
     void anotherWritersPostIsNotFound() throws Exception {
         Post foreign = postRepository.save(new Post("someone-else", "p", null, Post.Kind.FEED, null));
         perform(get("/api/v1/publishing/posts/" + foreign.getId())).andExpect(status().isNotFound());

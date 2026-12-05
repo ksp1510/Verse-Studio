@@ -11,6 +11,7 @@ import com.versestudio.design.domain.Design;
 import com.versestudio.poems.application.PoemService;
 import com.versestudio.poems.domain.Poem;
 import com.versestudio.poems.domain.PoemDeletedEvent;
+import com.versestudio.publishing.domain.Engagement;
 import com.versestudio.publishing.domain.Post;
 import com.versestudio.publishing.infrastructure.PostRepository;
 import java.time.Clock;
@@ -120,6 +121,13 @@ public class PostService {
     public Post reopen(String userId, String postId) {
         Post post = get(userId, postId);
         post.reopen();
+        return save(post, post.getRevision());
+    }
+
+    public Post recordEngagement(String userId, String postId, Integer likes, Integer comments, Integer saves,
+                                 Integer reach) {
+        Post post = get(userId, postId);
+        post.recordEngagement(new Engagement(likes, comments, saves, reach, Instant.now(clock)));
         return save(post, post.getRevision());
     }
 

@@ -5,6 +5,15 @@ import type { Format } from "@/lib/design/model";
 export type PostKind = "FEED" | "STORY";
 export type PostStatus = "DRAFT" | "APPROVED" | "POSTED";
 
+/** Numbers typed in from Instagram (ADR 0010 §1). */
+export interface Engagement {
+  likes: number | null;
+  comments: number | null;
+  saves: number | null;
+  reach: number | null;
+  updatedAt: string;
+}
+
 export interface Post {
   id: string;
   poemId: string;
@@ -17,6 +26,7 @@ export interface Post {
   scheduledAt: string | null;
   postedAt: string | null;
   postUrl: string | null;
+  engagement?: Engagement | null;
   revision: number;
   createdAt: string;
   updatedAt: string;

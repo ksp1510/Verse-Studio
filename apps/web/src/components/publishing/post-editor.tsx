@@ -23,12 +23,14 @@ import {
   type PostChanges,
   publishingFailureMessage,
   publishingKeys,
+  recordEngagement,
   reopenPost,
   suggestCaption,
   updatePost,
 } from "@/lib/publishing/api";
 import {
   defaultAltText,
+  type Engagement,
   formatProblem,
   formatWhen,
   fromLocalInput,
@@ -274,6 +276,7 @@ function PostEditor({
           )}
         </div>
 
+        {posted && <EngagementForm post={initial} onSaved={(next) => onReplace(next, "Engagement saved.")} />}
         {!posted && content && design.data && (
           <PostNow
             postId={initial.id}
@@ -442,6 +445,69 @@ function PostEditor({
         </div>
       </form>
     </div>
+  );
+}
+
+const NUMBERS = [
+  ["likes", "Likes"],
+  ["comments", "Comments"],
+  ["saves", "Saves"],
+  ["reach", "Accounts reached"],
+] as const;
+
+/** Engagement (INS-01): the post's numbers, copied from Instagram's insights. */
+function EngagementForm({ post, onSaved }: { post: Post; onSaved: (post: Post) => void }) {
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(NUMBERS.map(([key]) => [key, post.engagement?.[key]?.toString() ?? ""])) as Record<(typeof NUMBERS)[number][0], string>,
+  );
+  const save = useMutation({
+    mutationFn: () =>
+      recordEngagement(
+        post.id,
+        Object.fromEntries(NUMBERS.map(([key]) => [key, values[key].trim() === "" ? null : Number(values[key])])) as Omit<Engagement, "updatedAt">,
+      ),
+    onSuccess: onSaved,
+  });
+  const invalid = NUMBERS.some(([key]) => values[key].trim() !== "" && !/^\d{1,10}$/.test(values[key].trim()));
+  return (
+    <form
+      aria-labelledby="engagement-heading"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+      className="mt-6 max-w-md rounded-lg border border-border bg-surface p-4 text-sm"
+    >
+      <h2 id="engagement-heading" className="font-medium">
+        Engagement
+      </h2>
+      <p className="mt-1 text-muted">
+        Copy the numbers from the post&apos;s insights on Instagram; Creative Insights uses them to show what reached people.
+        {post.engagement && ` Last updated ${formatWhen(post.engagement.updatedAt)}.`}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        {NUMBERS.map(([key, label]) => (
+          <label key={key} className="block">
+            <span className="text-muted">{label}</span>
+            <input
+              inputMode="numeric"
+              value={values[key]}
+              onChange={(e) => setValues({ ...values, [key]: e.target.value })}
+              className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5"
+            />
+          </label>
+        ))}
+      </div>
+      {invalid && <p className="mt-2 text-danger">Use whole numbers, or leave a box empty.</p>}
+      <button
+        type="submit"
+        disabled={invalid || save.isPending}
+        className="mt-3 rounded-md bg-accent px-3 py-1.5 font-medium text-accent-foreground disabled:opacity-50"
+      >
+        Save engagement
+      </button>
+      {save.isError && <p role="alert" className="mt-2 text-danger">{publishingFailureMessage(save.error)}</p>}
+    </form>
   );
 }
 

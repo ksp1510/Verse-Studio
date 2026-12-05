@@ -1,5 +1,5 @@
 import { ApiError, apiFetch } from "@/lib/api/client";
-import type { Post, PostKind } from "./model";
+import type { Engagement, Post, PostKind } from "./model";
 
 /** Mirrors /api/v1/publishing (docs/api-conventions.md, ADR 0009). */
 
@@ -54,6 +54,10 @@ export function markPosted(id: string, postUrl: string | null) {
 
 export function reopenPost(id: string) {
   return apiFetch<Post>(`${post(id)}/reopen`, { method: "POST" });
+}
+
+export function recordEngagement(id: string, numbers: Omit<Engagement, "updatedAt">) {
+  return apiFetch<Post>(`${post(id)}/engagement`, { method: "PUT", body: numbers });
 }
 
 export function deletePost(id: string) {

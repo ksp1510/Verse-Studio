@@ -398,6 +398,7 @@ For a post with an image, **Post now** has everything:
 - **Share…** (on most phones): copies the caption, then opens your phone's share sheet with the image. Choose Instagram, then paste the caption.
 - **Copy caption** copies the caption and hashtags, ready to paste. **Download image** saves the image at full size. **Open Instagram** opens it in a new tab.
 - Afterwards, click **Mark as posted**, optionally with the link to the post on Instagram. A posted post can't be changed; **Reopen** returns it to Draft if you need to.
+- **Engagement:** a posted post shows boxes for **Likes**, **Comments**, **Saves** and **Accounts reached**. Copy them from the post's insights on Instagram (whole numbers; leave any box empty) and click **Save engagement**; update them whenever you like. Creative Insights uses them to show which posts reached people, and the Publishing Manager shows the likes beside posted posts.
 
 **The Publishing Manager page** lists your posts in groups:
 

@@ -41,6 +41,7 @@ public class Post {
     private Instant scheduledAt;
     private Instant postedAt;
     private String postUrl;
+    private Engagement engagement;
 
     @Version
     private Long revision;
@@ -106,6 +107,14 @@ public class Post {
         postUrl = null;
     }
 
+    /** Numbers from Instagram (INS-01): only for a posted post; empty numbers clear them. */
+    public void recordEngagement(Engagement numbers) {
+        if (status != Status.POSTED) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "Engagement can only be recorded for a posted post.");
+        }
+        engagement = numbers.isEmpty() ? null : numbers;
+    }
+
     /** The design was deleted: the post has no image, so it can't stay approved. */
     public void designRemoved() {
         designId = null;
@@ -166,6 +175,10 @@ public class Post {
 
     public String getPostUrl() {
         return postUrl;
+    }
+
+    public Engagement getEngagement() {
+        return engagement;
     }
 
     public long getRevision() {

@@ -4,8 +4,10 @@ import com.versestudio.auth.application.VerseUserPrincipal;
 import com.versestudio.common.api.ApiResponse;
 import com.versestudio.publishing.application.CaptionService;
 import com.versestudio.publishing.application.PostService;
+import com.versestudio.publishing.domain.Engagement;
 import com.versestudio.publishing.domain.Post;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -42,14 +44,21 @@ public class PublishingController {
     public record PostedRequest(@Size(max = 320) String postUrl) {
     }
 
+    public record EngagementRequest(@PositiveOrZero @Max(1_000_000_000) Integer likes,
+                                    @PositiveOrZero @Max(1_000_000_000) Integer comments,
+                                    @PositiveOrZero @Max(1_000_000_000) Integer saves,
+                                    @PositiveOrZero @Max(1_000_000_000) Integer reach) {
+    }
+
     public record PostResponse(String id, String poemId, String designId, Post.Kind kind, String caption,
                                List<String> hashtags, String altText, Post.Status status, Instant scheduledAt,
-                               Instant postedAt, String postUrl, long revision, Instant createdAt, Instant updatedAt) {
+                               Instant postedAt, String postUrl, Engagement engagement, long revision,
+                               Instant createdAt, Instant updatedAt) {
 
         static PostResponse from(Post p) {
             return new PostResponse(p.getId(), p.getPoemId(), p.getDesignId(), p.getKind(), p.getCaption(),
                     p.getHashtags(), p.getAltText(), p.getStatus(), p.getScheduledAt(), p.getPostedAt(), p.getPostUrl(),
-                    p.getRevision(), p.getCreatedAt(), p.getUpdatedAt());
+                    p.getEngagement(), p.getRevision(), p.getCreatedAt(), p.getUpdatedAt());
         }
     }
 
@@ -115,6 +124,14 @@ public class PublishingController {
     public ApiResponse<PostResponse> reopen(@AuthenticationPrincipal VerseUserPrincipal owner,
                                             @PathVariable String id) {
         return ApiResponse.ok(PostResponse.from(posts.reopen(owner.id(), id)));
+    }
+
+    /** Likes, comments, saves and reach from Instagram, for a posted post (INS-01). */
+    @PutMapping("/posts/{id}/engagement")
+    public ApiResponse<PostResponse> engagement(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                @PathVariable String id, @Valid @RequestBody EngagementRequest body) {
+        return ApiResponse.ok(PostResponse.from(posts.recordEngagement(owner.id(), id, body.likes(), body.comments(),
+                body.saves(), body.reach())));
     }
 
     @DeleteMapping("/posts/{id}")

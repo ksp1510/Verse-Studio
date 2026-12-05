@@ -90,6 +90,7 @@ function PostRow({ post }: { post: Post }) {
         <span className="text-xs text-muted">
           {KINDS[post.kind]} · {when}
           {!post.designId && " · no image yet"}
+          {post.engagement?.likes != null && ` · ${post.engagement.likes.toLocaleString()} likes`}
         </span>
         {post.caption && (
           <span className="w-full truncate text-sm text-muted" dir="auto">

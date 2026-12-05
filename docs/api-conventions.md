@@ -247,7 +247,8 @@ Posts prepared for Instagram; the writer posts them by hand. Hashtags are stored
 | PUT | `/api/v1/publishing/posts/{id}` | `{designId, kind, caption, hashtags, altText, scheduledAt, expectedRevision}`. Changing anything but the date returns an Approved post to Draft. A posted post: `POST_CLOSED`. |
 | POST | `/api/v1/publishing/posts/{id}/approve` | Needs a caption and a design. |
 | POST | `/api/v1/publishing/posts/{id}/posted` | `{postUrl?}` (an `https://` Instagram link); records `postedAt`. |
-| POST | `/api/v1/publishing/posts/{id}/reopen` | Back to Draft; clears `postedAt` and `postUrl`. |
+| POST | `/api/v1/publishing/posts/{id}/reopen` | Back to Draft; clears `postedAt` and `postUrl` (engagement is kept). |
+| PUT | `/api/v1/publishing/posts/{id}/engagement` | `{likes?, comments?, saves?, reach?}` (whole numbers ≥ 0) for a posted post only; all empty clears them. Returns the post with `engagement {…, updatedAt}`. |
 | POST | `/api/v1/publishing/captions` | `{poemId, designId?, kind?}` → `{caption, hashtags}` from the everyday model, told which lines the design shows. Hashtags cleaned (no `#`, spaces and hyphens become `_`, invalid and duplicate dropped, at most 20); a caption too long is cut at a word. Nothing stored. Companion off: `AI_DISABLED`; a poem kept away: 404. |
 
 Deleting a design removes it from its posts (approved ones return to Draft); deleting a poem permanently deletes its posts.
