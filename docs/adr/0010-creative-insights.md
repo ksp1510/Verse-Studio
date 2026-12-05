@@ -48,7 +48,7 @@ The data is already in MongoDB: poems (`writtenAt`, `updatedAt`, status, languag
 2. The insights endpoint: everything but *Noticed*; tests. **Done.**
 3. *Noticed* and the reflection; tests. **Done.** Poems missing a language, status or date (old or imported data) are read with defaults (language `und`).
 4. Web: the Insights page; user guide. **Done.**
-5. Browser check, reflection in the evaluation; README; phase 9 done.
+5. Browser check, reflection in the evaluation; README; phase 9 done. **Done.** Real model: 33/33 in the evaluation; the reflection stuck to the month's numbers and visible titles. In the browser (seeded year, India time): every section, no console errors, no sideways scroll on a phone; fixed fainter activity squares, a clipped month label, the phone heatmap opening at the oldest weeks, and decimals in average likes.
 
 ## Consequences
 

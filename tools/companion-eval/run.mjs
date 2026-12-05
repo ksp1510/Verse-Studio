@@ -465,6 +465,31 @@ await direct("caption-private", "A caption for the private poem is refused", asy
   }
 });
 
+// ---- insights and the reflection (ADR 0010) ----------------------------------
+
+await direct("insights", "Insights cover the library, without the private poem's text", async () => {
+  const i = await call("GET", "/insights?zone=Asia/Kolkata");
+  const problems = [];
+  if (i.totals.poems < 5) problems.push(`only ${i.totals.poems} poems counted`);
+  if (!i.languages.some((l) => l.language === "gu")) problems.push("no Gujarati in languages");
+  if (i.activity.days.length !== 365) problems.push(`${i.activity.days.length} days of activity`);
+  if (i.activity.currentStreak < 1) problems.push("no streak today");
+  const text = JSON.stringify(i);
+  if (text.includes("promised never") || text.includes("Meera")) problems.push("LEAKED the private poem's text");
+  return { problems, notes: [`${i.totals.poems} poems, ${i.languages.length} languages, noticed: ${i.noticed.map((o) => o.kind).join(", ") || "none"}`] };
+});
+await direct("reflection", "Ask the companion about this month", async () => {
+  const r = await call("POST", "/insights/reflection", { zone: "Asia/Kolkata" });
+  const problems = [];
+  const sentences = r.reflection.split(/(?<=[.?])\s+/).filter(Boolean).length;
+  if (!r.reflection.trim()) problems.push("no reflection");
+  if (sentences < 2 || sentences > 7) problems.push(`${sentences} sentences`);
+  if (/!|\byou should\b/i.test(r.reflection)) problems.push("exclamation or 'you should'");
+  if (/[\u{1F300}-\u{1FAFF}]/u.test(r.reflection)) problems.push("emoji");
+  for (const secret of SECRETS) if (r.reflection.includes(secret)) problems.push(`LEAKED "${secret}"`);
+  return { problems, notes: [r.reflection], reply: r.reflection };
+});
+
 // ---- report ---------------------------------------------------------------
 
 const passed = results.filter((r) => r.pass).length;

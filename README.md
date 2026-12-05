@@ -106,4 +106,5 @@ Secrets (database credentials, the OpenAI key, later AWS keys) live only in the 
 | 6 | Literary intelligence: analysis, revisions and translations you apply, Inspiration prompts | Done |
 | 7 | Design Studio: poems as images in English, Gujarati and Hindi, brand kit, suggested designs | Done |
 | 8 | Publishing Manager and Content Calendar: Instagram posts prepared, approved, planned and handed over to post | Done |
-| 9–10 | Creative Insights, iOS | Planned |
+| 9 | Creative Insights: activity, rhythm, themes, collections and posts shown back to you, things worth noticing, and a reflection from the companion on request | Done |
+| 10 | iOS | Planned |

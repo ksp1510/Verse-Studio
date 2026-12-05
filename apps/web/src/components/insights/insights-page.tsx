@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { browserZone, getInsights, type Insights, insightsFailureMessage, insightsKeys, reflect } from "@/lib/insights/api";
 import { heatmapCells, languageLabel, level, monthLabel, monthStarts, PART_HOURS, PARTS, WEEKDAYS } from "@/lib/insights/model";
@@ -189,11 +189,17 @@ function Glance({ data }: { data: Insights }) {
 
 // ---- Activity -----------------------------------------------------------------
 
-const SHADES = ["var(--border)", "color-mix(in oklab, var(--accent) 30%, transparent)", "color-mix(in oklab, var(--accent) 55%, transparent)", "color-mix(in oklab, var(--accent) 80%, transparent)", "var(--accent)"];
+const SHADES = ["var(--border)", "color-mix(in oklab, var(--accent) 45%, transparent)", "color-mix(in oklab, var(--accent) 65%, transparent)", "color-mix(in oklab, var(--accent) 85%, transparent)", "var(--accent)"];
 
 function Heatmap({ data }: { data: Insights }) {
   const { cells, weeks } = heatmapCells(data.activity.days);
-  const months = monthStarts(cells);
+  // A label needs about three columns: drop one that would run off the end.
+  const months = monthStarts(cells).filter((m) => m.column <= weeks - 3);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Open at the most recent weeks when the year doesn't fit (phones).
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [weeks]);
   const size = 11;
   const gap = 3;
   const left = 28;
@@ -206,7 +212,7 @@ function Heatmap({ data }: { data: Insights }) {
         <strong>{a.currentStreak === 1 ? "1 day" : `${n(a.currentStreak)} days`}</strong>; longest:{" "}
         <strong>{a.longestStreak === 1 ? "1 day" : `${n(a.longestStreak)} days`}</strong>.
       </p>
-      <div className="mt-3 overflow-x-auto">
+      <div ref={scroller} className="mt-3 overflow-x-auto">
         <svg
           role="img"
           aria-label={`A year of writing activity: ${a.activeDays} days with writing`}
@@ -452,12 +458,12 @@ function Publishing({ data }: { data: Insights }) {
       {p.byLanguage.length > 1 && (
         <p>
           Average likes by language:{" "}
-          {p.byLanguage.map((a) => `${languageLabel(a.key)} ${a.likes} (${a.posts} ${a.posts === 1 ? "post" : "posts"})`).join(" · ")}.
+          {p.byLanguage.map((a) => `${languageLabel(a.key)} ${n(Math.round(a.likes))} (${a.posts} ${a.posts === 1 ? "post" : "posts"})`).join(" · ")}.
         </p>
       )}
       {p.byKind.length > 1 && (
         <p>
-          Average likes by kind: {p.byKind.map((a) => `${KINDS[a.key as "FEED" | "STORY"]} ${a.likes}`).join(" · ")}.
+          Average likes by kind: {p.byKind.map((a) => `${KINDS[a.key as "FEED" | "STORY"]} ${n(Math.round(a.likes))}`).join(" · ")}.
         </p>
       )}
     </div>

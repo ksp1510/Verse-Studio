@@ -78,10 +78,16 @@ class InsightsIT extends IntegrationTest {
     @Test
     void poemsWithMissingFieldsDontBreakInsights() throws Exception {
         String userId = json(perform(get("/api/v1/auth/me"))).read("$.data.id");
-        mongo.insert(new org.bson.Document("userId", userId).append("title", "Bare " + word)
+        // Only Insights is meant to cope with such a document: remove it so other tests' owner stays clean.
+        var bare = mongo.insert(new org.bson.Document("userId", userId).append("title", "Bare " + word)
                 .append("createdAt", new java.util.Date()), "poems");
-        DocumentContext insights = json(perform(get("/api/v1/insights")).andExpect(status().isOk()));
-        assertThat(insights.read("$.data.languages[?(@.language == 'und')].poems", List.class)).isNotEmpty();
+        try {
+            DocumentContext insights = json(perform(get("/api/v1/insights")).andExpect(status().isOk()));
+            assertThat(insights.read("$.data.languages[?(@.language == 'und')].poems", List.class)).isNotEmpty();
+        } finally {
+            mongo.remove(new org.springframework.data.mongodb.core.query.Query(
+                    org.springframework.data.mongodb.core.query.Criteria.where("_id").is(bare.get("_id"))), "poems");
+        }
     }
 
     @Test
