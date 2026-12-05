@@ -218,3 +218,17 @@ An analysis is `{summary, originality: {score 1–10, reason}, imagery: [{quote,
 A proposal is `{id, conversationId, kind: REVISION | NEW_POEM, poemId, title, body, language, note, status: PENDING | APPLIED, resultPoemId, poemChanged, current: {title, body, revision} | null, createdAt}`. `poemChanged` means the poem was edited after the revision was proposed; `current` is the poem now, to show what would change.
 
 A set of prompts is `{prompts: [{kind: THEME | FORM | REVISIT | WILDCARD, title, prompt, poemId}], createdAt}`; only a REVISIT has a `poemId`, always one of the writer's visible poems.
+
+## Design (ADR 0008)
+
+| Method | Path | |
+| --- | --- | --- |
+| GET | `/api/v1/design/designs` | Newest first; `poemId=` for one poem's designs. |
+| POST | `/api/v1/design/designs` | `{poemId, name?, format?, template?, style?}` → 201. Defaults: the poem's title, Portrait, the brand kit's template, the Paper style in the brand kit's font. A trashed poem: 404. |
+| GET | `/api/v1/design/designs/{id}` | One design. |
+| PUT | `/api/v1/design/designs/{id}` | `{name, format, template, style, lines, expectedRevision}`; a stale revision: `REVISION_CONFLICT`. |
+| POST | `/api/v1/design/designs/{id}/duplicate` | A copy named "… (copy)" → 201. |
+| DELETE | `/api/v1/design/designs/{id}` | 204. |
+| GET / PUT | `/api/v1/design/brand` | `{signature (≤ 60), palette (≤ 6 colours), font, template}`. |
+
+A design is `{id, poemId, name, format: SQUARE | PORTRAIT | STORY | LANDSCAPE, template, style, lines, revision, createdAt, updatedAt}`. `style` is `{font: SERIF | SANS | DISPLAY | HAND, textScale 0.6–1.6, lineHeight 1.1–2.2, align: LEFT | CENTER, background: [1 or 2 colours], textColor, accentColor, frame: NONE | LINE | DOUBLE, showTitle, showSignature}`; colours are `#rrggbb`. `lines` is the 0-based line numbers of the poem to show, or null for the whole poem. Deleting a poem permanently deletes its designs.

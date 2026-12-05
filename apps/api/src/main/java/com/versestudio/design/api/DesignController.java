@@ -1,0 +1,150 @@
+package com.versestudio.design.api;
+
+import com.versestudio.auth.application.VerseUserPrincipal;
+import com.versestudio.common.api.ApiResponse;
+import com.versestudio.design.application.DesignService;
+import com.versestudio.design.domain.Design;
+import com.versestudio.design.domain.DesignBrand;
+import com.versestudio.design.domain.DesignStyle;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Designs and the brand kit (ADR 0008 §3). */
+@RestController
+@RequestMapping("/api/v1/design")
+public class DesignController {
+
+    static final String COLOR = "^#[0-9a-fA-F]{6}$";
+    static final String TEMPLATE = "^[A-Z_]{1,20}$";
+
+    public record StyleBody(
+            @NotNull DesignStyle.Font font,
+            @DecimalMin("0.6") @DecimalMax("1.6") double textScale,
+            @DecimalMin("1.1") @DecimalMax("2.2") double lineHeight,
+            @NotNull DesignStyle.Align align,
+            @NotNull @Size(min = 1, max = 2) List<@NotNull @Pattern(regexp = COLOR) String> background,
+            @NotNull @Pattern(regexp = COLOR) String textColor,
+            @NotNull @Pattern(regexp = COLOR) String accentColor,
+            @NotNull DesignStyle.Frame frame,
+            boolean showTitle,
+            boolean showSignature) {
+
+        DesignStyle toStyle() {
+            return new DesignStyle(font, textScale, lineHeight, align,
+                    background.stream().map(String::toLowerCase).toList(), textColor.toLowerCase(),
+                    accentColor.toLowerCase(), frame, showTitle, showSignature);
+        }
+    }
+
+    public record CreateDesignRequest(@NotBlank String poemId, @Size(max = 100) String name, Design.Format format,
+                                      @Pattern(regexp = TEMPLATE) String template, @Valid StyleBody style) {
+    }
+
+    public record UpdateDesignRequest(@NotBlank @Size(max = 100) String name, @NotNull Design.Format format,
+                                      @NotNull @Pattern(regexp = TEMPLATE) String template,
+                                      @NotNull @Valid StyleBody style,
+                                      @Size(max = 2_000) List<@NotNull @PositiveOrZero Integer> lines,
+                                      @NotNull @PositiveOrZero Long expectedRevision) {
+    }
+
+    public record DesignResponse(String id, String poemId, String name, Design.Format format, String template,
+                                 DesignStyle style, List<Integer> lines, long revision, Instant createdAt,
+                                 Instant updatedAt) {
+
+        static DesignResponse from(Design d) {
+            return new DesignResponse(d.getId(), d.getPoemId(), d.getName(), d.getFormat(), d.getTemplate(),
+                    d.getStyle(), d.getLines(), d.getRevision(), d.getCreatedAt(), d.getUpdatedAt());
+        }
+    }
+
+    public record BrandBody(@Size(max = DesignBrand.MAX_SIGNATURE) String signature,
+                            @Size(max = DesignBrand.MAX_PALETTE) List<@NotNull @Pattern(regexp = COLOR) String> palette,
+                            DesignStyle.Font font,
+                            @Pattern(regexp = TEMPLATE) String template) {
+    }
+
+    public record BrandResponse(String signature, List<String> palette, DesignStyle.Font font, String template) {
+
+        static BrandResponse from(DesignBrand b) {
+            return new BrandResponse(b.signature(), b.palette(), b.font(), b.template());
+        }
+    }
+
+    private final DesignService designs;
+
+    public DesignController(DesignService designs) {
+        this.designs = designs;
+    }
+
+    @GetMapping("/designs")
+    public ApiResponse<List<DesignResponse>> list(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                  @RequestParam(required = false) String poemId) {
+        return ApiResponse.ok(designs.list(owner.id(), poemId).stream().map(DesignResponse::from).toList());
+    }
+
+    @PostMapping("/designs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DesignResponse> create(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                              @Valid @RequestBody CreateDesignRequest body) {
+        return ApiResponse.ok(DesignResponse.from(designs.create(owner.id(), body.poemId(), body.name(), body.format(),
+                body.template(), body.style() == null ? null : body.style().toStyle())));
+    }
+
+    @GetMapping("/designs/{id}")
+    public ApiResponse<DesignResponse> get(@AuthenticationPrincipal VerseUserPrincipal owner, @PathVariable String id) {
+        return ApiResponse.ok(DesignResponse.from(designs.get(owner.id(), id)));
+    }
+
+    @PutMapping("/designs/{id}")
+    public ApiResponse<DesignResponse> update(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                              @PathVariable String id,
+                                              @Valid @RequestBody UpdateDesignRequest body) {
+        return ApiResponse.ok(DesignResponse.from(designs.update(owner.id(), id, body.name(), body.format(),
+                body.template(), body.style().toStyle(), body.lines(), body.expectedRevision())));
+    }
+
+    @PostMapping("/designs/{id}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DesignResponse> duplicate(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                 @PathVariable String id) {
+        return ApiResponse.ok(DesignResponse.from(designs.duplicate(owner.id(), id)));
+    }
+
+    @DeleteMapping("/designs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal VerseUserPrincipal owner, @PathVariable String id) {
+        designs.delete(owner.id(), id);
+    }
+
+    @GetMapping("/brand")
+    public ApiResponse<BrandResponse> brand(@AuthenticationPrincipal VerseUserPrincipal owner) {
+        return ApiResponse.ok(BrandResponse.from(designs.brand(owner.id())));
+    }
+
+    @PutMapping("/brand")
+    public ApiResponse<BrandResponse> saveBrand(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                @Valid @RequestBody BrandBody body) {
+        return ApiResponse.ok(BrandResponse.from(designs.saveBrand(owner.id(), body.signature(), body.palette(),
+                body.font(), body.template())));
+    }
+}
