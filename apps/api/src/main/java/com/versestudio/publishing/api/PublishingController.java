@@ -2,6 +2,7 @@ package com.versestudio.publishing.api;
 
 import com.versestudio.auth.application.VerseUserPrincipal;
 import com.versestudio.common.api.ApiResponse;
+import com.versestudio.publishing.application.CaptionService;
 import com.versestudio.publishing.application.PostService;
 import com.versestudio.publishing.domain.Post;
 import jakarta.validation.Valid;
@@ -52,10 +53,22 @@ public class PublishingController {
         }
     }
 
-    private final PostService posts;
+    public record CaptionRequest(@NotBlank String poemId, String designId, Post.Kind kind) {
+    }
 
-    public PublishingController(PostService posts) {
+    private final PostService posts;
+    private final CaptionService captions;
+
+    public PublishingController(PostService posts, CaptionService captions) {
         this.posts = posts;
+        this.captions = captions;
+    }
+
+    /** A caption and hashtags from the companion (PUB-04). Nothing is stored. */
+    @PostMapping("/captions")
+    public ApiResponse<CaptionService.Suggestion> caption(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                          @Valid @RequestBody CaptionRequest body) {
+        return ApiResponse.ok(captions.suggest(owner.id(), body.poemId(), body.designId(), body.kind()));
     }
 
     @GetMapping("/posts")

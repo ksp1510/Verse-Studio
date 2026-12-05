@@ -14,5 +14,7 @@ public enum AiPurpose {
     /** Writing prompts for the Inspiration page (ADR 0007 §5). */
     INSPIRATION,
     /** Lines, template and colours for a design (ADR 0008 §4). */
-    DESIGN_SUGGESTION
+    DESIGN_SUGGESTION,
+    /** An Instagram caption and hashtags for a post (ADR 0009 §2). */
+    CAPTION_SUGGESTION
 }

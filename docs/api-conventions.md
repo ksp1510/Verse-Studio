@@ -248,5 +248,6 @@ Posts prepared for Instagram; the writer posts them by hand. Hashtags are stored
 | POST | `/api/v1/publishing/posts/{id}/approve` | Needs a caption and a design. |
 | POST | `/api/v1/publishing/posts/{id}/posted` | `{postUrl?}` (an `https://` Instagram link); records `postedAt`. |
 | POST | `/api/v1/publishing/posts/{id}/reopen` | Back to Draft; clears `postedAt` and `postUrl`. |
+| POST | `/api/v1/publishing/captions` | `{poemId, designId?, kind?}` → `{caption, hashtags}` from the everyday model, told which lines the design shows. Hashtags cleaned (no `#`, spaces and hyphens become `_`, invalid and duplicate dropped, at most 20); a caption too long is cut at a word. Nothing stored. Companion off: `AI_DISABLED`; a poem kept away: 404. |
 
 Deleting a design removes it from its posts (approved ones return to Draft); deleting a poem permanently deletes its posts.

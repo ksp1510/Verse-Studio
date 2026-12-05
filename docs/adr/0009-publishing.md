@@ -49,7 +49,7 @@ posts { _id, userId, poemId, designId | null, kind: FEED | STORY,
 ## Delivery slices
 
 1. PRD and ADR; the `publishing` module: posts, status, events; tests. **Done.**
-2. Suggest a caption: endpoint; tests.
+2. Suggest a caption: endpoint; tests. **Done.**
 3. Web: Publishing Manager, post editor, post now, *Plan a post* links; user guide.
 4. Web: Content Calendar; user guide.
 5. Browser check, real-model captions in the evaluation; README; phase 8 done.

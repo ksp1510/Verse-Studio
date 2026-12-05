@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "caption",
+    "hashtags"
+  ],
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "The caption, without hashtags"
+    },
+    "hashtags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "8 to 15 hashtags, without '#'"
+    }
+  }
+}
