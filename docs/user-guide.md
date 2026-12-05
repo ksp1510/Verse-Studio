@@ -58,7 +58,15 @@ The companion is an assistant that knows your library. Ask it about your poems a
 In the poem editor or a collection, click **Ask the companion** (top right). A panel opens beside your work:
 
 - It reopens your latest conversation about this poem or collection. **New** starts another; **Full view** opens it on its own page.
-- Suggestions to start: for a poem, *What's working in this poem?*, *Which of my other poems is it closest to?*, *Suggest a few titles*; for a collection, *Review this collection*, *Is the order working?*, *Which poem feels out of place?*
+- One-click requests to start from. For a poem:
+  - **Rate this poem:** a score out of 10 for originality and uniqueness with reasons, small improvements that keep the poem almost as it is (each shown as before → after), and three titles.
+  - **Light edits only:** at most five tiny edits (a word, a line break, punctuation), with reasons.
+  - **Strongest and weakest lines**, **Check my line breaks**, **Does the ending land?**
+  - **Read it as a stranger:** how it reads to someone seeing it for the first time.
+  - **Suggest a few titles** (five, in different styles), *What's working in this poem?* and *Which of my other poems is it closest to?*
+
+  For a collection: *Review this collection*, *Is the order working?*, *Which poem feels out of place?*, *What ties these poems together?*, *Suggest a title* and *Strongest opening and closing*.
+- A score is the companion's opinion, not a measurement. To get feedback in a particular shape every time, without clicking, add it as a *Preferences* memory (see [Memory](#12-memory)).
 - Each time you send, your latest edits are saved and synced first, so the companion reads the poem as it is on your screen, not as it was a minute ago.
 
 **Keeping a poem away from the companion**

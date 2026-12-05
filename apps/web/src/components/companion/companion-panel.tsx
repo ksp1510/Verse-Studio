@@ -30,9 +30,74 @@ interface Props {
   onClose: () => void;
 }
 
-const SUGGESTIONS: Record<Props["type"], string[]> = {
-  POEM: ["What's working in this poem?", "Which of my other poems is it closest to?", "Suggest a few titles"],
-  COLLECTION: ["Review this collection", "Is the order working?", "Which poem feels out of place?"],
+/** One-click requests: a short label, and the fuller message it sends (the label itself when it's enough). */
+interface Suggestion {
+  label: string;
+  message?: string;
+}
+
+export const SUGGESTIONS: Record<Props["type"], Suggestion[]> = {
+  POEM: [
+    {
+      label: "Rate this poem",
+      message:
+        "Rate this poem for originality and uniqueness, out of 10, and say why. Then suggest improvements that keep the poem " +
+        "almost as it is: small changes only (a word, a line break, punctuation), each shown as before → after. " +
+        "Finally, suggest three titles.",
+    },
+    { label: "What's working in this poem?" },
+    {
+      label: "Light edits only",
+      message:
+        "Suggest the smallest edits that would make this poem stronger: at most five, each a word, a line break or " +
+        "punctuation, shown as before → after with a short reason. Keep my voice and meaning.",
+    },
+    {
+      label: "Strongest and weakest lines",
+      message:
+        "Which is the strongest line in this poem and which is the weakest, and why? Suggest one way to lift the " +
+        "weakest without changing what it means.",
+    },
+    {
+      label: "Check my line breaks",
+      message:
+        "Look at my line breaks. Which ones work, and which would be stronger somewhere else? Show any change as " +
+        "before → after.",
+    },
+    {
+      label: "Does the ending land?",
+      message: "Does the ending land? Tell me what it does, and whether what comes before earns it.",
+    },
+    {
+      label: "Read it as a stranger",
+      message:
+        "Read this poem as someone seeing it for the first time. What did you feel, which image stayed with you, and " +
+        "where did you lose the thread?",
+    },
+    {
+      label: "Suggest a few titles",
+      message:
+        "Suggest five titles for this poem in different styles (plain, an image, a phrase from the poem, a question, " +
+        "a single word), each with a line on why.",
+    },
+    { label: "Which of my other poems is it closest to?" },
+  ],
+  COLLECTION: [
+    { label: "Review this collection" },
+    { label: "Is the order working?" },
+    { label: "Which poem feels out of place?" },
+    { label: "What ties these poems together?" },
+    {
+      label: "Suggest a title",
+      message: "Suggest five titles for this collection, each with a line on why it fits these poems.",
+    },
+    {
+      label: "Strongest opening and closing",
+      message:
+        "Which of these poems would make the strongest opening, and which the strongest close? Say why, quoting a line " +
+        "from each.",
+    },
+  ],
 };
 
 /**
@@ -114,13 +179,13 @@ export function CompanionPanel({ type, name, prepare, serverId, onClose }: Props
             <div className="flex flex-wrap gap-2" aria-label="Suggestions">
               {SUGGESTIONS[type].map((s) => (
                 <button
-                  key={s}
+                  key={s.label}
                   type="button"
                   disabled={!status.ready || starting}
-                  onClick={() => void start(s, false)}
+                  onClick={() => void start(s.message ?? s.label, false)}
                   className="rounded-full border border-border px-3 py-1 text-xs text-muted enabled:hover:border-accent enabled:hover:text-foreground disabled:opacity-50"
                 >
-                  {s}
+                  {s.label}
                 </button>
               ))}
             </div>

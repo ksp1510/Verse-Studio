@@ -85,6 +85,25 @@ describe("Ask the companion in the poem editor", () => {
     expect(api.listConversations).toHaveBeenCalledWith(1, 0, poem.id);
   });
 
+  it("sends a suggestion's full request, not just its label", async () => {
+    const { render, poem } = await withPoem();
+    api.createConversation.mockResolvedValue(conversation("c2", poem.id));
+    api.getConversation.mockResolvedValue({ conversation: conversation("c2", poem.id), messages: [] });
+    api.sendMessage.mockRejectedValue(new Error("stop here"));
+    render(<PoemEditorRoute />);
+
+    await userEvent.click(await askButton());
+    for (const label of ["Light edits only", "Check my line breaks", "Does the ending land?", "Read it as a stranger"]) {
+      expect(await screen.findByRole("button", { name: label })).toBeInTheDocument();
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Rate this poem" }));
+
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalled());
+    const sent = api.sendMessage.mock.calls[0][1].message as string;
+    expect(sent).toMatch(/^Rate this poem for originality and uniqueness, out of 10/);
+    expect(sent).toContain("suggest three titles");
+  });
+
   it("reopens the latest conversation about the poem", async () => {
     const { render, server, poem } = await withPoem();
     api.listConversations.mockResolvedValue({ items: [conversation("c7", poem.id)], page: 0, size: 1, totalItems: 1, totalPages: 1 });
