@@ -114,7 +114,9 @@ Status for the Memory page: `searchable` (embedded and visible), `waiting` (visi
 2. Memories in the companion: context section, `ToolContext`, `suggest_memory`, instructions; tests. **Done.**
 3. Embeddings: provider, gateway, `poem_embeddings`, indexer, `SemanticSearch`, the two meaning tools, status; tests. **Done.**
 4. Web: Memory page and suggestion cards; user guide. **Done.**
-5. Evaluation with the real models; README and roadmap; phase 5 Done.
+5. Evaluation with the real models; README and roadmap; phase 5 Done. **Done.**
+
+Slice 5 notes (2026-12-05): the evaluation gained 7 questions and passed 19 of 19 on the real models at about $0.0028 a turn. Meaning search found the Hindi poem from "the smell of the earth after rain" (none of its words), and `similar_poems` picked a fitting neighbour. Told "I'm a retired schoolteacher and want blunt feedback", the companion made one suggestion, said it had suggested it, and stored nothing until it was accepted in the Memory page. It answered from a memory without looking anything up. Embedding the 11-poem library cost under $0.0001.
 
 ## Consequences
 

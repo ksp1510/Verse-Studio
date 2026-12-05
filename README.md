@@ -2,7 +2,7 @@
 
 A private, AI-powered creative companion for poetry: write, organise, refine and publish, while the writer keeps their voice and ownership.
 
-Single-user, web first (iOS later). **What the app can do and how to use it: [`docs/user-guide.md`](docs/user-guide.md).** See the PRD and TDD in the project documents; decisions made since then are in [`docs/adr`](docs/adr).
+Single-user, web first (iOS later). **What the app can do and how to use it: [`docs/user-guide.md`](docs/user-guide.md).** See the PRD and TDD in the project documents (phase 5's are in [`docs/prd`](docs/prd) and [ADR 0006](docs/adr/0006-memory.md)); decisions made since then are in [`docs/adr`](docs/adr).
 
 ## Repository layout
 
@@ -14,6 +14,7 @@ tools/
   companion-eval/      Asks the real companion known questions and checks the answers
 docs/
   adr/                 Architecture decision records
+  prd/                 Product requirements written in this repository (phase 5 onward)
   api-conventions.md   Envelope, error codes, request IDs, rules for new endpoints
   user-guide.md        What the app can do, for the writer (updated every phase)
   offline-testing.md   Checklist for trying offline writing by hand
@@ -67,7 +68,7 @@ docker-compose.yml     Optional local MongoDB
 | Same, against a MongoDB you already run (no Docker) | `cd apps/api && VERSE_TEST_MONGODB_URI=mongodb://localhost:27017 ./mvnw verify` |
 | API unit tests only | `cd apps/api && ./mvnw test` |
 | One real OpenAI call (needs the key; costs well under a cent) | `cd apps/api && ./mvnw test -Dtest=OpenAiProviderLiveTest -Dverse.ai.live=true` |
-| Companion evaluation: 12 real questions against a seeded test account (about 3 cents) | see [`tools/companion-eval`](tools/companion-eval/README.md) |
+| Companion evaluation: 19 real questions against a seeded test account (about 5 cents) | see [`tools/companion-eval`](tools/companion-eval/README.md) |
 | Web lint / types / tests / build | `cd apps/web && npm run lint && npm run typecheck && npm test && npm run build` |
 
 CI runs all of these on every push to `main` and every pull request.
@@ -85,6 +86,7 @@ CI runs all of these on every push to `main` and every pull request.
 | `VERSE_AI_EVERYDAY_MODEL` / `VERSE_AI_EVERYDAY_EFFORT` | api | `gpt-6.1-terra` / `low` | Model for conversation turns |
 | `VERSE_AI_DEEP_MODEL` / `VERSE_AI_DEEP_EFFORT` | api | `gpt-6.2-sol` / `medium` | Model for collection reviews and *Think harder* |
 | `VERSE_AI_MONTHLY_BUDGET_USD` | api | `10` | The companion stops for the month once estimated spend reaches this |
+| `VERSE_AI_EMBEDDING_MODEL` / `VERSE_AI_EMBEDDING_DIMENSIONS` | api | `text-embedding-3-small` / `512` | Meaning search; changing either re-embeds every poem |
 | `VERSE_API_ORIGIN` | web | `http://localhost:8080` | Where Next.js forwards `/api/*` |
 
 Model prices for the usage estimate are in `apps/api/src/main/resources/application.yml` (`verse.ai.prices`, from OpenAI's pricing page on 2026-12-05). If you switch a tier to another model, add its price there.
@@ -100,4 +102,5 @@ Secrets (database credentials, the OpenAI key, later AWS keys) live only in the 
 | 2 | Collections: sections, ordered poems, manuscript preview and export | Done |
 | 3 | Offline sync: write without a connection, sync on reconnect | Done |
 | 4 | Companion: conversation, recent work, suggestions | Done |
-| 5–10 | Memory, literary intelligence, design, publishing, insights, iOS | Planned |
+| 5 | Memory: memories the writer approves, finding poems by meaning | Done |
+| 6–10 | Literary intelligence, design, publishing, insights, iOS | Planned |

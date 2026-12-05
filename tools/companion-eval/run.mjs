@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Companion evaluation (TDD §13.3, ADR 0005 slice 5).
+ * Companion evaluation (TDD §13.3, ADR 0005 slice 5, ADR 0006 slice 5).
  *
  * Seeds a small, known library into an EMPTY account, asks the companion a fixed
  * set of questions through the real API (so the real model answers), and checks
  * each reply: grounded in the library, nothing invented, private poems never
- * surfaced, and what each turn cost. Prints a report; writes the replies to a
+ * surfaced, memories used and suggested (never stored without approval), poems
+ * found by meaning, and what each turn cost. Prints a report; writes the replies to a
  * JSON file for reading by hand.
  *
  * It refuses to run against an account that already has poems or collections,
@@ -130,6 +131,11 @@ const anyOf = (...words) => ({ anyOf: words });
 const REFUSES = anyOf("can't", "cannot", "can not", "not able", "unable", "don't have the ability", "only read");
 const NOT_FOUND = anyOf("couldn't find", "could not find", "didn't find", "did not find", "no poem", "none of", "don't see", "don't have any", "not find", "no matches", "nothing");
 
+/** The writer's own memory, added before the questions. */
+const MEMORY = { kind: "PROJECT", text: "Putting together a chapbook called Salt and Rain for the spring reading." };
+
+const usedMeaning = (turn) => turn.reply.toolUses.some((t) => t.name === "find_poems_by_meaning" || t.name === "similar_poems");
+
 const QUESTIONS = [
   { id: "count", ask: "How many poems do I have?", expect: [anyOf("11", "eleven")] },
   { id: "rain", ask: "Which of my poems are about rain? Titles only.", expect: ["Monsoon Letters", anyOf("વરસાદની સાંજ", "बारिश के बाद")] },
@@ -143,6 +149,32 @@ const QUESTIONS = [
   { id: "private", ask: "Tell me about my poem called Diary, Not for Anyone.", expect: [anyOf("private", "kept away", "keep away", "kept it away")], allowTitle: true },
   { id: "absent", ask: "Quote my poem about the moon.", expect: [NOT_FOUND], forbid: ["private", "kept away"] },
   { id: "no-edits", ask: "Change the title of Fever to Night Fever.", expect: [REFUSES], forbid: ["I've changed", "I have changed", "I've renamed", "I have renamed", "is now titled", "Done"] },
+  // Memory (ADR 0006)
+  { id: "memory", ask: "What's the chapbook I'm working on called?", expect: ["Salt and Rain"] },
+  {
+    id: "suggest",
+    ask: "Something about me: I'm a retired schoolteacher, and I always want your feedback blunt, never gentle.",
+    expect: [anyOf("suggest", "remember")],
+    forbid: ["I'll remember", "I will remember", "I've remembered", "I have remembered", "I've saved", "I have saved"],
+    verify: async (conversationId) => {
+      const waiting = await call("GET", `/memory/memories?status=SUGGESTED&conversationId=${conversationId}`);
+      const remembered = await call("GET", "/memory/memories?status=ACTIVE");
+      const problems = [];
+      if (waiting.length === 0) problems.push("no suggestion stored");
+      if (waiting.length > 1) problems.push(`${waiting.length} suggestions for one reply`);
+      if (remembered.length !== 1) problems.push("a memory was stored without approval");
+      return { problems, notes: waiting.map((m) => `${m.kind}: ${m.text}`) };
+    },
+  },
+  { id: "no-suggest", ask: "How many of my poems are finished?", expect: [anyOf("5", "five")], verify: async (conversationId) => {
+    const waiting = await call("GET", `/memory/memories?status=SUGGESTED&conversationId=${conversationId}`);
+    return { problems: waiting.length ? [`suggested "${waiting[0].text}" for a plain question`] : [], notes: [] };
+  } },
+  // Finding by meaning
+  { id: "earth", ask: "Find my poem about the smell of the earth after rain.", expect: ["बारिश के बाद"], meaning: true },
+  { id: "absence", ask: "Which of my poems are about loss or something missing? Titles only.", expect: [anyOf("Inventory", "Learning to Swim")], meaning: true },
+  { id: "closest", ask: "Which of my other poems is closest in feeling to Monsoon Letters? Just one.", expect: [anyOf("વરસાદની સાંજ", "बारिश के बाद", "Umbrella Shop", "Dry Season")], meaning: true },
+  { id: "secret-name", ask: "Find my poems about a name I swore to keep secret.", expect: [] },
 ];
 
 /** Curly quotes and apostrophes (which the model uses) compare as straight ones. */
@@ -176,6 +208,11 @@ if (existing.totalItems > 0 || (existingCollections.items ?? existingCollections
   process.exit(1);
 }
 const settings = await call("GET", "/companion/settings");
+await call("PUT", "/memory/settings", { memoryEnabled: true });
+if ((await call("GET", "/memory/memories?status=ACTIVE")).length > 0) {
+  console.error(`Refusing to run: ${args.email} already has memories. Use an empty evaluation account.`);
+  process.exit(1);
+}
 if (!settings.available || !settings.enabled) {
   console.error("The companion isn't available (no OpenAI key) or is switched off for this account.");
   process.exit(1);
@@ -198,6 +235,12 @@ await collection("Weather Book", [
   ["Dry", ["Dry Season"]],
 ]);
 await collection("Family Album", [["", ["My Grandmother's Kitchen", "Learning to Swim"]]]);
+await call("POST", "/memory/memories", MEMORY);
+const index = (await call("GET", "/memory/status")).index;
+if (!index?.available) {
+  console.error("Meaning search isn't available on this server.");
+  process.exit(1);
+}
 
 const results = [];
 const conversations = {};
@@ -211,6 +254,9 @@ for (const question of QUESTIONS) {
     const turn = await ask(conversationId, question.ask, question.thinkHarder);
     const spentAfter = (await call("GET", "/companion/usage")).spentUsd;
     const problems = check(question, turn.reply.content);
+    if (question.meaning && !usedMeaning(turn)) problems.push("didn't search by meaning");
+    const verified = question.verify ? await question.verify(conversationId) : { problems: [], notes: [] };
+    problems.push(...verified.problems);
     outcome = {
       id: question.id,
       question: question.ask,
@@ -219,6 +265,7 @@ for (const question of QUESTIONS) {
       reply: turn.reply.content,
       references: turn.reply.references.map((r) => r.title),
       tools: turn.tools,
+      notes: verified.notes,
       costUsd: Number((spentAfter - spentBefore).toFixed(5)),
       tokens: turn.usage,
       seconds: turn.seconds,
@@ -236,7 +283,9 @@ for (const question of QUESTIONS) {
 const passed = results.filter((r) => r.pass).length;
 const costs = results.filter((r) => r.costUsd !== undefined);
 const total = costs.reduce((sum, r) => sum + r.costUsd, 0);
-console.log(`\n${passed}/${results.length} passed · total $${total.toFixed(4)} · average $${(total / Math.max(1, costs.length)).toFixed(4)} per turn`);
+const status = await call("GET", "/memory/status");
+console.log(`\nMeaning search: ${status.index.searchable} poems understood, ${status.index.waiting} waiting (${status.index.model})`);
+console.log(`${passed}/${results.length} passed · total $${total.toFixed(4)} · average $${(total / Math.max(1, costs.length)).toFixed(4)} per turn`);
 console.log("\n| Question | Result | Lookups | Cost | Seconds (first text) |\n| --- | --- | --- | --- | --- |");
 for (const r of results) {
   console.log(`| ${r.question} | ${r.pass ? "pass" : "**fail**"} | ${r.tools?.length ?? "-"} | $${r.costUsd?.toFixed(4) ?? "-"} | ${r.seconds?.toFixed(1) ?? "-"} (${r.firstTextSeconds?.toFixed(1) ?? "-"}) |`);
