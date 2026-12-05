@@ -127,7 +127,14 @@ They call the poems and collections modules through new query interfaces (`Poetr
    - The companion switch is stored by the companion module (`companion_settings`), not on the user account, to keep module boundaries.
    - A deep-tier review is chosen when the writer asks to review/critique/assess a collection, manuscript or book, or one is the conversation's context.
    - Tool calls with bad arguments, unknown tools or invalid JSON are answered to the model as `{"error": …}` so it can recover; the writer never sees them.
-3. Web: Companion Home, conversation view with streaming, conversation list, sidebar.
+3. Web: Companion Home, conversation view with streaming, conversation list, sidebar. **Done.** Notes:
+   - The stream is read with `fetch` and a small Server-Sent Events parser (events may split across chunks). If the connection drops mid-reply, the server still finishes and saves it; the page reloads the conversation after a few seconds and shows it.
+   - A failed turn shows *Try again*, which resends with the same `clientMessageId`, so the server never answers twice.
+   - A message typed on Home creates the conversation, then the conversation page sends it (handed over in memory across the client-side navigation).
+   - Replies render a safe Markdown subset (paragraphs with their line breaks, lists, quotes, bold, italics, code) as React elements, never HTML.
+   - Home's *Recent work* syncs on open, like opening a poem, so poems written on another device show straight away.
+   - The service worker keeps `/`, `/companion` and one shared conversation page, so they open offline (recent work shows, the message box says *Needs a connection*).
+   - Verified with a real OpenAI turn through a production build: lookup lines, a reply streamed in pieces, a generated title, and the private test poem never surfaced, even when asked about "secrets or diaries".
 4. Web: *Ask the companion* panel in the poem and collection editors; *Keep away from the companion* switch; Settings (on/off, usage).
 5. Live check and evaluation with a real key, guide update, README.
 

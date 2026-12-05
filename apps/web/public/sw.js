@@ -7,7 +7,8 @@
  *
  * - Pages: from the network, saved as they arrive; offline (or after a few
  *   seconds without an answer), the saved copy.
- * - Poems and collections (/write/<id>, /collections/<id>): Next.js serves
+ * - Poems, collections and conversations (/write/<id>, /collections/<id>,
+ *   /companion/<id>): Next.js serves
  *   one generic page for every id (a "fallback shell") that, on load, fetches
  *   its content (the "resume" request, marked `next-router-segment-prefetch:
  *   /_full`). Both are kept once, under /write/offline-shell, and offline
@@ -21,7 +22,16 @@
 
 const CACHE = "verse-app-v1";
 /** What the app needs to open offline, saved when the signed-in app asks. */
-const SHELLS = ["/write", "/library", "/collections", "/write/offline-shell", "/collections/offline-shell"];
+const SHELLS = [
+  "/",
+  "/write",
+  "/library",
+  "/collections",
+  "/companion",
+  "/write/offline-shell",
+  "/collections/offline-shell",
+  "/companion/offline-shell",
+];
 /** Records which build's files are saved, to drop the previous build's. */
 const ASSETS_RECORD = "/__verse-sw/assets";
 const NAVIGATION_TIMEOUT_MS = 4000;
@@ -31,7 +41,7 @@ let lastRefresh = 0;
 
 /** /write/<id> → "/write/offline-shell"; null for other pages. */
 function itemShell(url) {
-  const item = /^\/(write|collections)\/[^/]+\/?$/.exec(url.pathname);
+  const item = /^\/(write|collections|companion)\/[^/]+\/?$/.exec(url.pathname);
   return item ? `/${item[1]}/offline-shell` : null;
 }
 

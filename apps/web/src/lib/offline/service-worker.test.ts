@@ -108,6 +108,7 @@ describe("service worker", () => {
     const sw = setup();
     await sw.lifecycle("install");
     expect(sw.cache.paths()).toEqual([
+      "/",
       "/__verse-sw/assets",
       "/_next/static/chunks/b1-main.js",
       "/_next/static/chunks/b1-page.js",
@@ -115,6 +116,9 @@ describe("service worker", () => {
       "/collections",
       "/collections/offline-shell",
       "/collections/offline-shell?__verse-resume",
+      "/companion",
+      "/companion/offline-shell",
+      "/companion/offline-shell?__verse-resume",
       "/library",
       "/write",
       "/write/offline-shell",
@@ -129,6 +133,9 @@ describe("service worker", () => {
     );
     expect(await (await sw.navigate("/collections/local%3Ax"))!.text()).toContain("<!-- /collections/offline-shell -->");
     expect(await (await sw.navigate("/library?q=rain"))!.text()).toContain("<!-- /library -->");
+    // Companion Home (recent work shows offline) and any conversation's page.
+    expect(await (await sw.navigate("/"))!.text()).toContain("<!-- / -->");
+    expect(await (await sw.navigate("/companion/c42"))!.text()).toContain("<!-- /companion/offline-shell -->");
     expect(await (await sw.request("/_next/static/chunks/b1-main.js"))!.text()).toBe("asset /_next/static/chunks/b1-main.js");
   });
 

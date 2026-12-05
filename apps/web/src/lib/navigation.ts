@@ -15,7 +15,8 @@ export const navigation: NavGroup[] = [
   {
     label: "Companion",
     items: [
-      { label: "Companion Home", href: "/", phase: 4, description: "Conversation, recent work, suggestions and task entry." },
+      { label: "Home", href: "/", phase: 4, description: "Talk with the companion, pick up recent work." },
+      { label: "Conversations", href: "/companion", phase: 4, description: "Every conversation with the companion." },
     ],
   },
   {

@@ -5,17 +5,18 @@ What the app can do today and how to use it. This guide is updated with every ph
 **Contents**
 
 1. [Signing in](#1-signing-in)
-2. [Writing Studio](#2-writing-studio)
-3. [Versions](#3-versions)
-4. [Poetry Library](#4-poetry-library)
-5. [Trash](#5-trash)
-6. [Collections](#6-collections)
-7. [Exporting and printing](#7-exporting-and-printing)
-8. [Importing from Diaro](#8-importing-from-diaro)
-9. [Working offline and on more than one device](#9-working-offline-and-on-more-than-one-device)
-10. [Appearance](#10-appearance)
-11. [Privacy and your data](#11-privacy-and-your-data)
-12. [Coming next](#12-coming-next)
+2. [Companion](#2-companion)
+3. [Writing Studio](#3-writing-studio)
+4. [Versions](#4-versions)
+5. [Poetry Library](#5-poetry-library)
+6. [Trash](#6-trash)
+7. [Collections](#7-collections)
+8. [Exporting and printing](#8-exporting-and-printing)
+9. [Importing from Diaro](#9-importing-from-diaro)
+10. [Working offline and on more than one device](#10-working-offline-and-on-more-than-one-device)
+11. [Appearance](#11-appearance)
+12. [Privacy and your data](#12-privacy-and-your-data)
+13. [Coming next](#13-coming-next)
 
 ---
 
@@ -27,20 +28,49 @@ Verse Studio has one account: yours. Open http://localhost:3000 and sign in with
 - After several wrong passwords, sign-in is paused for a while to stop guessing.
 - Pages that need you to be signed in send you to the sign-in page and bring you back afterwards.
 
-## 2. Writing Studio
+## 2. Companion
+
+**Where:** *Companion → Home* (the page you land on) and *Companion → Conversations*.
+
+The companion is an assistant that knows your library. Ask it about your poems and collections and it looks them up before answering: it searches, reads poems, opens collections, then replies, quoting your lines exactly and linking what it looked at. It can't change anything; it only reads.
+
+**Home**
+
+- A greeting and the message box. Type a question and press **Enter** to send (**Shift+Enter** for a new line). Each question from Home starts a new conversation.
+- **Suggestions** to start from: *What have I been writing about lately?*, *Review my latest collection*, *Find my poems about rain*, *Which drafts have I left unfinished?*
+- **Recent work:** your latest collection and recently edited poems, from this browser's copy, so they show offline too.
+- **Recent conversations**, with a link to all of them.
+
+**A conversation**
+
+- While it works you see what it's doing (*Searching your poems for "rain"…*, *Reading a poem…*), then the answer appears as it's written.
+- **Looked at:** under each reply, links to the poems and collections it used. Click one to open it.
+- **Think harder** (next to *Send*) uses a stronger model for that one message: slower and a little more expensive, for questions that need more care. Reviewing a whole collection uses it automatically.
+- **Rename** and **Delete** are at the top. Deleting removes the conversation and all its messages; it can't be undone. New conversations name themselves after the first question.
+- A conversation can be *About* one poem or collection, shown as a chip under the title; **×** makes it about your whole library again.
+- If a reply fails, your message is kept and **Try again** resends it (you're never charged twice for the same message). If the connection drops halfway, the reply is still saved and appears after a moment.
+
+**Good to know**
+
+- **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
+- It finds poems by words, so for a theme it tries several related words. If it can't find something, try naming the poem or a word from it. (Understanding meaning rather than words comes with Memory in phase 5.)
+- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#12-privacy-and-your-data).
+- It runs only when the server has an OpenAI key. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message.
+
+## 3. Writing Studio
 
 **Where:** *Create → Writing Studio*, or open any poem from the library.
 
 - **New poem** starts a blank poem and opens it.
 - **Title and body.** Write freely; line breaks and blank lines between stanzas are kept exactly.
-- **Autosave.** Your poem saves itself a moment after you stop typing. The status at the top shows *Unsaved changes*, *Saving…* or *Saved a moment ago*. **Ctrl+S** (**⌘S** on a Mac) saves immediately. Saving happens in this browser first, so it's instant and works without a connection; the sync status in the sidebar shows when it has reached the server (see [section 9](#9-working-offline-and-on-more-than-one-device)). The browser warns you before you close a tab with unsaved text.
+- **Autosave.** Your poem saves itself a moment after you stop typing. The status at the top shows *Unsaved changes*, *Saving…* or *Saved a moment ago*. **Ctrl+S** (**⌘S** on a Mac) saves immediately. Saving happens in this browser first, so it's instant and works without a connection; the sync status in the sidebar shows when it has reached the server (see [section 10](#10-working-offline-and-on-more-than-one-device)). The browser warns you before you close a tab with unsaved text.
 - **Status:** *Draft*, *Revising* or *Finished*.
 - **Language:** English, ગુજરાતી (Gujarati) or हिन्दी (Hindi). This sets the right fonts, spellcheck and screen-reader voice.
 - **Tags:** type a tag and press **Enter** or **,**. **Backspace** in an empty tag box removes the last one. Tags are stored in lower case.
-- The footer shows the **word and line count**, the **Export** options (see [section 7](#7-exporting-and-printing)) and **Move to trash**.
-- **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 6](#6-collections)).
+- The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)) and **Move to trash**.
+- **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 7](#7-collections)).
 
-## 3. Versions
+## 4. Versions
 
 Open **Versions** in the editor to see the poem's history.
 
@@ -49,11 +79,11 @@ Open **Versions** in the editor to see the poem's history.
 | **Autosaved** | Automatically while you write, at most every 10 minutes, when the text has changed. |
 | **Saved** | When you type an optional name (such as "sent to workshop") at the top of the panel and click **Save**. |
 | **Before restore** | Just before you restore an older version, so restoring is never destructive. |
-| **From another tab or device** | When two places edited the poem at once; the other copy is kept here (see [section 9](#9-working-offline-and-on-more-than-one-device)). |
+| **From another tab or device** | When two places edited the poem at once; the other copy is kept here (see [section 10](#10-working-offline-and-on-more-than-one-device)). |
 
 Click a version to read it, then **Restore this version** to make it the current text.
 
-## 4. Poetry Library
+## 5. Poetry Library
 
 **Where:** *Create → Poetry Library*.
 
@@ -62,9 +92,9 @@ Click a version to read it, then **Restore this version** to make it the current
 - **Sort** by *Recently edited*, *Date written* or *Title*. *Date written* uses the original date for poems imported from Diaro.
 - Each card shows the title, the first lines, the status, the tags, when it was written and its word count.
 - Filters live in the address bar, so a filtered view survives a reload and can be bookmarked.
-- **Import** and **Export all** are at the top (see sections [7](#7-exporting-and-printing) and [8](#8-importing-from-diaro)).
+- **Import** and **Export all** are at the top (see sections [8](#8-exporting-and-printing) and [9](#9-importing-from-diaro)).
 
-## 5. Trash
+## 6. Trash
 
 **Move to trash** in the editor hides a poem from the library without deleting it.
 
@@ -72,7 +102,7 @@ Click a version to read it, then **Restore this version** to make it the current
 - *Delete forever* removes the poem and all its versions, and takes it out of every collection. It can't be undone.
 - A trashed poem stays in its collections, crossed out and marked *In trash*, but is left out of manuscripts. Restoring it brings it back.
 
-## 6. Collections
+## 7. Collections
 
 **Where:** *Create → Collections*. A collection is a chapbook, manuscript or any group of poems in an order you choose.
 
@@ -84,7 +114,7 @@ Click a version to read it, then **Restore this version** to make it the current
 - **From the poem editor:** use *Add to collection…* below the footer.
 - **Delete collection** (at the bottom) deletes only the collection, never its poems.
 
-## 7. Exporting and printing
+## 8. Exporting and printing
 
 Your poems are always yours to take elsewhere.
 
@@ -100,7 +130,7 @@ Your poems are always yours to take elsewhere.
 - **Manuscript preview** looks like a book: a title page, contents, then the poems in order. When printed, each section title and each poem starts on a new page.
 - Dates in exports use your computer's time zone, so they match what the app shows.
 
-## 8. Importing from Diaro
+## 9. Importing from Diaro
 
 **Where:** *Library → Import*.
 
@@ -117,7 +147,7 @@ What happens to each entry:
 - **Skipped:** empty entries, archived entries, and long prose (paragraphs rather than lines).
 - **Never duplicated:** each poem remembers its Diaro entry, so you can import a newer backup at any time and only new entries are added. This holds even for poems you've edited or trashed since.
 
-## 9. Working offline and on more than one device
+## 10. Working offline and on more than one device
 
 Every save carries the version the page started from, so two places can never silently overwrite each other.
 
@@ -155,7 +185,7 @@ At the bottom of the sidebar, above your name, a small light shows whether every
 
 Verse Studio keeps a copy of your poems and collections in this browser so it can work offline. **Sign out** removes that copy; if changes are still waiting, you're asked first, because signing out would lose them.
 
-## 10. Appearance
+## 11. Appearance
 
 Open **Settings → Preferences** to choose how Verse Studio looks:
 
@@ -171,18 +201,19 @@ Open **Settings → Preferences** to choose how Verse Studio looks:
 
 The change is instant, and other open tabs switch too. Each device keeps its own choice (your laptop can be Sepia while your phone matches its dark mode), and it works offline. Every theme keeps text at a comfortable contrast. Printed poems and manuscripts are always black on white.
 
-## 11. Privacy and your data
+## 12. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
 - An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
+- **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 12. Coming next
+## 13. Coming next
 
 | Phase | What it adds |
 | --- | --- |
-| 4 (in progress) | **Companion**: conversation, recent work, suggestions |
+| 4 (in progress) | **Companion**: next, *Ask the companion* from a poem or collection, keeping chosen poems away from the companion, and its on/off switch and monthly usage in Settings |
 | 5 | Memory: what the companion knows about your work, under your control |
 | 6 | Literary intelligence and Inspiration |
 | 7 | Design Studio: poems as designed images |

@@ -59,7 +59,8 @@ export function refreshCsrfToken(): Promise<void> {
   return csrfRequest;
 }
 
-async function csrfToken(): Promise<string | undefined> {
+/** The CSRF token for a state-changing request, fetched when missing. */
+export async function csrfToken(): Promise<string | undefined> {
   const existing = readCookie(CSRF_COOKIE);
   if (existing) return existing;
   await refreshCsrfToken();
