@@ -53,6 +53,10 @@ verse:
         model: ${VERSE_AI_DEEP_MODEL:gpt-6.2-sol}
         reasoning-effort: ${VERSE_AI_DEEP_EFFORT:medium}
     monthly-budget-usd: ${VERSE_AI_MONTHLY_BUDGET_USD:10}
+    # Meaning search (ADR 0006 §6). Changing either re-embeds every poem.
+    embeddings:
+      model: ${VERSE_AI_EMBEDDING_MODEL:text-embedding-3-small}
+      dimensions: ${VERSE_AI_EMBEDDING_DIMENSIONS:512}
     # US$ per million tokens, from OpenAI's pricing page (standard tier, 2026-12-05).
     # A model used by a tier needs a price here, or its calls count as free.
     prices:
@@ -60,6 +64,8 @@ verse:
       "[gpt-6.1-terra]": { input: 1.00, cached-input: 0.05, output: 5.00 }
       "[gpt-6.2-sol]": { input: 2.00, cached-input: 0.10, output: 10.00 }
       "[gpt-6.2-astra]": { input: 8.00, cached-input: 0.40, output: 40.00 }
+      "[text-embedding-3-small]": { input: 0.02, cached-input: 0, output: 0 }
+      "[text-embedding-3-large]": { input: 0.13, cached-input: 0, output: 0 }
 
 logging:
   pattern:

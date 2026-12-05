@@ -4,5 +4,9 @@ package com.versestudio.ai.domain;
 public enum AiPurpose {
     CONVERSATION_TURN,
     CONVERSATION_TITLE,
-    CHECK
+    CHECK,
+    /** Understanding poems for meaning search. */
+    EMBEDDING_INDEX,
+    /** A meaning search's words. */
+    EMBEDDING_QUERY
 }

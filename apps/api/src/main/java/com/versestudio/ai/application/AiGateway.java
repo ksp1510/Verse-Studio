@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,12 +30,15 @@ public class AiGateway {
     private static final BigDecimal MILLION = BigDecimal.valueOf(1_000_000);
 
     private final Optional<AiProvider> provider;
+    private final Optional<EmbeddingProvider> embedder;
     private final AiProperties properties;
     private final AiUsageLedger ledger;
     private final Clock clock;
 
-    public AiGateway(ObjectProvider<AiProvider> provider, AiProperties properties, AiUsageLedger ledger, Clock clock) {
+    public AiGateway(ObjectProvider<AiProvider> provider, ObjectProvider<EmbeddingProvider> embedder,
+                     AiProperties properties, AiUsageLedger ledger, Clock clock) {
         this.provider = Optional.ofNullable(provider.getIfAvailable());
+        this.embedder = Optional.ofNullable(embedder.getIfAvailable());
         this.properties = properties;
         this.ledger = ledger;
         this.clock = clock;
@@ -70,6 +74,39 @@ public class AiGateway {
         } catch (AiUnavailableException ex) {
             log.warn("Model call failed ({} {}): {}", call.purpose(), model.name(), ex.detail());
             record(call, model, AiUsage.NONE, started, AiOutcome.FAILED);
+            throw ex;
+        }
+    }
+
+    /** Whether meaning search can be used on this server (an OpenAI key is set). */
+    public boolean embeddingsAvailable() {
+        return embedder.isPresent();
+    }
+
+    /** The embedding model and its vector size, from configuration. */
+    public AiProperties.Embeddings embeddingModel() {
+        return properties.embeddings();
+    }
+
+    /**
+     * Vectors for meaning search, after the same availability and budget checks as a reply;
+     * the call's usage is recorded either way.
+     */
+    public List<float[]> embed(AiCall call, List<String> inputs) {
+        if (embedder.isEmpty()) {
+            throw new DomainException(ErrorCode.AI_DISABLED, "The companion isn't set up on this server.");
+        }
+        checkAvailable(call.userId());
+        AiProperties.Embeddings model = properties.embeddings();
+        ModelSpec spec = new ModelSpec(model.model(), null);
+        Instant started = clock.instant();
+        try {
+            EmbeddingProvider.Embeddings result = embedder.get().embed(model.model(), model.dimensions(), inputs);
+            record(call, spec, new AiUsage(result.inputTokens(), 0, 0), started, AiOutcome.OK);
+            return result.vectors();
+        } catch (AiUnavailableException ex) {
+            log.warn("Embedding call failed ({} {}): {}", call.purpose(), model.model(), ex.detail());
+            record(call, spec, AiUsage.NONE, started, AiOutcome.FAILED);
             throw ex;
         }
     }

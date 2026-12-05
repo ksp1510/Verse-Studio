@@ -51,9 +51,7 @@ class PoetryQueries implements PoetryQueryService {
     public Optional<PoemDetail> find(String userId, String poemId) {
         return Optional.ofNullable(mongo.findOne(visible(userId).addCriteria(Criteria.where("_id").is(poemId)),
                         Poem.class))
-                .map(poem -> new PoemDetail(poem.getId(), poem.getTitle(), poem.getBody(), poem.getStatus(),
-                        poem.getLanguage(), poem.getTags(), poem.getWordCount(), poem.getWrittenAt(),
-                        poem.getUpdatedAt()));
+                .map(PoetryQueries::detail);
     }
 
     @Override
@@ -88,6 +86,38 @@ class PoetryQueries implements PoetryQueryService {
                         .min(Comparator.naturalOrder()).orElse(null),
                 visible.stream().map(Poem::getWrittenAt).filter(java.util.Objects::nonNull)
                         .max(Comparator.naturalOrder()).orElse(null));
+    }
+
+    @Override
+    public Map<String, Instant> visibleEditTimes(String userId) {
+        Query query = visible(userId);
+        query.fields().include("updatedAt");
+        return mongo.find(query, Poem.class).stream()
+                .collect(Collectors.toMap(Poem::getId, Poem::getUpdatedAt));
+    }
+
+    @Override
+    public List<PoemDetail> findAll(String userId, Collection<String> poemIds) {
+        if (poemIds.isEmpty()) {
+            return List.of();
+        }
+        return mongo.find(visible(userId).addCriteria(Criteria.where("_id").in(poemIds)), Poem.class).stream()
+                .map(PoetryQueries::detail).toList();
+    }
+
+    @Override
+    public List<PoemBrief> briefs(String userId, List<String> poemIds) {
+        if (poemIds.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Poem> found = mongo.find(visible(userId).addCriteria(Criteria.where("_id").in(poemIds)),
+                Poem.class).stream().collect(Collectors.toMap(Poem::getId, Function.identity()));
+        return poemIds.stream().map(found::get).filter(java.util.Objects::nonNull).map(PoetryQueries::brief).toList();
+    }
+
+    private static PoemDetail detail(Poem poem) {
+        return new PoemDetail(poem.getId(), poem.getTitle(), poem.getBody(), poem.getStatus(), poem.getLanguage(),
+                poem.getTags(), poem.getWordCount(), poem.getWrittenAt(), poem.getUpdatedAt());
     }
 
     private static Map<String, Long> count(List<Poem> poems, Function<Poem, String> key) {

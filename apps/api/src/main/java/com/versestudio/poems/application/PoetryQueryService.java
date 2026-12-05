@@ -49,4 +49,13 @@ public interface PoetryQueryService {
     Map<String, String> titles(String userId, Collection<String> poemIds);
 
     LibraryOverview overview(String userId);
+
+    /** When each visible poem was last changed, by id: what meaning search must keep up with (ADR 0006 §8). */
+    Map<String, Instant> visibleEditTimes(String userId);
+
+    /** The visible poems among {@code poemIds}, in no particular order. */
+    List<PoemDetail> findAll(String userId, Collection<String> poemIds);
+
+    /** Briefs of the visible poems among {@code poemIds}, in the order given. */
+    List<PoemBrief> briefs(String userId, List<String> poemIds);
 }

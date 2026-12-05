@@ -17,7 +17,7 @@ public class OpenAiConfig {
 
     @Bean
     @ConditionalOnExpression("'${verse.ai.openai.api-key:}' != ''")
-    AiProvider openAiProvider(AiProperties properties) {
+    OpenAiProvider openAiProvider(AiProperties properties) {
         AiProperties.OpenAi openai = properties.openai();
         LoggerFactory.getLogger(OpenAiConfig.class).info("Companion enabled: OpenAI, everyday model {}, deep model {}",
                 properties.models().everyday().model(), properties.models().deep().model());

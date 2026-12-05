@@ -30,7 +30,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
     "verse.security.cookie-secure=false",
     "verse.security.max-login-failures=3",
     "verse.poems.auto-version-interval=0s",
-    "verse.sync.settle=0s"
+    "verse.sync.settle=0s",
+    "verse.memory.indexer.enabled=false"
 })
 @AutoConfigureMockMvc
 @Import(FakeAiConfig.class)

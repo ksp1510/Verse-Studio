@@ -14,6 +14,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param prices           price per million tokens, by model name, for usage estimates and the budget
  * @param monthlyBudgetUsd once this month's estimated spend reaches this, the companion stops until next month
  * @param maxOutputTokens  upper bound on one model call's output, including reasoning
+ * @param embeddings       the model for meaning search (ADR 0006 §6)
  */
 @ConfigurationProperties("verse.ai")
 public record AiProperties(
@@ -21,7 +22,8 @@ public record AiProperties(
         @DefaultValue Models models,
         @DefaultValue Map<String, Price> prices,
         @DefaultValue("10") BigDecimal monthlyBudgetUsd,
-        @DefaultValue("4000") int maxOutputTokens) {
+        @DefaultValue("4000") int maxOutputTokens,
+        @DefaultValue Embeddings embeddings) {
 
     /**
      * @param apiKey     secret; from {@code VERSE_OPENAI_API_KEY}, never committed
@@ -42,6 +44,11 @@ public record AiProperties(
 
     /** @param reasoningEffort blank for the model's default */
     public record Tier(String model, String reasoningEffort) {
+    }
+
+    /** @param dimensions the provider shortens vectors to this many numbers */
+    public record Embeddings(@DefaultValue("text-embedding-3-small") String model,
+                             @DefaultValue("512") int dimensions) {
     }
 
     /** US dollars per million tokens. */

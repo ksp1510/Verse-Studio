@@ -1,5 +1,9 @@
 package com.versestudio.ai.infrastructure;
 
+import com.openai.models.embeddings.CreateEmbeddingResponse;
+import com.openai.models.embeddings.Embedding;
+import com.openai.models.embeddings.EmbeddingCreateParams;
+import com.versestudio.ai.application.EmbeddingProvider;
 import com.openai.client.OpenAIClient;
 import com.openai.core.JsonValue;
 import com.openai.core.http.StreamResponse;
@@ -38,12 +42,44 @@ import java.util.stream.Collectors;
  * conversation state, and our database is the only history. The model's reasoning
  * is requested encrypted so it can be passed back between tool rounds without storing it.
  */
-public class OpenAiProvider implements AiProvider {
+public class OpenAiProvider implements AiProvider, EmbeddingProvider {
 
     private final OpenAIClient client;
 
     public OpenAiProvider(OpenAIClient client) {
         this.client = client;
+    }
+
+    /** The Embeddings API, as floats, shortened to {@code dimensions}; one request for all inputs. */
+    @Override
+    public Embeddings embed(String model, int dimensions, List<String> inputs) {
+        try {
+            CreateEmbeddingResponse response = client.embeddings().create(EmbeddingCreateParams.builder()
+                    .model(model)
+                    .dimensions(dimensions)
+                    .encodingFormat(EmbeddingCreateParams.EncodingFormat.FLOAT)
+                    .inputOfArrayOfStrings(inputs)
+                    .build());
+            float[][] vectors = new float[inputs.size()][];
+            for (Embedding embedding : response.data()) {
+                List<Float> values = embedding.embedding();
+                float[] vector = new float[values.size()];
+                for (int i = 0; i < vector.length; i++) {
+                    vector[i] = values.get(i);
+                }
+                vectors[(int) embedding.index()] = vector;
+            }
+            for (float[] vector : vectors) {
+                if (vector == null) {
+                    throw new AiUnavailableException("embedding response was missing a vector", null);
+                }
+            }
+            return new Embeddings(List.of(vectors), response.usage().promptTokens());
+        } catch (OpenAIServiceException ex) {
+            throw new AiUnavailableException("HTTP " + ex.statusCode() + " from OpenAI", ex);
+        } catch (OpenAIException ex) {
+            throw new AiUnavailableException(ex.getClass().getSimpleName() + ": " + ex.getMessage(), ex);
+        }
     }
 
     @Override

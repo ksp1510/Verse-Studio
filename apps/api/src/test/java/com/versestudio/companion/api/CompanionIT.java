@@ -479,4 +479,26 @@ class CompanionIT extends IntegrationTest {
         perform(get("/api/v1/memory/memories?status=SUGGESTED&conversationId=" + id))
                 .andExpect(jsonPath("$.data.length()").value(0));
     }
+
+    @Test
+    void findsPoemsByMeaningWithoutEverReachingAPrivateOne() throws Exception {
+        String rain = poem("Monsoon " + word, "rain " + word + " gutter tin roof night", false);
+        String secret = poem("Secret " + word, "rain " + word + " gutter tin roof night", true);
+        String id = conversation(null);
+        ai.callTools(new AiItem.ToolCall("s1", "find_poems_by_meaning", "{\"about\":\"rain " + word + " on a roof\"}"),
+                        new AiItem.ToolCall("s2", "similar_poems", "{\"poem_id\":\"" + rain + "\"}"),
+                        new AiItem.ToolCall("s3", "similar_poems", "{\"poem_id\":\"" + secret + "\"}"))
+                .reply("Monsoon is about rain.")
+                .reply("Rain poems");
+
+        DocumentContext done = last(send(id, "Which poems are about rain on a roof?", null)).data();
+
+        assertThat(toolNames(ai.received().getFirst())).contains("find_poems_by_meaning", "similar_poems");
+        assertThat(done.read("$.reply.references[0].id", String.class)).isEqualTo(rain);
+        List<AiItem.ToolResult> results = ai.received().get(1).request().input().stream()
+                .filter(AiItem.ToolResult.class::isInstance).map(AiItem.ToolResult.class::cast).toList();
+        assertThat(results.get(0).output()).contains(rain, "\"match\":\"strong\"");
+        assertThat(results.get(2).output()).contains("No poem with that id");
+        assertThat(everythingSent()).doesNotContain(secret);
+    }
 }

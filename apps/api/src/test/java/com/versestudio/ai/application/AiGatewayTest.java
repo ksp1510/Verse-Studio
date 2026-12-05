@@ -35,8 +35,9 @@ class AiGatewayTest {
     private final AiProperties properties = new AiProperties(
             new AiProperties.OpenAi("key", "https://example.invalid", Duration.ofSeconds(5), 0),
             new AiProperties.Models(new AiProperties.Tier("cheap-model", "low"), new AiProperties.Tier("deep-model", " ")),
-            Map.of("cheap-model", new AiProperties.Price(new BigDecimal("1.00"), new BigDecimal("0.05"), new BigDecimal("5.00"))),
-            new BigDecimal("10"), 4000);
+            Map.of("cheap-model", new AiProperties.Price(new BigDecimal("1.00"), new BigDecimal("0.05"), new BigDecimal("5.00")),
+                    "embed-model", new AiProperties.Price(new BigDecimal("0.02"), BigDecimal.ZERO, BigDecimal.ZERO)),
+            new BigDecimal("10"), 4000, new AiProperties.Embeddings("embed-model", 8));
     private final AiUsageLedger ledger = mock(AiUsageLedger.class);
     private final FakeAiProvider provider = new FakeAiProvider();
 
@@ -45,7 +46,8 @@ class AiGatewayTest {
         if (provider != null) {
             beans.addBean("provider", provider);
         }
-        return new AiGateway(beans.getBeanProvider(AiProvider.class), properties, ledger, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new AiGateway(beans.getBeanProvider(AiProvider.class), beans.getBeanProvider(EmbeddingProvider.class),
+                properties, ledger, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private void spent(String usd) {
@@ -131,5 +133,40 @@ class AiGatewayTest {
         assertThat(usage.calls()).isEqualTo(3);
         assertThat(usage.spentUsd()).isEqualByComparingTo("2.50");
         assertThat(usage.budgetReached()).isFalse();
+    }
+
+    private static final AiCall EMBED = new AiCall("user-1", null, AiPurpose.EMBEDDING_INDEX, null);
+
+    @Test
+    void embedsAndRecordsTheCostOfTheInputOnly() {
+        List<float[]> vectors = gateway(provider).embed(EMBED, List.of("rain on tin", "dry earth"));
+
+        assertThat(vectors).hasSize(2).allSatisfy(v -> assertThat(v).hasSize(8));
+        var saved = ArgumentCaptor.forClass(AiInteraction.class);
+        verify(ledger).record(saved.capture());
+        assertThat(saved.getValue().purpose()).isEqualTo(AiPurpose.EMBEDDING_INDEX);
+        assertThat(saved.getValue().model()).isEqualTo("embed-model");
+        assertThat(saved.getValue().inputTokens()).isEqualTo(5);
+        assertThat(saved.getValue().costUsd()).isEqualByComparingTo("0.0000001");
+    }
+
+    @Test
+    void embeddingNeedsAProviderAndBudget() {
+        assertThatThrownBy(() -> gateway(null).embed(EMBED, List.of("x")))
+                .isInstanceOfSatisfying(DomainException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.AI_DISABLED));
+        spent("10");
+        assertThatThrownBy(() -> gateway(provider).embed(EMBED, List.of("x")))
+                .isInstanceOfSatisfying(DomainException.class,
+                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.AI_BUDGET_REACHED));
+        assertThat(provider.embedded()).isEmpty();
+    }
+
+    @Test
+    void aFailedEmbeddingIsRecordedAndRethrown() {
+        provider.failEmbeddings();
+        assertThatThrownBy(() -> gateway(provider).embed(EMBED, List.of("x"))).isInstanceOf(AiUnavailableException.class);
+        var saved = ArgumentCaptor.forClass(AiInteraction.class);
+        verify(ledger).record(saved.capture());
+        assertThat(saved.getValue().outcome()).isEqualTo(AiOutcome.FAILED);
     }
 }

@@ -159,7 +159,7 @@ class PoemTools {
                 found.size() == 1 ? "1 poem" : found.size() + " poems");
     }
 
-    private static Map<String, Object> row(PoemBrief poem) {
+    static Map<String, Object> row(PoemBrief poem) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("id", poem.id());
         row.put("title", poem.title().isEmpty() ? "(untitled)" : poem.title());
