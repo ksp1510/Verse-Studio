@@ -29,8 +29,15 @@ public class ToolRegistry {
         this.json = json;
     }
 
-    public List<AiTool> definitions() {
-        return tools.values().stream().map(CompanionTool::definition).toList();
+    /** The tools offered to the model for this writer now. */
+    public List<AiTool> definitions(String userId) {
+        return tools.values().stream().filter(tool -> tool.offered(userId)).map(CompanionTool::definition).toList();
+    }
+
+    /** What the conversation's record keeps of a call's arguments. */
+    public String recorded(AiItem.ToolCall call) {
+        CompanionTool tool = tools.get(call.name());
+        return tool == null ? call.arguments() : tool.recorded(call.arguments());
     }
 
     /** The waiting line for the writer, before running. */
@@ -47,14 +54,14 @@ public class ToolRegistry {
     }
 
     /** Never throws for a bad call: the model gets an error result and can try again. */
-    public Ran run(String userId, AiItem.ToolCall call) {
+    public Ran run(ToolContext context, AiItem.ToolCall call) {
         String label = label(call);
         CompanionTool tool = tools.get(call.name());
-        if (tool == null) {
+        if (tool == null || !tool.offered(context.userId())) {
             return error(call, label, "There is no tool called '" + call.name() + "'.");
         }
         try {
-            ToolOutcome outcome = tool.run(userId, arguments(call));
+            ToolOutcome outcome = tool.run(context, arguments(call));
             return new Ran(label, new AiItem.ToolResult(call.callId(), json.writeValueAsString(outcome.result())),
                     outcome);
         } catch (ToolArguments.Invalid ex) {

@@ -7,6 +7,9 @@ import com.versestudio.companion.domain.ConversationContext;
 import com.versestudio.companion.domain.ConversationMessage;
 import com.versestudio.companion.domain.MessageRole;
 import com.versestudio.companion.domain.Reference;
+import com.versestudio.memory.application.MemoryService;
+import com.versestudio.memory.domain.Memory;
+import com.versestudio.memory.domain.MemoryKind;
 import com.versestudio.poems.application.PoetryQueryService;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -17,7 +20,9 @@ import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +39,8 @@ public class ContextAssembler {
 
     /** About 10–15k tokens of history; older turns are dropped first. */
     static final int HISTORY_CHARS = 40_000;
+    /** About 2k tokens of memories (ADR 0006 §4); the newest are kept. */
+    static final int MEMORY_CHARS = 8_000;
     private static final int COLLECTIONS_LISTED = 30;
 
     /** What the model is given, and which items were included as context. */
@@ -42,13 +49,16 @@ public class ContextAssembler {
 
     private final PoetryQueryService poems;
     private final CollectionQueryService collections;
+    private final MemoryService memories;
     private final JsonMapper json;
     private final Clock clock;
     private final String rules;
 
-    public ContextAssembler(PoetryQueryService poems, CollectionQueryService collections, JsonMapper json, Clock clock) {
+    public ContextAssembler(PoetryQueryService poems, CollectionQueryService collections, MemoryService memories,
+                            JsonMapper json, Clock clock) {
         this.poems = poems;
         this.collections = collections;
+        this.memories = memories;
         this.json = json;
         this.clock = clock;
         try {
@@ -80,6 +90,7 @@ public class ContextAssembler {
             shelf.forEach(c -> instructions.append("  - ").append(c.id()).append(": ")
                     .append(c.title().isEmpty() ? "(untitled)" : c.title()).append('\n'));
         }
+        instructions.append(memorySection(memories.forCompanion(userId)));
         current(userId, context, instructions, references);
         return new Assembled(instructions.toString(), input(history, message), references);
     }
@@ -114,6 +125,29 @@ public class ContextAssembler {
                 }, () -> out.append("It was opened from a collection that no longer exists.\n"));
             }
         }
+    }
+
+    /**
+     * What the writer has asked the companion to remember, grouped by kind, newest first
+     * within the budget; empty when there's nothing (or memory is off).
+     */
+    static String memorySection(List<Memory> remembered) {
+        if (remembered.isEmpty()) {
+            return "";
+        }
+        Map<MemoryKind, List<String>> byKind = new EnumMap<>(MemoryKind.class);
+        int used = 0;
+        for (Memory memory : remembered) { // newest first
+            String line = "- [" + memory.kind().label() + "] " + memory.text().replace('\n', ' ') + "\n";
+            used += line.length();
+            if (used > MEMORY_CHARS) {
+                break;
+            }
+            byKind.computeIfAbsent(memory.kind(), k -> new ArrayList<>()).add(line);
+        }
+        StringBuilder out = new StringBuilder("\n# What the writer has asked you to remember\n\n");
+        byKind.values().forEach(lines -> lines.forEach(out::append));
+        return out.toString();
     }
 
     /** Newest history that fits the budget, oldest first, then the new message. */

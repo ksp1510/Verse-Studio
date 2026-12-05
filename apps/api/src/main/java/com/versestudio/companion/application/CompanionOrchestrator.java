@@ -11,6 +11,7 @@ import com.versestudio.ai.application.AiUsage;
 import com.versestudio.ai.application.ModelTier;
 import com.versestudio.ai.domain.AiPurpose;
 import com.versestudio.common.error.DomainException;
+import com.versestudio.companion.application.tools.ToolContext;
 import com.versestudio.companion.application.tools.ToolRegistry;
 import com.versestudio.companion.domain.Conversation;
 import com.versestudio.companion.domain.ConversationMessage;
@@ -126,7 +127,7 @@ public class CompanionOrchestrator {
         for (int round = 1; round <= MAX_ROUNDS; round++) {
             boolean lastRound = round == MAX_ROUNDS;
             var modelRequest = new AiRequest(assembled.instructions(), input,
-                    lastRound ? List.of() : tools.definitions(), properties.maxOutputTokens());
+                    lastRound ? List.of() : tools.definitions(userId), properties.maxOutputTokens());
             AiTurn turn = gateway.respond(new AiCall(userId, conversationId, AiPurpose.CONVERSATION_TURN, tier),
                     modelRequest, separated(reply, listener));
             usage = usage.plus(turn.usage());
@@ -137,9 +138,9 @@ public class CompanionOrchestrator {
             input.addAll(turn.output());
             for (AiItem.ToolCall call : turn.toolCalls()) {
                 listener.onTool(tools.label(call));
-                ToolRegistry.Ran ran = tools.run(userId, call);
+                ToolRegistry.Ran ran = tools.run(new ToolContext(userId, conversationId), call);
                 input.add(ran.result());
-                toolUses.add(new ToolUse(call.name(), call.arguments(), ran.outcome().summary()));
+                toolUses.add(new ToolUse(call.name(), tools.recorded(call), ran.outcome().summary()));
                 ran.outcome().references().forEach(r -> references.putIfAbsent(key(r), r));
             }
         }

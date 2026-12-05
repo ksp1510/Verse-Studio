@@ -14,7 +14,11 @@ import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import com.versestudio.ai.application.AiItem;
 import com.versestudio.ai.application.FakeAiProvider;
+import com.versestudio.ai.application.AiTool;
 import com.versestudio.ai.application.ModelTier;
+import com.versestudio.companion.infrastructure.MessageRepository;
+import com.versestudio.memory.application.MemoryService;
+import com.versestudio.memory.domain.MemoryKind;
 import com.versestudio.support.IntegrationTest;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -33,6 +37,10 @@ class CompanionIT extends IntegrationTest {
 
     @Autowired
     private FakeAiProvider ai;
+    @Autowired
+    private MemoryService memories;
+    @Autowired
+    private MessageRepository messageRepository;
 
     private Session owner;
     /** A word no other test uses, so searches find only this test's poems. */
@@ -48,6 +56,15 @@ class CompanionIT extends IntegrationTest {
     @AfterEach
     void companionBackOn() throws Exception {
         perform(put("/api/v1/companion/settings").content("{\"enabled\":true}"));
+        perform(put("/api/v1/memory/settings").content("{\"memoryEnabled\":true}"));
+    }
+
+    private String userId() throws Exception {
+        return json(perform(get("/api/v1/auth/me"))).read("$.data.id");
+    }
+
+    private static List<String> toolNames(FakeAiProvider.Received received) {
+        return received.request().tools().stream().map(AiTool::name).toList();
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
@@ -387,5 +404,79 @@ class CompanionIT extends IntegrationTest {
                 .andExpect(jsonPath("$.data.aiExcluded").value(true));
         perform(get("/api/v1/sync/changes")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.poems[?(@.id == '" + id + "')].aiExcluded").value(true));
+    }
+
+    @Test
+    void rememberedMemoriesShapeEveryConversationWhileMemoryIsOn() throws Exception {
+        perform(delete("/api/v1/memory/memories?confirm=FORGET_EVERYTHING"));
+        perform(post("/api/v1/memory/memories")
+                .content("{\"kind\":\"PREFERENCE\",\"text\":\"Wants blunt feedback " + word + "\"}"))
+                .andExpect(status().isCreated());
+        memories.suggest(userId(), "elsewhere", MemoryKind.STYLE, "Pending " + word);
+        String id = conversation(null);
+
+        ai.reply("Noted.").reply("Feedback");
+        send(id, "How should you talk to me?", null);
+        var turn = ai.received().getFirst();
+        assertThat(turn.request().instructions())
+                .contains("# What the writer has asked you to remember")
+                .contains("- [Preferences] Wants blunt feedback " + word)
+                .doesNotContain("Pending " + word);
+        assertThat(toolNames(turn)).contains("suggest_memory");
+
+        // Switched off: kept, but neither sent nor suggested.
+        perform(put("/api/v1/memory/settings").content("{\"memoryEnabled\":false}")).andExpect(status().isOk());
+        ai.reset();
+        ai.reply("Fine.");
+        send(id, "And now?", null);
+        var off = ai.received().getFirst();
+        assertThat(off.request().instructions()).doesNotContain("blunt feedback").doesNotContain("# What the writer has asked you to remember");
+        assertThat(toolNames(off)).doesNotContain("suggest_memory").contains("search_poems");
+    }
+
+    @Test
+    void suggestsAMemoryThatWaitsForTheWriter() throws Exception {
+        perform(delete("/api/v1/memory/memories?confirm=FORGET_EVERYTHING"));
+        String id = conversation(null);
+        String call = "{\"kind\":\"PROJECT\",\"text\":\"Working on a monsoon chapbook " + word + "\"}";
+        ai.callTools(new AiItem.ToolCall("m1", "suggest_memory", call))
+                .reply("I've suggested remembering your chapbook.")
+                .reply("Chapbook");
+
+        DocumentContext done = last(send(id, "I'm putting together a monsoon chapbook.", null)).data();
+
+        assertThat(done.read("$.reply.toolUses[0].name", String.class)).isEqualTo("suggest_memory");
+        assertThat(done.read("$.reply.toolUses[0].summary", String.class)).isEqualTo("suggested a memory");
+        assertThat(ai.received().get(1).request().input()).anySatisfy(item -> assertThat(item)
+                .isInstanceOfSatisfying(AiItem.ToolResult.class, r -> assertThat(r.output()).contains("\"suggested\":true")));
+        perform(get("/api/v1/memory/memories?status=SUGGESTED&conversationId=" + id))
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].text").value("Working on a monsoon chapbook " + word))
+                .andExpect(jsonPath("$.data[0].kind").value("PROJECT"));
+        // Not remembered yet, and the conversation's record keeps the kind, not the words.
+        perform(get("/api/v1/memory/memories")).andExpect(jsonPath("$.data.length()").value(0));
+        String reply = done.read("$.reply.id", String.class);
+        assertThat(messageRepository.findById(reply).orElseThrow().toolUses().getFirst().arguments())
+                .isEqualTo("{\"kind\":\"PROJECT\"}");
+
+        // The same again is refused, with the reason for the model.
+        ai.reset();
+        ai.callTools(new AiItem.ToolCall("m2", "suggest_memory", call)).reply("It's already waiting for you.");
+        send(id, "Remember my chapbook.", null);
+        assertThat(ai.received().get(1).request().input()).anySatisfy(item -> assertThat(item)
+                .isInstanceOfSatisfying(AiItem.ToolResult.class, r -> assertThat(r.output()).contains("already suggested")));
+    }
+
+    @Test
+    void cannotSuggestWhileMemoryIsOff() throws Exception {
+        perform(put("/api/v1/memory/settings").content("{\"memoryEnabled\":false}"));
+        String id = conversation(null);
+        ai.callTools(new AiItem.ToolCall("m1", "suggest_memory", "{\"kind\":\"STYLE\",\"text\":\"Rain " + word + "\"}"))
+                .reply("I can't.").reply("Rain");
+        send(id, "Remember that I love rain.", null);
+        assertThat(ai.received().get(1).request().input()).anySatisfy(item -> assertThat(item)
+                .isInstanceOfSatisfying(AiItem.ToolResult.class, r -> assertThat(r.output()).contains("no tool called")));
+        perform(get("/api/v1/memory/memories?status=SUGGESTED&conversationId=" + id))
+                .andExpect(jsonPath("$.data.length()").value(0));
     }
 }

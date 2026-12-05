@@ -111,7 +111,7 @@ Status for the Memory page: `searchable` (embedded and visible), `waiting` (visi
 ## Delivery slices
 
 1. This ADR and the PRD; the memory module: domain, service, API, settings, audit; integration tests. **Done.**
-2. Memories in the companion: context section, `ToolContext`, `suggest_memory`, instructions; tests.
+2. Memories in the companion: context section, `ToolContext`, `suggest_memory`, instructions; tests. **Done.**
 3. Embeddings: provider, gateway, `poem_embeddings`, indexer, `SemanticSearch`, the two meaning tools, status; tests.
 4. Web: Memory page and suggestion cards; user guide.
 5. Evaluation with the real models; README and roadmap; phase 5 Done.
