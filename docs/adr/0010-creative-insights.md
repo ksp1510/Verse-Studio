@@ -45,7 +45,7 @@ The data is already in MongoDB: poems (`writtenAt`, `updatedAt`, status, languag
 ## Delivery slices
 
 1. PRD and ADR; engagement on posts (API, post editor, Publishing Manager); tests. **Done.**
-2. The insights endpoint: everything but *Noticed*; tests.
+2. The insights endpoint: everything but *Noticed*; tests. **Done.**
 3. *Noticed* and the reflection; tests.
 4. Web: the Insights page; user guide.
 5. Browser check, reflection in the evaluation; README; phase 9 done.

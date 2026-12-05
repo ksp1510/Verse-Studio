@@ -252,3 +252,9 @@ Posts prepared for Instagram; the writer posts them by hand. Hashtags are stored
 | POST | `/api/v1/publishing/captions` | `{poemId, designId?, kind?}` → `{caption, hashtags}` from the everyday model, told which lines the design shows. Hashtags cleaned (no `#`, spaces and hyphens become `_`, invalid and duplicate dropped, at most 20); a caption too long is cut at a word. Nothing stored. Companion off: `AI_DISABLED`; a poem kept away: 404. |
 
 Deleting a design removes it from its posts (approved ones return to Draft); deleting a poem permanently deletes its posts.
+
+## Insights (ADR 0010)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/v1/insights?zone=Area/City` | Computed on request from the writer's poems outside the trash (without their text), versions, collections and posts. Days, months and parts of the day are in `zone` (an IANA time zone; default UTC; unknown: `VALIDATION_FAILED`). Returns `totals`, `activity` (365 days, `currentStreak`, `longestStreak`), `months` (12), `rhythm` (`counts[weekday][part]`, Monday first; night, morning, afternoon, evening), `languages`, `tags` (top 15, with `rising`), `collections`, `publishing` (posted, engagement totals, `top`, averages `byLanguage` and `byKind`), `timeline` (milestones) and `noticed`. |
