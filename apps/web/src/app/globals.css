@@ -20,6 +20,8 @@
   --accent: #7a3e2b;
   --accent-foreground: #ffffff;
   --danger: #a12622;
+  --success: #2f6b3f;
+  --warning: #8a5a00;
   color-scheme: light;
 }
 
@@ -33,6 +35,8 @@
     --accent: #d98c6e;
     --accent-foreground: #151412;
     --danger: #f07a72;
+    --success: #7fc99a;
+    --warning: #e6b35c;
     color-scheme: dark;
   }
 }
@@ -46,6 +50,8 @@
   --accent: #8a5654;
   --accent-foreground: #ffffff;
   --danger: #a12622;
+  --success: #2f6b3f;
+  --warning: #8a5a00;
   color-scheme: light;
 }
 
@@ -58,6 +64,8 @@
   --accent: #4a6650;
   --accent-foreground: #ffffff;
   --danger: #a12622;
+  --success: #2f6b3f;
+  --warning: #8a5a00;
   color-scheme: light;
 }
 
@@ -70,6 +78,8 @@
   --accent: #86481d;
   --accent-foreground: #ffffff;
   --danger: #9a281c;
+  --success: #2f6b3f;
+  --warning: #8a5a00;
   color-scheme: light;
 }
 
@@ -82,6 +92,8 @@
   --accent: #d98c6e;
   --accent-foreground: #151412;
   --danger: #f07a72;
+  --success: #7fc99a;
+  --warning: #e6b35c;
   color-scheme: dark;
 }
 
@@ -94,6 +106,8 @@
   --accent: #8fb3ff;
   --accent-foreground: #0f1420;
   --danger: #f28b82;
+  --success: #7fc99a;
+  --warning: #e6b35c;
   color-scheme: dark;
 }
 
@@ -106,6 +120,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "Noto Serif Gujarati", "Noto Serif Devanagari", serif;
 }

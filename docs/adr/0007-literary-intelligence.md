@@ -61,7 +61,7 @@ The companion ([ADR 0005](0005-companion-foundation.md), [ADR 0006](0006-memory.
 1. PRD and ADR; structured replies; the `literary` module with analysis; tests. **Done.**
 2. Proposals: domain, tools, endpoints, `BEFORE_COMPANION` versions, instructions; tests. **Done.**
 3. Inspiration: service, endpoint; tests. **Done.**
-4. Web: analysis panel, proposal cards with diff, translate buttons, Inspiration page; user guide.
+4. Web: analysis panel, proposal cards with diff, translate buttons, Inspiration page; user guide. **Done.**
 5. Evaluation on the real models; README; phase 6 done.
 
 ## Consequences

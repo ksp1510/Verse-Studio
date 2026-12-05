@@ -13,6 +13,7 @@ import {
 import { setPendingMessage } from "@/lib/companion/pending";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { useOnline } from "@/lib/offline/provider";
+import type { ProposalsProps } from "@/components/literary/proposals";
 import { ConversationThread } from "./conversation-view";
 import { MessageBox } from "./message-box";
 
@@ -27,7 +28,27 @@ interface Props {
   prepare: () => Promise<string>;
   /** The server id, when already known (to find earlier conversations). */
   serverId?: string;
+  /** The poem's language, so Translate offers only the others. */
+  language?: string | null;
+  /** After the writer applies one of the companion's proposals here. */
+  onApplied?: ProposalsProps["onApplied"];
   onClose: () => void;
+}
+
+const TRANSLATE_INTO = [
+  { code: "en", name: "English" },
+  { code: "gu", name: "Gujarati" },
+  { code: "hi", name: "Hindi" },
+];
+
+/** Translate buttons for a poem (PRD LIT-08): a translation is proposed as a new poem. */
+export function translateSuggestions(language: string | null | undefined): Suggestion[] {
+  return TRANSLATE_INTO.filter((l) => l.code !== language).map((l) => ({
+    label: `Translate into ${l.name}`,
+    message:
+      `Translate this poem into ${l.name} and propose it as a new poem. Keep its meaning, images and line structure ` +
+      "as closely as the language allows, and tell me briefly about any choices you had to make.",
+  }));
 }
 
 /** One-click requests: a short label, and the fuller message it sends (the label itself when it's enough). */
@@ -81,6 +102,12 @@ export const SUGGESTIONS: Record<Props["type"], Suggestion[]> = {
         "a single word), each with a line on why.",
     },
     { label: "Which of my other poems is it closest to?" },
+    {
+      label: "Propose a tighter version",
+      message:
+        "Propose a tighter revision of this poem that I can apply: cut what isn't needed and sharpen weak words, " +
+        "but keep my voice, images and line breaks wherever you can.",
+    },
   ],
   COLLECTION: [
     { label: "Review this collection" },
@@ -104,7 +131,7 @@ export const SUGGESTIONS: Record<Props["type"], Suggestion[]> = {
  * "Ask the companion" beside the poem or collection editor (ADR 0005 §9): the latest
  * conversation about this item, or a new one started with the first message.
  */
-export function CompanionPanel({ type, name, prepare, serverId, onClose }: Props) {
+export function CompanionPanel({ type, name, prepare, serverId, language, onApplied, onClose }: Props) {
   const online = useOnline();
   const status = useCompanionStatus();
   const queryClient = useQueryClient();
@@ -170,14 +197,21 @@ export function CompanionPanel({ type, name, prepare, serverId, onClose }: Props
           <p className="text-sm text-muted" role="status">Opening…</p>
         ) : conversationId ? (
           // Each send first saves and syncs the editor, so the companion reads the latest text.
-          <ConversationThread key={conversationId} id={conversationId} beforeSend={async () => void (await prepare())} compact />
+          <ConversationThread
+            key={conversationId}
+            id={conversationId}
+            beforeSend={async () => void (await prepare())}
+            beforeApply={async () => void (await prepare())}
+            onApplied={onApplied}
+            compact
+          />
         ) : (
           <>
             <p className="text-sm text-muted">
               Ask about {label}. The companion reads it as it is now, and can look at the rest of your library too.
             </p>
             <div className="flex flex-wrap gap-2" aria-label="Suggestions">
-              {SUGGESTIONS[type].map((s) => (
+              {[...SUGGESTIONS[type], ...(type === "POEM" ? translateSuggestions(language) : [])].map((s) => (
                 <button
                   key={s.label}
                   type="button"

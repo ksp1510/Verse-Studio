@@ -10,6 +10,7 @@ export const versionKindLabels: Record<VersionKind, string> = {
   AUTO: "Autosaved",
   MANUAL: "Saved",
   BEFORE_RESTORE: "Before restore",
+  BEFORE_COMPANION: "Before the companion's edit",
   CONFLICT: "From another tab or device",
 };
 

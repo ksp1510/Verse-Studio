@@ -3,8 +3,10 @@
 import { useMemo } from "react";
 import { ApiError } from "@/lib/api/client";
 import { deleteCollection } from "@/lib/collections/api";
+import { applyProposal as applyProposalOnServer, type Proposal } from "@/lib/literary/api";
 import {
   deletePoemForever,
+  getPoem as getPoemFromServer,
   restoreVersion as restoreVersionOnServer,
   type Poem,
   type PoemDraft,
@@ -121,6 +123,26 @@ export function makeStudio(engine: SyncEngine) {
       const poem = await restoreVersionOnServer(local.id, versionId, local.revision);
       await engine.remember({ ...poem, clientId: local.clientId });
       return poem;
+    },
+
+    /**
+     * Applies something the companion proposed (ADR 0007 §4), on the server. A revision is
+     * applied to the poem as this browser last sent it, then the new text is kept locally;
+     * a new poem arrives with the next sync. Returns the id of the poem changed or created.
+     */
+    async applyProposal(proposal: Proposal): Promise<string> {
+      if (proposal.kind === "REVISION" && proposal.poemId) {
+        await syncedFirst(proposal.poemId);
+        const local = await engine.getPoem(proposal.poemId);
+        if (!local) throw notFound("Poem");
+        await applyProposalOnServer(proposal.id, local.revision);
+        const poem = await getPoemFromServer(local.id);
+        await engine.remember({ ...poem, clientId: local.clientId });
+        return local.id;
+      }
+      const applied = await applyProposalOnServer(proposal.id);
+      await engine.sync();
+      return applied.resultPoemId ?? "";
     },
 
     // ---- collections ----

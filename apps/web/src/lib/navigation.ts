@@ -25,7 +25,7 @@ export const navigation: NavGroup[] = [
       { label: "Writing Studio", href: "/write", phase: 1, description: "Editor, autosave, versions and the AI panel." },
       { label: "Poetry Library", href: "/library", phase: 1, description: "Search, filters, status, tags and poem details." },
       { label: "Collections", href: "/collections", phase: 2, description: "Sections, ordered poems, manuscript preview and export." },
-      { label: "Inspiration", href: "/inspiration", phase: 6, description: "Themes, prompts, metaphors and saved inspiration." },
+      { label: "Inspiration", href: "/inspiration", phase: 6, description: "Writing prompts drawn from your own poems." },
       { label: "Design Studio", href: "/design", phase: 7, description: "Canvas, typography, brand controls and export." },
     ],
   },

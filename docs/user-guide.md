@@ -16,8 +16,9 @@ What the app can do today and how to use it. This guide is updated with every ph
 10. [Working offline and on more than one device](#10-working-offline-and-on-more-than-one-device)
 11. [Appearance](#11-appearance)
 12. [Memory](#12-memory)
-13. [Privacy and your data](#13-privacy-and-your-data)
-14. [Coming next](#14-coming-next)
+13. [Analysis, revisions and Inspiration](#13-analysis-revisions-and-inspiration)
+14. [Privacy and your data](#14-privacy-and-your-data)
+15. [Coming next](#15-coming-next)
 
 **Getting around.** The sidebar on the left lists every page, with the sync status and *Sign out* at the bottom. On a phone or a narrow window it's tucked away: tap **Menu** at the top right to open it, and choose a page (or press **Escape**) to close it again. The light beside *Menu* is the sync status. The browser tab shows the name of the poem or collection you have open. Keyboard users: the first **Tab** on any page shows *Skip to content*, which jumps past the sidebar.
 
@@ -35,7 +36,7 @@ Verse Studio has one account: yours. Open http://localhost:3000 and sign in with
 
 **Where:** *Companion → Home* (the page you land on) and *Companion → Conversations*.
 
-The companion is an assistant that knows your library. Ask it about your poems and collections and it looks them up before answering: it searches, reads poems, opens collections, then replies, quoting your lines exactly and linking what it looked at. It can't change anything; it only reads.
+The companion is an assistant that knows your library. Ask it about your poems and collections and it looks them up before answering: it searches, reads poems, opens collections, then replies, quoting your lines exactly and linking what it looked at. It never changes anything itself: it can propose revisions and new poems, which you apply (see [section 13](#13-analysis-revisions-and-inspiration)).
 
 **Home**
 
@@ -64,6 +65,7 @@ In the poem editor or a collection, click **Ask the companion** (top right). A p
   - **Strongest and weakest lines**, **Check my line breaks**, **Does the ending land?**
   - **Read it as a stranger:** how it reads to someone seeing it for the first time.
   - **Suggest a few titles** (five, in different styles), *What's working in this poem?* and *Which of my other poems is it closest to?*
+  - **Propose a tighter version:** a revision you can apply, and **Translate into …** for the other two languages, proposed as a new poem (see [section 13](#13-analysis-revisions-and-inspiration)).
 
   For a collection: *Review this collection*, *Is the order working?*, *Which poem feels out of place?*, *What ties these poems together?*, *Suggest a title* and *Strongest opening and closing*.
 - A score is the companion's opinion, not a measurement. To get feedback in a particular shape every time, without clicking, add it as a *Preferences* memory (see [Memory](#12-memory)).
@@ -85,7 +87,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
 - It finds poems both by their words and by what they're about, so it can find poems on a theme even when they never use the word, in any of your languages (see [Memory](#12-memory)). If it still can't find something, try naming the poem or a word from it.
 - It remembers what you've asked it to, across conversations, and may suggest remembering something you tell it (see [Memory](#12-memory)).
-- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#13-privacy-and-your-data).
+- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#14-privacy-and-your-data).
 - It runs only when the server has an OpenAI key. A typical answer costs about a third of a US cent, and reviewing a collection about 1.5 cents. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
@@ -99,6 +101,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **Language:** English, ગુજરાતી (Gujarati) or हिन्दी (Hindi). This sets the right fonts, spellcheck and screen-reader voice.
 - **Tags:** type a tag and press **Enter** or **,**. **Backspace** in an empty tag box removes the last one. Tags are stored in lower case.
 - **Keep away from the companion** (under the tags) hides the poem from the companion (see [section 2](#2-companion)).
+- **Analysis** (top right) gives a close reading of the poem with an originality score and title ideas (see [section 13](#13-analysis-revisions-and-inspiration)).
 - **Ask the companion** (top right) talks about this poem in a side panel (see [section 2](#2-companion)).
 - The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)) and **Move to trash**.
 - **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 7](#7-collections)).
@@ -112,6 +115,7 @@ Open **Versions** in the editor to see the poem's history.
 | **Autosaved** | Automatically while you write, at most every 10 minutes, when the text has changed. |
 | **Saved** | When you type an optional name (such as "sent to workshop") at the top of the panel and click **Save**. |
 | **Before restore** | Just before you restore an older version, so restoring is never destructive. |
+| **Before the companion's edit** | Just before you apply a revision the companion proposed. |
 | **From another tab or device** | When two places edited the poem at once; the other copy is kept here (see [section 10](#10-working-offline-and-on-more-than-one-device)). |
 
 Click a version to read it, then **Restore this version** to make it the current text.
@@ -273,20 +277,61 @@ The companion can find your poems by what they're about, not only by their words
 - **Download memories** saves them as a file (`verse-studio-memories.json`).
 - **Forget everything** deletes every memory and suggestion, and what was stored to find your poems by meaning, after asking you to confirm. It can't be undone. Your poems and conversations aren't touched. (Meaning search rebuilds itself from your poems while the companion is on.)
 
-## 13. Privacy and your data
+## 13. Analysis, revisions and Inspiration
+
+All of these need a connection and the companion switched on, and count toward its monthly budget. Poems kept away from the companion can't be analysed, revised or used for prompts.
+
+**Analysis**
+
+In the poem editor, click **Analysis** (top right). The first time, click **Analyse this poem**; it takes up to half a minute. You get:
+
+- what the poem does, in two or three sentences;
+- **Originality** as a score out of 10, with the reason;
+- the **strongest line** and why, and notes on its **imagery**, **sound**, **form** and **tone**, each tied to lines from the poem;
+- up to three light-touch things **to work on**;
+- three **title ideas**: **Use** puts one in the title box (Versions still has the old one).
+
+Every quote is checked against your poem; anything the companion "quoted" that isn't really there is left out. The analysis is kept: opening the panel again shows it at no cost. Once you change the poem's title or lines, the panel says so and offers **Analyse again**. An analysis uses the companion's deeper model and costs about two US cents. Like a score from a friend, it's an opinion, not a measurement.
+
+**Revisions you apply**
+
+Ask the companion to edit, tighten, shorten, fix or rewrite a poem (or say yes to edits it suggested), and it **proposes** a revised version. The proposal appears under its reply:
+
+- the changes marked line by line: removed lines struck through, added lines highlighted, and a new title if you asked for one;
+- a note on what changed;
+- **Apply** replaces the poem's title and text with the proposal. The text it replaced is kept in Versions as *Before the companion's edit*, so you can always go back. In the editor's panel, the editor shows the new text straight away.
+- **Dismiss** throws it away. Doing nothing leaves it waiting in the conversation.
+
+If you've edited the poem since the proposal was made, the card says so: applying would replace your newer text (which is still kept in Versions). Ask again for a proposal based on your latest text if you'd rather. A newer proposal for the same poem in the same conversation replaces the older one. The companion never changes a poem by itself.
+
+**Translations and new poems**
+
+In a poem's companion panel, **Translate into English**, **Gujarati** or **Hindi** (the poem's own language is left out) asks for a translation. Translations, variations and drafts you ask for are proposed as **new poems**, never as replacements: **Save as a new poem** adds it to your library as a draft in the right language, and links to it. The original stays exactly as it was. **Propose a tighter version** is another one-click request in the panel.
+
+**Inspiration**
+
+**Where:** *Create → Inspiration*.
+
+**Give me prompts** asks for six writing prompts drawn from your own poems: two or three themes you keep returning to, approached from a new angle; a form that might suit you; a draft worth another look; and one wildcard. If you write in more than one language, some prompts are in each. They're based on your recent poems, older drafts, tags and languages, and what you've asked the companion to remember.
+
+- **Start writing** opens a new poem with the prompt shown above it; **Dismiss** hides the prompt (it isn't saved in the poem).
+- **Open the poem** (on a *Revisit* prompt) opens the draft it suggests returning to.
+- **New prompts** makes a fresh set. The last set stays on the page, so coming back costs nothing. A set costs well under one US cent.
+
+## 14. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
 - An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
 - **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Poems marked *Keep away from the companion* are never sent, and you can switch the companion off entirely in Settings. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
 - **Memory:** your remembered memories are sent to OpenAI with each message while *Use memories* is on. To find poems by meaning, each poem's title, tags and lines are sent to OpenAI's embedding service, and the resulting numbers are stored in your database. Kept-away and trashed poems are never sent. The audit log records memory changes by kind, never their words.
+- **Analysis, revisions and prompts** send the poem (or, for prompts, your recent poems' titles and opening lines, tags and remembered memories) to OpenAI in the same way. Analyses, proposals and the last few sets of prompts are kept in your database; a conversation's proposals are deleted with it.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 14. Coming next
+## 15. Coming next
 
 | Phase | What it adds |
 | --- | --- |
-| 6 | Literary intelligence and Inspiration |
 | 7 | Design Studio: poems as designed images |
 | 8 | Publishing Manager and Content Calendar |
 | 9 | Creative Insights |

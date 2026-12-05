@@ -4,7 +4,7 @@ import type { Page } from "@/lib/api/types";
 /** Mirrors com.versestudio.poems.domain.PoemStatus. */
 export type PoemStatus = "DRAFT" | "REVISING" | "FINISHED";
 
-export type VersionKind = "AUTO" | "MANUAL" | "BEFORE_RESTORE" | "CONFLICT";
+export type VersionKind = "AUTO" | "MANUAL" | "BEFORE_RESTORE" | "CONFLICT" | "BEFORE_COMPANION";
 
 export type PoemSort = "updated" | "written" | "title";
 

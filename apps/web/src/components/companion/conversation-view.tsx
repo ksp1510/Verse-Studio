@@ -17,6 +17,7 @@ import {
   type Reference,
 } from "@/lib/companion/api";
 import { takePendingMessage } from "@/lib/companion/pending";
+import { Proposals, type ProposalsProps } from "@/components/literary/proposals";
 import { MemorySuggestions } from "@/components/memory/memory-suggestions";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { useTurn, type Turn } from "@/lib/companion/use-turn";
@@ -64,7 +65,7 @@ function useConversation(id: string) {
   });
 }
 
-interface ThreadProps {
+interface ThreadProps extends Pick<ProposalsProps, "beforeApply" | "onApplied"> {
   id: string;
   /** Runs before each message is sent (the editor saves and syncs first). */
   beforeSend?: () => Promise<void>;
@@ -75,7 +76,7 @@ interface ThreadProps {
 }
 
 /** The messages, the reply being written, and the message box: the full page and the editors' panel. */
-export function ConversationThread({ id, beforeSend, autoFocus, stickyBox, compact }: ThreadProps) {
+export function ConversationThread({ id, beforeSend, autoFocus, stickyBox, compact, beforeApply, onApplied }: ThreadProps) {
   const detail = useConversation(id);
   const status = useCompanionStatus();
   const { turn, busy, send, retry, dismiss } = useTurn(id, beforeSend);
@@ -129,6 +130,7 @@ export function ConversationThread({ id, beforeSend, autoFocus, stickyBox, compa
       {saved.length === 0 && !turn && !compact && (
         <p className="text-muted">Ask anything about your poems and collections. The companion looks things up before it answers.</p>
       )}
+      <Proposals conversationId={id} beforeApply={beforeApply} onApplied={onApplied} />
       <MemorySuggestions conversationId={id} />
       <div ref={bottom} />
       <div className={stickyBox ? "sticky bottom-4" : undefined}>

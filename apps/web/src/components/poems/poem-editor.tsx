@@ -26,6 +26,8 @@ import { Autosaver, type SaveStatus } from "@/lib/poems/autosaver";
 import { displayTitle, languages, relativeTime, statusLabels } from "@/lib/poems/format";
 import { countLines, countWords } from "@/lib/poems/text";
 import { TagInput } from "./tag-input";
+import { AnalysisPanel } from "@/components/literary/analysis-panel";
+import { clearPromptNote, type PromptNote, readPromptNote } from "@/lib/literary/prompt-note";
 import { VersionsPanel } from "./versions-panel";
 
 /** Reads the poem id from the URL; render inside <Suspense>. */
@@ -42,6 +44,7 @@ function PoemLoader({ id }: { id: string }) {
   const studio = useStudio();
   // Bumped to remount the editor with the latest text (after a restore, a conflict, or an edit from elsewhere).
   const [generation, setGeneration] = useState(0);
+  const [reopen, setReopen] = useState<EditorPanel>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const poem = useQuery({
     queryKey: poemKeys.detail(id),
@@ -79,10 +82,11 @@ function PoemLoader({ id }: { id: string }) {
     );
   }
 
-  /** Remounts the editor with the latest text. */
-  async function reload(message: string | null = null) {
+  /** Remounts the editor with the latest text, optionally with a side panel open. */
+  async function reload(message: string | null = null, panel: EditorPanel = null) {
     await poem.refetch();
     setNotice(message);
+    setReopen(panel);
     setGeneration((g) => g + 1);
   }
 
@@ -99,7 +103,7 @@ function PoemLoader({ id }: { id: string }) {
           </button>
         </div>
       )}
-      <PoemEditor key={generation} id={id} initial={poem.data} studio={studio} onReload={reload} />
+      <PoemEditor key={generation} id={id} initial={poem.data} studio={studio} onReload={reload} initialPanel={reopen} />
     </>
   );
 }
@@ -112,26 +116,31 @@ const statusText: Record<SaveStatus, string> = {
   conflict: "Not saved",
 };
 
+type EditorPanel = "versions" | "analysis" | "companion" | null;
+
 function PoemEditor({
   id,
   initial,
   studio,
   onReload,
+  initialPanel = null,
 }: {
   id: string;
   initial: LocalPoem;
   studio: Studio;
-  onReload: (notice?: string | null) => Promise<void>;
+  onReload: (notice?: string | null, panel?: EditorPanel) => Promise<void>;
+  initialPanel?: EditorPanel;
 }) {
   const router = useRouter();
   const sync = useOfflineSync();
   const [draft, setDraft] = useState<PoemDraft>(() => draftOf(initial));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
-  const [panel, setPanel] = useState<"versions" | "companion" | null>(null);
+  const [panel, setPanel] = useState<EditorPanel>(initialPanel);
   useDocumentTitle(displayTitle(draft.title));
   const versionsOpen = panel === "versions";
   const companionOpen = panel === "companion" && !draft.aiExcluded;
+  const analysisOpen = panel === "analysis" && !draft.aiExcluded;
   const online = useOnline();
   const [actionError, setActionError] = useState<string | null>(null);
   /** The text this editor last loaded or saved: saves are refused if the poem changed underneath it. */
@@ -196,6 +205,16 @@ function PoemEditor({
       window.removeEventListener("beforeunload", onBeforeUnload);
     };
   }, []);
+
+  /** Saves and syncs the editor's text, then gives the server id: for what the server reads (companion, analysis). */
+  async function onServer(): Promise<string> {
+    await saverRef.current?.flush();
+    const saved = saverRef.current?.currentStatus;
+    if (saved === "conflict" || saved === "error") {
+      throw new ApiError(409, "UNSAVED", "This poem has changes that couldn't be saved yet. Sort those out, then ask again.");
+    }
+    return studio.onServer(id);
+  }
 
   function change(patch: Partial<PoemDraft>) {
     const next = { ...draft, ...patch };
@@ -269,6 +288,16 @@ function PoemEditor({
               <button
                 type="button"
                 className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
+                aria-expanded={analysisOpen}
+                disabled={(!online || Boolean(draft.aiExcluded)) && !analysisOpen}
+                title={draft.aiExcluded ? "This poem is kept away from the companion" : online ? undefined : NEEDS_CONNECTION}
+                onClick={() => setPanel((open) => (open === "analysis" ? null : "analysis"))}
+              >
+                Analysis
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
                 aria-expanded={companionOpen}
                 disabled={(!online || Boolean(draft.aiExcluded)) && !companionOpen}
                 title={draft.aiExcluded ? "This poem is kept away from the companion" : online ? undefined : NEEDS_CONNECTION}
@@ -295,6 +324,8 @@ function PoemEditor({
               </button>
             </div>
           )}
+
+          <PromptNoteBox poemId={id} />
 
           <input
             aria-label="Title"
@@ -430,17 +461,29 @@ function PoemEditor({
           onRestored={() => onReload()}
         />
       )}
+      {analysisOpen && (
+        <AnalysisPanel
+          poemId={id}
+          prepare={onServer}
+          onUseTitle={(title) => change({ title })}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {companionOpen && (
         <CompanionPanel
           type="POEM"
           name={displayTitle(draft.title)}
           serverId={isLocalId(id) ? undefined : id}
+          language={draft.language}
           onClose={() => setPanel(null)}
-          prepare={async () => {
-            await saverRef.current?.flush();
-            const saved = saverRef.current?.currentStatus;
-            if (saved === "conflict" || saved === "error") throw new ApiError(409, "UNSAVED", "This poem has changes that couldn't be saved yet. Sort those out, then ask again.");
-            return studio.onServer(id);
+          prepare={onServer}
+          onApplied={(proposal, poemId) => {
+            if (proposal.kind !== "REVISION") return;
+            void studio.resolveId(id).then((serverId) => {
+              if (serverId === poemId) {
+                void onReload("Applied the companion's revision. The text it replaced is in Versions.", "companion");
+              }
+            });
           }}
         />
       )}
@@ -502,5 +545,36 @@ function TrashedPoem({
         {poem.body}
       </p>
     </article>
+  );
+}
+
+/** The prompt this poem was started from on the Inspiration page, until dismissed (PRD LIT-09). */
+function PromptNoteBox({ poemId }: { poemId: string }) {
+  // The editor only renders once the poem is read from this browser, so storage is there.
+  const [note, setNote] = useState<PromptNote | null>(() => readPromptNote(poemId));
+  if (!note) return null;
+  return (
+    <aside aria-label="Prompt" className="mb-6 rounded-lg border border-border bg-surface p-3 text-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium" dir="auto">
+            {note.title}
+          </p>
+          <p className="mt-1 text-muted" dir="auto">
+            {note.prompt}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="shrink-0 text-muted hover:underline"
+          onClick={() => {
+            clearPromptNote(poemId);
+            setNote(null);
+          }}
+        >
+          Dismiss
+        </button>
+      </div>
+    </aside>
   );
 }
