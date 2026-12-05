@@ -88,5 +88,6 @@ Secrets (database credentials, later OpenAI and AWS keys) live only in the envir
 | 0 | Foundation: skeletons, conventions, CI, authentication | Done |
 | 1 | Writing foundation: poems, editor, versions, library, search, exports, Diaro import | Done |
 | 2 | Collections: sections, ordered poems, manuscript preview and export | Done |
-| 3 | Offline sync: write without a connection, sync on reconnect | **In progress** |
-| 4–10 | Companion, memory, literary intelligence, design, publishing, insights, iOS | Planned |
+| 3 | Offline sync: write without a connection, sync on reconnect | Done |
+| 4 | Companion: conversation, recent work, suggestions | **In progress** |
+| 5–10 | Memory, literary intelligence, design, publishing, insights, iOS | Planned |

@@ -165,8 +165,7 @@ Verse Studio keeps a copy of your poems and collections in this browser so it ca
 
 | Phase | What it adds |
 | --- | --- |
-| 3 (in progress) | **Offline sync**: keep writing without a connection; changes sync when you're back online |
-| 4 | Companion: conversation, recent work, suggestions |
+| 4 (in progress) | **Companion**: conversation, recent work, suggestions |
 | 5 | Memory: what the companion knows about your work, under your control |
 | 6 | Literary intelligence and Inspiration |
 | 7 | Design Studio: poems as designed images |
