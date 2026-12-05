@@ -3,6 +3,7 @@ package com.versestudio.design.api;
 import com.versestudio.auth.application.VerseUserPrincipal;
 import com.versestudio.common.api.ApiResponse;
 import com.versestudio.design.application.DesignService;
+import com.versestudio.design.application.DesignSuggestionService;
 import com.versestudio.design.domain.Design;
 import com.versestudio.design.domain.DesignBrand;
 import com.versestudio.design.domain.DesignStyle;
@@ -90,10 +91,22 @@ public class DesignController {
         }
     }
 
-    private final DesignService designs;
+    public record SuggestRequest(@NotBlank String poemId) {
+    }
 
-    public DesignController(DesignService designs) {
+    private final DesignService designs;
+    private final DesignSuggestionService suggestions;
+
+    public DesignController(DesignService designs, DesignSuggestionService suggestions) {
         this.designs = designs;
+        this.suggestions = suggestions;
+    }
+
+    /** Lines, template, font and colours from the companion (DES-09). Nothing is stored. */
+    @PostMapping("/suggestions")
+    public ApiResponse<DesignSuggestionService.Suggestion> suggest(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                                   @Valid @RequestBody SuggestRequest body) {
+        return ApiResponse.ok(suggestions.suggest(owner.id(), body.poemId()));
     }
 
     @GetMapping("/designs")

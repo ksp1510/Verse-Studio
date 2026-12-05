@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lineStart",
+    "lineEnd",
+    "template",
+    "font",
+    "background",
+    "gradientEnd",
+    "textColor",
+    "accentColor",
+    "reason"
+  ],
+  "properties": {
+    "lineStart": {
+      "type": "integer",
+      "description": "First line to show (its number as given)"
+    },
+    "lineEnd": {
+      "type": "integer",
+      "description": "Last line to show, inclusive; 2 to 8 lines in all"
+    },
+    "template": {
+      "type": "string",
+      "enum": [
+        "PAPER",
+        "MINIMAL",
+        "NIGHT",
+        "BOLD",
+        "FRAME",
+        "DUSK"
+      ]
+    },
+    "font": {
+      "type": "string",
+      "enum": [
+        "SERIF",
+        "SANS",
+        "DISPLAY",
+        "HAND"
+      ]
+    },
+    "background": {
+      "type": "string",
+      "description": "#rrggbb"
+    },
+    "gradientEnd": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "#rrggbb for a top-to-bottom gradient, or null for a plain background"
+    },
+    "textColor": {
+      "type": "string",
+      "description": "#rrggbb"
+    },
+    "accentColor": {
+      "type": "string",
+      "description": "#rrggbb, for the title, signature and frame"
+    },
+    "reason": {
+      "type": "string",
+      "description": "One sentence to the writer on the choice"
+    }
+  }
+}

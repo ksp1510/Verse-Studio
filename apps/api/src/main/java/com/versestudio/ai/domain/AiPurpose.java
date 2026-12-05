@@ -12,5 +12,7 @@ public enum AiPurpose {
     /** A structured reading of one poem (ADR 0007 §3). */
     POEM_ANALYSIS,
     /** Writing prompts for the Inspiration page (ADR 0007 §5). */
-    INSPIRATION
+    INSPIRATION,
+    /** Lines, template and colours for a design (ADR 0008 §4). */
+    DESIGN_SUGGESTION
 }

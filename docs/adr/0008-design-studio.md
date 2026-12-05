@@ -65,7 +65,7 @@ design_brand { _id: userId, signature (≤ 60), palette: [#rrggbb] (≤ 6), font
 1. PRD and ADR; the `design` module: designs, brand kit, endpoints; tests. **Done.**
 2. Web: model, templates, layout, renderer, fonts; unit tests. **Done.**
 3. Web: Design Studio pages, editor, download, brand kit, poem editor link; user guide. **Done.**
-4. Suggest a design: endpoint, button; tests.
+4. Suggest a design: endpoint, button; tests. **Done.**
 5. Browser check of real exports, real-model suggestion; README; phase 7 done.
 
 ## Consequences

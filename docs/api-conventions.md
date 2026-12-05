@@ -230,5 +230,6 @@ A set of prompts is `{prompts: [{kind: THEME | FORM | REVISIT | WILDCARD, title,
 | POST | `/api/v1/design/designs/{id}/duplicate` | A copy named "… (copy)" → 201. |
 | DELETE | `/api/v1/design/designs/{id}` | 204. |
 | GET / PUT | `/api/v1/design/brand` | `{signature (≤ 60), palette (≤ 6 colours), font, template}`. |
+| POST | `/api/v1/design/suggestions` | `{poemId}` → `{lines (0-based), template, font, background (1 or 2), textColor, accentColor, reason}`. The everyday model; 2 to 8 lines with no blank lines at the edges; bad colours fall back; text below 4.5 : 1 contrast becomes near-black or near-white. Nothing stored. Companion off: `AI_DISABLED`; a poem kept away: 404. |
 
 A design is `{id, poemId, name, format: SQUARE | PORTRAIT | STORY | LANDSCAPE, template, style, lines, revision, createdAt, updatedAt}`. `style` is `{font: SERIF | SANS | DISPLAY | HAND, textScale 0.6–1.6, lineHeight 1.1–2.2, align: LEFT | CENTER, background: [1 or 2 colours], textColor, accentColor, frame: NONE | LINE | DOUBLE, showTitle, showSignature}`; colours are `#rrggbb`. `lines` is the 0-based line numbers of the poem to show, or null for the whole poem. Deleting a poem permanently deletes its designs.
