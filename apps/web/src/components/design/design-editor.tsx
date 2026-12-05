@@ -36,6 +36,7 @@ import { NEEDS_CONNECTION, useOnline } from "@/lib/offline/provider";
 import { useStudio } from "@/lib/offline/studio";
 import { poemKeys } from "@/lib/poems/api";
 import { displayTitle } from "@/lib/poems/format";
+import { useNewPost } from "@/lib/publishing/use-new-post";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { DesignCanvas, designPng } from "./design-canvas";
 import { SuggestDesign } from "./suggest-design";
@@ -101,6 +102,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
   const latest = useRef(draft);
   const dirty = useRef(false);
   useDocumentTitle(draft.name);
+  const newPost = useNewPost();
 
   const poem = useQuery({
     queryKey: poemKeys.detail(initial.poemId),
@@ -193,6 +195,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
     },
     onError: setActionError,
   });
+  const shownError = actionError ?? (newPost.isError ? newPost.error : null);
 
   const statusText = { saved: "Saved", pending: "Unsaved changes", saving: "Saving…", error: "Couldn't save. Retrying when you change something." }[status];
 
@@ -238,6 +241,17 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
             >
               {download.isPending ? "Preparing…" : "Download PNG"}
             </button>
+            <button
+              type="button"
+              disabled={!online || !studio || newPost.isPending}
+              onClick={async () => {
+                await save();
+                if (studio) newPost.mutate({ studio, poemId: initial.poemId, designId: initial.id });
+              }}
+              className="rounded-md border border-border px-4 py-2 hover:bg-border/40 disabled:opacity-50"
+            >
+              {newPost.isPending ? "Starting a post…" : "Plan a post"}
+            </button>
             {poem.data && (
               <SuggestDesign
                 poemId={initial.poemId}
@@ -252,9 +266,9 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
               />
             )}
           </div>
-          {actionError !== null && (
+          {shownError !== null && (
             <p role="alert" className="mt-2 text-sm text-danger">
-              {designFailureMessage(actionError)}
+              {designFailureMessage(shownError)}
             </p>
           )}
           <p className="mt-3 text-xs text-muted">

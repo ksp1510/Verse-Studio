@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedScreen } from "@/components/planned-screen";
+import { PublishingHome } from "@/components/publishing/publishing-home";
 
 export const metadata: Metadata = { title: "Publishing Manager" };
 
 export default function Page() {
-  return <PlannedScreen href="/publishing" />;
+  return <PublishingHome />;
 }

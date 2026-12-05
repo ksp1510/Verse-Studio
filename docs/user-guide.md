@@ -18,8 +18,9 @@ What the app can do today and how to use it. This guide is updated with every ph
 12. [Memory](#12-memory)
 13. [Analysis, revisions and Inspiration](#13-analysis-revisions-and-inspiration)
 14. [Design Studio](#14-design-studio)
-15. [Privacy and your data](#15-privacy-and-your-data)
-16. [Coming next](#16-coming-next)
+15. [Publishing Manager and Content Calendar](#15-publishing-manager-and-content-calendar)
+16. [Privacy and your data](#16-privacy-and-your-data)
+17. [Coming next](#17-coming-next)
 
 **Getting around.** The sidebar on the left lists every page, with the sync status and *Sign out* at the bottom. On a phone or a narrow window it's tucked away: tap **Menu** at the top right to open it, and choose a page (or press **Escape**) to close it again. The light beside *Menu* is the sync status. The browser tab shows the name of the poem or collection you have open. Keyboard users: the first **Tab** on any page shows *Skip to content*, which jumps past the sidebar.
 
@@ -88,7 +89,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
 - It finds poems both by their words and by what they're about, so it can find poems on a theme even when they never use the word, in any of your languages (see [Memory](#12-memory)). If it still can't find something, try naming the poem or a word from it.
 - It remembers what you've asked it to, across conversations, and may suggest remembering something you tell it (see [Memory](#12-memory)).
-- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#15-privacy-and-your-data).
+- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#16-privacy-and-your-data).
 - It runs only when the server has an OpenAI key. A typical answer costs about a third of a US cent, and reviewing a collection about 1.5 cents. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
@@ -104,7 +105,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **Keep away from the companion** (under the tags) hides the poem from the companion (see [section 2](#2-companion)).
 - **Analysis** (top right) gives a close reading of the poem with an originality score and title ideas (see [section 13](#13-analysis-revisions-and-inspiration)).
 - **Ask the companion** (top right) talks about this poem in a side panel (see [section 2](#2-companion)).
-- The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)), **Design an image** (see [section 14](#14-design-studio)) and **Move to trash**.
+- The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)), **Design an image** (see [section 14](#14-design-studio)), **Plan a post** (see [section 15](#15-publishing-manager-and-content-calendar)) and **Move to trash**.
 - **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 7](#7-collections)).
 
 ## 4. Versions
@@ -341,7 +342,7 @@ The preview on the left is exactly what you'll download. Everything saves a mome
 - **Colours:** background (tick **Gradient** for two colours, top to bottom), text and accent (title, signature and frame). Your brand colours appear as round swatches beside each colour. If the text would be hard to read on the background, a warning says so.
 - **Extras:** a line or double frame, and whether to show the title and your signature.
 - **Lines:** the **whole poem**, or **chosen lines**: tick the ones you want; a gap between ticked lines becomes a stanza break. With the whole poem, the design follows your later edits to it.
-- **Download PNG** saves the image at full size.
+- **Download PNG** saves the image at full size. **Plan a post** starts an Instagram post with this design as its image (see [section 15](#15-publishing-manager-and-content-calendar)).
 - **Duplicate** makes a copy to try a variation; **Delete design** removes it (the poem isn't touched).
 
 The text is sized to fit: a line too wide makes the text smaller, then wraps (indented when left-aligned). If even the smallest size doesn't fit, the editor says so: choose fewer lines, smaller text, or a taller format.
@@ -362,7 +363,50 @@ Click **Save brand kit** to keep the changes.
 
 The fonts are part of Verse Studio itself: designing doesn't contact Google or any other font service.
 
-## 15. Privacy and your data
+## 15. Publishing Manager and Content Calendar
+
+**Where:** *Publish → Publishing Manager*, **Plan a post** in a poem's footer or in a design, and *Publish → Content Calendar*. Needs a connection (posts are kept on the server; the poem's words come from this browser's copy).
+
+Prepare your Instagram posts here: an image from the Design Studio, a caption and hashtags, approved by you and given a date. Verse Studio never posts for you and never asks for your Instagram account: when a post is due, it hands you the image and caption, you post them, and you mark it posted.
+
+**Starting a post**
+
+- **New post** on the Publishing Manager page: choose a poem.
+- **Plan a post** at the bottom of a poem's editor, or beside *Download PNG* in a design (that design becomes the post's image).
+
+**The post editor**
+
+- **Image:** choose one of the poem's designs, or **Make a new design**. **Edit this design** opens it. The preview shows the image as it will be posted.
+- **Kind:** *Feed post* or *Story*. A story needs a design in the Story format, and a feed post can't use one; a warning says so if they don't match.
+- **Caption:** what you'd like to say with the image. **Hashtags:** type them (with or without #) and press space, comma or Enter; paste several at once if you like. They can have letters, numbers and underscores in any script (#ગુજરાતીકવિતા works); anything else is left out with a note. Click × on a hashtag to remove it.
+- The counter shows the caption and hashtags together, as Instagram counts them: at most **2,200 characters** and **30 hashtags**.
+- **Suggest a caption** asks the companion for a caption in the poem's language and 8 to 15 hashtags (fewer for a story). It knows which lines your image shows. The suggestion appears below the button: **Use this** puts it in the caption and hashtags (replacing what's there), **Dismiss** throws it away, **Suggest another** asks again. It costs well under one US cent and isn't offered for poems kept away from the companion.
+- **Alt text** describes the image for people using screen readers; paste it into Instagram's *Accessibility → Write alt text*. **Fill in from the image** writes one from the poem's title and the lines shown.
+- **When:** a date and time, in your own time zone. **No date** removes it.
+- Everything saves a moment after you change it.
+
+**Draft, Approved, Posted**
+
+- A new post is a **Draft**. **Approve** it when the caption and image are final (it needs both).
+- Changing an approved post's image, kind, caption, hashtags or alt text returns it to Draft, so nothing you haven't approved goes out. Changing its date doesn't.
+- **Delete post** removes it; the poem and its designs aren't touched.
+
+**Posting**
+
+For a post with an image, **Post now** has everything:
+
+- **Share…** (on most phones): copies the caption, then opens your phone's share sheet with the image. Choose Instagram, then paste the caption.
+- **Copy caption** copies the caption and hashtags, ready to paste. **Download image** saves the image at full size. **Open Instagram** opens it in a new tab.
+- Afterwards, click **Mark as posted**, optionally with the link to the post on Instagram. A posted post can't be changed; **Reopen** returns it to Draft if you need to.
+
+**The Publishing Manager page** lists your posts in groups:
+
+- **Due:** the date has passed and it isn't marked posted (draft or approved).
+- **Drafts**, **Scheduled** (approved, with a date, soonest first), **Approved, not scheduled**, and **Posted** (most recent first).
+
+If you delete a design, posts that used it lose their image and approved ones return to Draft. Deleting a poem for good deletes its posts.
+
+## 16. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
@@ -371,9 +415,10 @@ The fonts are part of Verse Studio itself: designing doesn't contact Google or a
 - **Memory:** your remembered memories are sent to OpenAI with each message while *Use memories* is on. To find poems by meaning, each poem's title, tags and lines are sent to OpenAI's embedding service, and the resulting numbers are stored in your database. Kept-away and trashed poems are never sent. The audit log records memory changes by kind, never their words.
 - **Analysis, revisions and prompts** send the poem (or, for prompts, your recent poems' titles and opening lines, tags and remembered memories) to OpenAI in the same way. Analyses, proposals and the last few sets of prompts are kept in your database; a conversation's proposals are deleted with it.
 - **Designs** store how a design looks and which line numbers it shows, not the poem's words; images are made in your browser and downloaded straight to your device. *Suggest a design* sends the poem's lines to OpenAI like any companion request.
+- **Posts** are kept in your database with their captions, hashtags and dates; Verse Studio never connects to Instagram or posts anything. *Suggest a caption* sends the poem to OpenAI like any companion request.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 16. Coming next
+## 17. Coming next
 
 | Phase | What it adds |
 | --- | --- |

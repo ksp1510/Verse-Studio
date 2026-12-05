@@ -28,6 +28,7 @@ import { countLines, countWords } from "@/lib/poems/text";
 import { TagInput } from "./tag-input";
 import { AnalysisPanel } from "@/components/literary/analysis-panel";
 import { useNewDesign } from "@/lib/design/use-new-design";
+import { useNewPost } from "@/lib/publishing/use-new-post";
 import { clearPromptNote, type PromptNote, readPromptNote } from "@/lib/literary/prompt-note";
 import { VersionsPanel } from "./versions-panel";
 
@@ -144,6 +145,7 @@ function PoemEditor({
   const analysisOpen = panel === "analysis" && !draft.aiExcluded;
   const online = useOnline();
   const newDesign = useNewDesign();
+  const newPost = useNewPost();
   const [actionError, setActionError] = useState<string | null>(null);
   /** The text this editor last loaded or saved: saves are refused if the poem changed underneath it. */
   const basedOn = useRef<PoemDraft>(draftOf(initial));
@@ -437,6 +439,19 @@ function PoemEditor({
             </button>
             <button
               type="button"
+              disabled={!online || newPost.isPending}
+              title={online ? undefined : NEEDS_CONNECTION}
+              className="enabled:hover:text-foreground enabled:hover:underline disabled:opacity-50"
+              onClick={async () => {
+                setActionError(null);
+                await saverRef.current?.flush();
+                newPost.mutate({ studio, poemId: id });
+              }}
+            >
+              {newPost.isPending ? "Starting a post…" : "Plan a post"}
+            </button>
+            <button
+              type="button"
               className="hover:text-danger hover:underline disabled:opacity-60"
               disabled={trash.isPending}
               onClick={() => {
@@ -452,6 +467,11 @@ function PoemEditor({
           {newDesign.isError && (
             <p role="alert" className="mt-2 text-sm text-danger">
               Couldn&apos;t start a design: {failureMessage(newDesign.error)}
+            </p>
+          )}
+          {newPost.isError && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              Couldn&apos;t start a post: {failureMessage(newPost.error)}
             </p>
           )}
           {trash.isError && (
