@@ -13,8 +13,9 @@ What the app can do today and how to use it. This guide is updated with every ph
 7. [Exporting and printing](#7-exporting-and-printing)
 8. [Importing from Diaro](#8-importing-from-diaro)
 9. [Working offline and on more than one device](#9-working-offline-and-on-more-than-one-device)
-10. [Privacy and your data](#10-privacy-and-your-data)
-11. [Coming next](#11-coming-next)
+10. [Appearance](#10-appearance)
+11. [Privacy and your data](#11-privacy-and-your-data)
+12. [Coming next](#12-coming-next)
 
 ---
 
@@ -154,14 +155,30 @@ At the bottom of the sidebar, above your name, a small light shows whether every
 
 Verse Studio keeps a copy of your poems and collections in this browser so it can work offline. **Sign out** removes that copy; if changes are still waiting, you're asked first, because signing out would lose them.
 
-## 10. Privacy and your data
+## 10. Appearance
+
+Open **Settings → Preferences** to choose how Verse Studio looks:
+
+| Theme | Look |
+| --- | --- |
+| **Match my device** (default) | Paper by day, Ink when your device is in dark mode |
+| **Paper** | Warm white, the original look |
+| **Linen** | Soft cream with dusty rose, an editorial feel |
+| **Sage** | Quiet green-grey, calm for long sessions |
+| **Sepia** | Old-page amber, gentle on the eyes |
+| **Ink** | Dark and warm, for writing at night |
+| **Midnight** | Deep blue-black with moonlit blue |
+
+The change is instant, and other open tabs switch too. Each device keeps its own choice (your laptop can be Sepia while your phone matches its dark mode), and it works offline. Every theme keeps text at a comfortable contrast. Printed poems and manuscripts are always black on white.
+
+## 11. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
 - An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 11. Coming next
+## 12. Coming next
 
 | Phase | What it adds |
 | --- | --- |

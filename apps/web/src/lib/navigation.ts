@@ -44,6 +44,7 @@ export const navigation: NavGroup[] = [
   {
     label: "Settings",
     items: [
+      { label: "Preferences", href: "/settings", phase: 4, description: "Appearance and, soon, the companion." },
       { label: "Memory", href: "/settings/memory", phase: 5, description: "Inspect, edit, exclude and delete creative memories." },
     ],
   },
@@ -53,7 +54,15 @@ export function findNavItem(href: string): NavItem | undefined {
   return navigation.flatMap((group) => group.items).find((item) => item.href === href);
 }
 
-export function isActive(itemHref: string, pathname: string): boolean {
+function matches(itemHref: string, pathname: string): boolean {
   if (itemHref === "/") return pathname === "/";
   return pathname === itemHref || pathname.startsWith(`${itemHref}/`);
+}
+
+/** Whether a nav item is the current page; a more specific item (/settings/memory) wins over its parent. */
+export function isActive(itemHref: string, pathname: string): boolean {
+  if (!matches(itemHref, pathname)) return false;
+  return !navigation.some(
+    (group) => group.items.some((item) => item.href.length > itemHref.length && matches(item.href, pathname)),
+  );
 }

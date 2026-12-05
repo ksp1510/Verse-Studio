@@ -108,6 +108,7 @@ They call the poems and collections modules through new query interfaces (`Poetr
 - Sidebar: *Companion* group gets *Home* and *Conversations* (TDD §9.1).
 - **Online only:** offline, the message box is disabled with *Needs a connection*; recent work still shows. Conversations aren't part of the offline copy.
 - Assistant text is rendered as plain paragraphs and lists (a small, safe Markdown subset, no HTML).
+- **Settings → Preferences** (`/settings`) is where the companion's on/off switch and usage go (slice 4). Added at the owner's request (2026-12-05) ahead of that: **Appearance themes**: *Match my device* (default), Paper, Linen, Sage, Sepia, Ink, Midnight. Kept per device in `localStorage` and applied by a tiny head script before the first paint; every theme meets WCAG AA for text.
 
 **10. Errors.** New codes: `AI_DISABLED` (403: companion off or no key), `AI_UNAVAILABLE` (503: provider down or timed out; "your work is safe, try again"), `AI_BUDGET_REACHED` (429). A failed turn keeps the writer's message so it can be retried.
 

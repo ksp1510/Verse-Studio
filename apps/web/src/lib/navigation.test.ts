@@ -17,6 +17,12 @@ describe("navigation", () => {
     expect(isActive("/write", "/writer")).toBe(false);
   });
 
+  it("highlights only the most specific item", () => {
+    expect(isActive("/settings", "/settings")).toBe(true);
+    expect(isActive("/settings/memory", "/settings/memory")).toBe(true);
+    expect(isActive("/settings", "/settings/memory")).toBe(false);
+  });
+
   it("finds items by href", () => {
     expect(findNavItem("/collections")?.phase).toBe(2);
   });

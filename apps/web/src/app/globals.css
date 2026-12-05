@@ -5,7 +5,13 @@
  * Gujarati and Hindi without a build-time font download; self-hosted
  * Noto families can replace these in the Writing Studio phase.
  */
-:root {
+/*
+ * Themes (lib/theme.ts). No data-theme: Paper, or Ink when the device is in dark
+ * mode. A chosen theme sets data-theme on <html>, which outranks the media query.
+ * Every text pair meets WCAG AA (4.5:1) on both background and surface.
+ */
+:root,
+:root[data-theme="paper"] {
   --background: #faf8f4;
   --surface: #ffffff;
   --foreground: #1f1d1a;
@@ -14,6 +20,7 @@
   --accent: #7a3e2b;
   --accent-foreground: #ffffff;
   --danger: #a12622;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,7 +33,68 @@
     --accent: #d98c6e;
     --accent-foreground: #151412;
     --danger: #f07a72;
+    color-scheme: dark;
   }
+}
+
+:root[data-theme="linen"] {
+  --background: #f5f0e8;
+  --surface: #fbf8f3;
+  --foreground: #292725;
+  --muted: #6a625a;
+  --border: #ddd5cb;
+  --accent: #8a5654;
+  --accent-foreground: #ffffff;
+  --danger: #a12622;
+  color-scheme: light;
+}
+
+:root[data-theme="sage"] {
+  --background: #f1f3ee;
+  --surface: #fafbf8;
+  --foreground: #1f2420;
+  --muted: #5a655a;
+  --border: #d9dfd5;
+  --accent: #4a6650;
+  --accent-foreground: #ffffff;
+  --danger: #a12622;
+  color-scheme: light;
+}
+
+:root[data-theme="sepia"] {
+  --background: #f3e9d7;
+  --surface: #f9f2e5;
+  --foreground: #3b2f22;
+  --muted: #6a5944;
+  --border: #e0d1b8;
+  --accent: #86481d;
+  --accent-foreground: #ffffff;
+  --danger: #9a281c;
+  color-scheme: light;
+}
+
+:root[data-theme="ink"] {
+  --background: #151412;
+  --surface: #1d1b18;
+  --foreground: #ece8e1;
+  --muted: #a39d93;
+  --border: #34302b;
+  --accent: #d98c6e;
+  --accent-foreground: #151412;
+  --danger: #f07a72;
+  color-scheme: dark;
+}
+
+:root[data-theme="midnight"] {
+  --background: #0f1420;
+  --surface: #161d2c;
+  --foreground: #e3e7ef;
+  --muted: #9aa4b5;
+  --border: #273044;
+  --accent: #8fb3ff;
+  --accent-foreground: #0f1420;
+  --danger: #f28b82;
+  color-scheme: dark;
 }
 
 @theme inline {

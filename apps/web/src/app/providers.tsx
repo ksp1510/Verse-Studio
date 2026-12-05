@@ -1,9 +1,10 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
 import { SyncProvider } from "@/lib/offline/provider";
+import { subscribeTheme } from "@/lib/theme";
 
 /**
  * Never retry auth failures, or requests that couldn't reach the server
@@ -30,6 +31,8 @@ export function makeQueryClient() {
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(makeQueryClient);
+  // Follow a theme chosen in another tab.
+  useEffect(() => subscribeTheme(() => undefined), []);
   return (
     <QueryClientProvider client={client}>
       <SyncProvider>{children}</SyncProvider>
