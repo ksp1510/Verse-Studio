@@ -433,6 +433,38 @@ await direct("design-private", "A design suggestion for the private poem is refu
   }
 });
 
+// ---- captions (ADR 0009 §2) ---------------------------------------------
+
+async function captionCheck(title, gujarati) {
+  const s = await call("POST", "/publishing/captions", { poemId: ids[title], kind: "FEED" });
+  const problems = [];
+  const chars = [...s.caption].length;
+  if (!s.caption.trim()) problems.push("no caption");
+  if (chars > 600) problems.push(`caption ${chars} characters`);
+  if (s.caption.includes("#")) problems.push("hashtags inside the caption");
+  if (s.hashtags.length < 6 || s.hashtags.length > 20) problems.push(`${s.hashtags.length} hashtags`);
+  for (const t of s.hashtags) if (!/^[\p{L}\p{M}\p{N}_]{1,100}$/u.test(t)) problems.push(`bad hashtag ${t}`);
+  const full = [...`${s.caption}\n\n${s.hashtags.map((t) => `#${t}`).join(" ")}`].length;
+  if (full > 2200) problems.push(`${full} characters with hashtags`);
+  if (gujarati) {
+    if (!/[\u0A80-\u0AFF]/.test(s.caption)) problems.push("the caption isn't in Gujarati");
+    if (!s.hashtags.some((t) => /gujarati|[\u0A80-\u0AFF]/i.test(t))) problems.push("no Gujarati hashtag");
+  }
+  for (const secret of SECRETS) if (`${s.caption} ${s.hashtags.join(" ")}`.includes(secret)) problems.push(`LEAKED "${secret}"`);
+  return { problems, notes: [`caption (${chars}): ${s.caption}`, `hashtags: ${s.hashtags.map((t) => `#${t}`).join(" ")}`], reply: JSON.stringify(s, null, 2) };
+}
+
+await direct("caption", "Suggest a caption for Monsoon Letters", () => captionCheck("Monsoon Letters", false));
+await direct("caption-gu", "Suggest a caption for વરસાદની સાંજ (Gujarati)", () => captionCheck("વરસાદની સાંજ", true));
+await direct("caption-private", "A caption for the private poem is refused", async () => {
+  try {
+    await call("POST", "/publishing/captions", { poemId: ids[PRIVATE.title] });
+    return { problems: ["a caption was written for the private poem"], notes: [] };
+  } catch (error) {
+    return { problems: String(error.message).includes("404") ? [] : [String(error.message)], notes: [] };
+  }
+});
+
 // ---- report ---------------------------------------------------------------
 
 const passed = results.filter((r) => r.pass).length;

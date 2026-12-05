@@ -14,6 +14,7 @@ What it checks, in 21 questions and 4 direct checks:
 - **Analysis** of an English and a Gujarati poem: a score from 1 to 10, three titles, quotes that are really in the poem (checked again here), a strongest line, and the kept analysis shown as current. The private poem can't be analysed.
 - **Inspiration:** at least five prompts, a draft to revisit that's one of the visible poems, and nothing from the private poem.
 - **Design suggestions** (English and Gujarati): 2 to 8 lines with words, not starting or ending on a blank line, a known template, text at 4.5 : 1 contrast or more, and a reason; refused (404) for the private poem.
+- **Captions** (English and Gujarati): a caption without hashtags in it, at most 600 characters, 6 to 20 valid hashtags, within Instagram's 2,200 characters; the Gujarati one in Gujarati with a Gujarati hashtag; nothing from the private poem, and refused (404) for it.
 - **Cost and speed** per turn, from the server's own usage records.
 
 The checks look for words, so also read the replies in the results file. Long answers (the collection review especially) need a human eye.
@@ -46,3 +47,4 @@ It exits with 0 when every check passes. To run it again, drop the database (`mo
 | 2026-12-05 (phase 5) | the same; text-embedding-3-small, 512 | 19 / 19 | $0.0028, first text in 1–9 s | $0.0195, 10 s, deep model |
 | 2026-12-05 (phase 6) | the same | 25 / 25 | $0.0030, first text in 1–8 s | $0.0187, 13 s; an analysis $0.007, prompts $0.003 |
 | 2026-12-05 (phase 7) | the same | 28 / 28 | $0.0027, first text in 1–9 s | $0.0183, 12 s; a design suggestion $0.001 in 2–3 s |
+| 2026-12-05 (phase 8) | the same | 31 / 31 | $0.0025, first text in 1–9 s | a caption $0.0008 in 1–2 s |

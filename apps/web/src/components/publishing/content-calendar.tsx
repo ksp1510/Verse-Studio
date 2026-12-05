@@ -77,7 +77,7 @@ function MonthView({ today }: { today: string }) {
       {online && (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-serif text-xl" aria-live="polite">
+            <h2 className="w-full font-serif text-xl sm:mr-auto sm:w-auto" aria-live="polite">
               {monthLabel(month)}
             </h2>
             <button type="button" onClick={() => setMonth(addMonths(month, -1))} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-border/40">

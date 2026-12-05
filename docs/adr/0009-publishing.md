@@ -52,7 +52,10 @@ posts { _id, userId, poemId, designId | null, kind: FEED | STORY,
 2. Suggest a caption: endpoint; tests. **Done.**
 3. Web: Publishing Manager, post editor, post now, *Plan a post* links; user guide. **Done.**
 4. Web: Content Calendar; user guide. **Done.**
-5. Browser check, real-model captions in the evaluation; README; phase 8 done.
+5. Browser check, real-model captions in the evaluation; README; phase 8 done. **Done.**
+   - Headless Chromium: a post planned from a design (its image preselected), the companion's caption used, alt text filled from the image, a date set, approved; *Copy caption* put exactly the caption and hashtags on the clipboard; *Download image* saved a 1080 × 1080 PNG; marked posted with its link. A Gujarati post planned from the calendar's + landed on 6 pm that day. Groups and calendar chips were right; no console errors; nothing scrolls sideways at 390 px. The phone calendar's month heading was given its own row.
+   - The real model: captions in 1–2 s for under $0.001, in the poem's language, opening with an image and ending with a light question; 9–10 hashtags including Gujarati ones for the Gujarati poem. The evaluation has 3 caption checks (31 / 31).
+   - Not checkable headless: the share sheet (*Share…* appears only where the device can share files, i.e. most phones).
 
 ## Consequences
 

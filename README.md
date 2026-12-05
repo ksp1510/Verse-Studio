@@ -105,4 +105,5 @@ Secrets (database credentials, the OpenAI key, later AWS keys) live only in the 
 | 5 | Memory: memories the writer approves, finding poems by meaning | Done |
 | 6 | Literary intelligence: analysis, revisions and translations you apply, Inspiration prompts | Done |
 | 7 | Design Studio: poems as images in English, Gujarati and Hindi, brand kit, suggested designs | Done |
-| 8–10 | Publishing, insights, iOS | Planned |
+| 8 | Publishing Manager and Content Calendar: Instagram posts prepared, approved, planned and handed over to post | Done |
+| 9–10 | Creative Insights, iOS | Planned |
