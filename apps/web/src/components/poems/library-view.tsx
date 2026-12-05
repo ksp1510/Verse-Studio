@@ -46,7 +46,9 @@ export function LibraryView() {
   const newPoem = useNewPoem();
 
   function setParams(patch: Partial<PoemListParams>) {
-    const next = new URLSearchParams(searchParams);
+    // The address as it is now, not as it was when this render happened: the search box
+    // calls this 300 ms after typing, and a filter chosen meanwhile must survive.
+    const next = new URLSearchParams(typeof window === "undefined" ? searchParams : window.location.search);
     for (const [key, value] of Object.entries({ page: undefined, ...patch })) {
       if (value === undefined || value === "" || value === false) next.delete(key);
       else next.set(key, String(value));

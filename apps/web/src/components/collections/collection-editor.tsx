@@ -16,6 +16,7 @@ import {
 } from "@/lib/collections/api";
 import { isLocalId } from "@/lib/offline/db";
 import { useRouteId } from "@/lib/route-id";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId, useSyncOnOpen } from "@/lib/offline/provider";
 import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
 import type { CollectionBody } from "@/lib/offline/sync-api";
@@ -113,6 +114,7 @@ function CollectionEditor({
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
   const [panel, setPanel] = useState<"picker" | "companion" | null>(null);
+  useDocumentTitle(draft.title.trim() || "Untitled collection");
   const pickerOpen = panel === "picker";
   const companionOpen = panel === "companion";
   const [actionError, setActionError] = useState<string | null>(null);
@@ -264,7 +266,8 @@ function CollectionEditor({
           </div>
         )}
 
-        <fieldset disabled={conflict} className="mt-4 space-y-3">
+        {/* min-w-0: a fieldset is otherwise as wide as its content, which overflows a phone. */}
+        <fieldset disabled={conflict} className="mt-4 min-w-0 space-y-3">
           <input
             aria-label="Collection title"
             placeholder="Untitled collection"

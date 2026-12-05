@@ -49,9 +49,8 @@ export function MessageBox({ onSend, disabledReason, busy = false, placeholder, 
         disabled={disabled}
         autoFocus={autoFocus}
         placeholder={disabled ? disabledReason : (placeholder ?? "Ask about your poems and collections…")}
-        // The whole box shows focus (focus-within above); inline so the global :focus-visible rule doesn't draw a second ring.
-        style={{ outline: "none" }}
-        className="block max-h-60 min-h-12 w-full resize-y bg-transparent placeholder:text-muted disabled:cursor-not-allowed"
+        // The whole box shows focus (focus-within above).
+        className="block max-h-60 min-h-12 w-full resize-y bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <label className="flex items-center gap-2 text-muted" title="Uses a stronger model: slower, and costs a little more">

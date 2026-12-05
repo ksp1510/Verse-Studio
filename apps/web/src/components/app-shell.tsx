@@ -10,7 +10,8 @@ import { isActive, navigation } from "@/lib/navigation";
 import { useOfflineSync, useSyncForAccount } from "@/lib/offline/provider";
 import type { SyncEngine } from "@/lib/offline/sync-engine";
 import { registerServiceWorker } from "@/lib/offline/service-worker";
-import { SyncStatusIndicator } from "./sync-status";
+import { MobileBar } from "./mobile-bar";
+import { SyncDot, SyncStatusIndicator } from "./sync-status";
 
 /**
  * Authenticated layout: confirms the session with the API, then renders the
@@ -76,6 +77,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   // every segment for instant navigation, and one tree in every state means the page
   // is not remounted once the check finishes. The API protects the data regardless.
   const ready = me.isSuccess && !unauthorized;
+
+  const sidebar = (
+    <>
+      <Suspense fallback={<MainNav pathname={null} />}>
+        <ActiveMainNav />
+      </Suspense>
+      <div className="space-y-2 border-t border-border px-5 py-4 text-sm">
+        <SyncStatusIndicator />
+        <p className="truncate font-medium">{account?.displayName}</p>
+        <button
+          className="text-muted underline-offset-2 hover:underline"
+          onClick={confirmSignOut}
+          disabled={signOut.isPending}
+        >
+          Sign out
+        </button>
+      </div>
+    </>
+  );
   const unreachable = me.isError && !unauthorized;
 
   return (
@@ -93,25 +113,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             Opening your studio…
           </div>
         ))}
-      <div className="flex min-h-screen" hidden={!ready}>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow-lg"
+      >
+        Skip to content
+      </a>
+      <div className="flex min-h-screen flex-col md:flex-row" hidden={!ready}>
+        {/* Phones and narrow windows: a top bar whose menu holds the same navigation. */}
+        <MobileBar status={<SyncDot />}>{sidebar}</MobileBar>
         <aside className="hidden w-60 shrink-0 border-r border-border bg-surface md:flex md:flex-col">
           <div className="px-5 py-5 font-serif text-xl">Verse Studio</div>
-          <Suspense fallback={<MainNav pathname={null} />}>
-            <ActiveMainNav />
-          </Suspense>
-          <div className="space-y-2 border-t border-border px-5 py-4 text-sm">
-            <SyncStatusIndicator />
-            <p className="truncate font-medium">{account?.displayName}</p>
-            <button
-              className="text-muted underline-offset-2 hover:underline"
-              onClick={confirmSignOut}
-              disabled={signOut.isPending}
-            >
-              Sign out
-            </button>
-          </div>
+          {sidebar}
         </aside>
-        <main className="flex-1 px-6 py-8 md:px-10">{children}</main>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 md:px-10 md:py-8">
+          {children}
+        </main>
       </div>
     </>
   );

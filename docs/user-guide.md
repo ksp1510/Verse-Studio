@@ -18,6 +18,8 @@ What the app can do today and how to use it. This guide is updated with every ph
 12. [Privacy and your data](#12-privacy-and-your-data)
 13. [Coming next](#13-coming-next)
 
+**Getting around.** The sidebar on the left lists every page, with the sync status and *Sign out* at the bottom. On a phone or a narrow window it's tucked away: tap **Menu** at the top right to open it, and choose a page (or press **Escape**) to close it again. The light beside *Menu* is the sync status. The browser tab shows the name of the poem or collection you have open. Keyboard users: the first **Tab** on any page shows *Skip to content*, which jumps past the sidebar.
+
 ---
 
 ## 1. Signing in
@@ -192,7 +194,7 @@ When the connection returns, your changes are sent in the order you made them. O
 
 ### Sync status
 
-At the bottom of the sidebar, above your name, a small light shows whether everything has reached the server:
+At the bottom of the sidebar, above your name, a small light shows whether everything has reached the server (on a phone, the light sits beside *Menu*, and the message is inside the menu):
 
 | Light | Message | Meaning |
 | --- | --- | --- |

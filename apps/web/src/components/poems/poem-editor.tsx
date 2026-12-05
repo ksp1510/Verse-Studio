@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { isLocalId, type LocalPoem } from "@/lib/offline/db";
 import { useRouteId } from "@/lib/route-id";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { NEEDS_CONNECTION, useOfflineSync, useOnline, useStableId, useSyncOnOpen } from "@/lib/offline/provider";
 import { failureMessage, useStudio, type Studio } from "@/lib/offline/studio";
 import { sameDraft } from "@/lib/offline/sync-engine";
@@ -128,6 +129,7 @@ function PoemEditor({
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt);
   const [panel, setPanel] = useState<"versions" | "companion" | null>(null);
+  useDocumentTitle(displayTitle(draft.title));
   const versionsOpen = panel === "versions";
   const companionOpen = panel === "companion" && !draft.aiExcluded;
   const online = useOnline();

@@ -34,10 +34,11 @@ export function SyncStatusIndicator() {
   const { text, tone } = describeSync(status);
 
   return (
-    <div className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
-      <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot[tone]}`} />
+    <div className="flex items-start gap-2 text-xs text-muted" role="status" aria-live="polite">
+      <span aria-hidden className={`mt-1 size-2 shrink-0 rounded-full ${dot[tone]}`} />
+      {/* Wraps rather than truncating: "· 2 changes waiting" is the part that matters. */}
       <span
-        className="min-w-0 flex-1 truncate"
+        className="min-w-0 flex-1"
         title={status.lastSyncedAt ? `Last synced ${formatDateTime(status.lastSyncedAt)}` : undefined}
       >
         {text}
@@ -60,5 +61,18 @@ export function SyncStatusIndicator() {
         </a>
       )}
     </div>
+  );
+}
+
+/** The phone top bar's light: the colour, with the words for screen readers and on hover. */
+export function SyncDot() {
+  const status = useSyncStatus();
+  if (!status) return null;
+  const { text, tone } = describeSync(status);
+  return (
+    <span className="flex items-center" title={text}>
+      <span aria-hidden className={`size-2.5 rounded-full ${dot[tone]}`} />
+      <span className="sr-only">{text}</span>
+    </span>
   );
 }

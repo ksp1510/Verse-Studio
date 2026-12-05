@@ -63,7 +63,7 @@ export function TagInput({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
           onBlur={() => text && add(text)}
-          className="min-w-20 flex-1 bg-transparent px-1 py-0.5 text-xs outline-none placeholder:text-muted"
+          className="min-w-20 flex-1 rounded bg-transparent px-1 py-0.5 text-xs outline-none placeholder:text-muted focus:bg-border/50"
         />
       )}
     </div>
