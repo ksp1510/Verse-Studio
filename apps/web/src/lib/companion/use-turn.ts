@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
+import { memoryKeys } from "@/lib/memory/api";
 import {
   companionKeys,
   sendMessage,
@@ -76,6 +77,9 @@ export function useTurn(conversationId: string, beforeSend?: () => Promise<void>
       return { conversation: done.conversation, messages: [...detail.messages, ...added] };
     });
     void queryClient.invalidateQueries({ queryKey: [...companionKeys.conversations(), "list"] });
+    if (done.reply.toolUses.some((use) => use.name === "suggest_memory")) {
+      void queryClient.invalidateQueries({ queryKey: memoryKeys.all });
+    }
   }
 
   const send = useCallback(

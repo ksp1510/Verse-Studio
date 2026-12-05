@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedScreen } from "@/components/planned-screen";
+import { MemoryPage } from "@/components/memory/memory-page";
 
 export const metadata: Metadata = { title: "Memory" };
 
 export default function Page() {
-  return <PlannedScreen href="/settings/memory" />;
+  return <MemoryPage />;
 }

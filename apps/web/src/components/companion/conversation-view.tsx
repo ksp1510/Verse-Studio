@@ -17,6 +17,7 @@ import {
   type Reference,
 } from "@/lib/companion/api";
 import { takePendingMessage } from "@/lib/companion/pending";
+import { MemorySuggestions } from "@/components/memory/memory-suggestions";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { useTurn, type Turn } from "@/lib/companion/use-turn";
 import { useOnline } from "@/lib/offline/provider";
@@ -128,6 +129,7 @@ export function ConversationThread({ id, beforeSend, autoFocus, stickyBox, compa
       {saved.length === 0 && !turn && !compact && (
         <p className="text-muted">Ask anything about your poems and collections. The companion looks things up before it answers.</p>
       )}
+      <MemorySuggestions conversationId={id} />
       <div ref={bottom} />
       <div className={stickyBox ? "sticky bottom-4" : undefined}>
         <MessageBox onSend={(m, deep) => void send(m, deep)} busy={busy} disabledReason={status.reason} autoFocus={autoFocus} />

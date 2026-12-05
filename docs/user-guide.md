@@ -15,8 +15,9 @@ What the app can do today and how to use it. This guide is updated with every ph
 9. [Importing from Diaro](#9-importing-from-diaro)
 10. [Working offline and on more than one device](#10-working-offline-and-on-more-than-one-device)
 11. [Appearance](#11-appearance)
-12. [Privacy and your data](#12-privacy-and-your-data)
-13. [Coming next](#13-coming-next)
+12. [Memory](#12-memory)
+13. [Privacy and your data](#13-privacy-and-your-data)
+14. [Coming next](#14-coming-next)
 
 **Getting around.** The sidebar on the left lists every page, with the sync status and *Sign out* at the bottom. On a phone or a narrow window it's tucked away: tap **Menu** at the top right to open it, and choose a page (or press **Escape**) to close it again. The light beside *Menu* is the sync status. The browser tab shows the name of the poem or collection you have open. Keyboard users: the first **Tab** on any page shows *Skip to content*, which jumps past the sidebar.
 
@@ -74,8 +75,9 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 **Good to know**
 
 - **It needs a connection.** Offline, the message box is greyed out with *Needs a connection*; recent work and your poems still work as usual. Conversations themselves aren't kept in this browser.
-- It finds poems by words, so for a theme it tries several related words. If it can't find something, try naming the poem or a word from it. (Understanding meaning rather than words comes with Memory in phase 5.)
-- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#12-privacy-and-your-data).
+- It finds poems both by their words and by what they're about, so it can find poems on a theme even when they never use the word, in any of your languages (see [Memory](#12-memory)). If it still can't find something, try naming the poem or a word from it.
+- It remembers what you've asked it to, across conversations, and may suggest remembering something you tell it (see [Memory](#12-memory)).
+- The companion uses OpenAI. What it looks up to answer you (titles, lines, tags, collection outlines) is sent to OpenAI for that answer, and OpenAI isn't asked to store it. See [Privacy](#13-privacy-and-your-data).
 - It runs only when the server has an OpenAI key. A typical answer costs about a third of a US cent, and reviewing a collection about 1.5 cents. Spending stops for the month at a set budget ($10 unless changed in the server's settings); if that happens, it tells you when you send a message, and Settings shows it.
 
 ## 3. Writing Studio
@@ -224,19 +226,58 @@ Open **Settings → Preferences** to choose how Verse Studio looks (the companio
 
 The change is instant, and other open tabs switch too. Each device keeps its own choice (your laptop can be Sepia while your phone matches its dark mode), and it works offline. Every theme keeps text at a comfortable contrast. Printed poems and manuscripts are always black on white.
 
-## 12. Privacy and your data
+## 12. Memory
+
+**Where:** *Settings → Memory*. Needs a connection.
+
+The companion can remember a few things about you and your work, so you don't have to repeat them: that you want blunt feedback on line breaks, that you're putting together a monsoon chapbook, that you write in Gujarati and English. **It only remembers what you approve**, and everything it remembers is on this page.
+
+**Memories**
+
+- Each memory is one short sentence (up to 300 characters) of one kind: **About me**, **Preferences**, **Projects** or **Style**. You can keep up to 200.
+- **Add** one at the top of *Remembered*: choose the kind, type it, press **Enter**.
+- **Edit** or **Delete** any memory from its row. Memories the companion suggested are marked *suggested by the companion*.
+- The companion knows every remembered memory in every conversation, wherever you start it. It uses them quietly rather than reciting them, and what you say in the moment wins over a memory.
+
+**Suggestions**
+
+When you tell the companion something lasting about yourself, your preferences or your projects, it may suggest remembering it. The suggestion appears under its reply:
+
+- **Remember** keeps it (choose **Edit** first to change the words).
+- **Dismiss** throws it away, and the companion won't suggest the same thing again.
+- Doing nothing leaves it waiting; it's also listed on the Memory page under *Suggested by the companion*.
+
+It never suggests conclusions drawn from your poems (a poem's speaker isn't you), or sensitive things like health or relationships unless you ask it to remember them. To make it forget something, delete it on the Memory page.
+
+**Use memories**
+
+Untick **Use memories** to stop sharing your memories with the companion. They're kept, and it won't suggest new ones, until you tick it again.
+
+**Finding poems by meaning**
+
+The companion can find your poems by what they're about, not only by their words, and across languages: ask for *poems about leaving home* or *which of my poems is this one closest to?* To do this, each poem is sent to OpenAI once to be "understood" (turned into numbers that capture its meaning), and again when you change its title, tags or lines. The Memory page shows how many poems are ready and how many new or changed ones are waiting; they're picked up within a minute or two.
+
+- Poems kept away from the companion, and poems in the trash, are never sent, and anything stored for them is removed.
+- It runs only while the companion is on. Understanding a few hundred poems costs well under one US cent, counted in the month's companion usage.
+
+**Your memory data**
+
+- **Download memories** saves them as a file (`verse-studio-memories.json`).
+- **Forget everything** deletes every memory and suggestion, and what was stored to find your poems by meaning, after asking you to confirm. It can't be undone. Your poems and conversations aren't touched. (Meaning search rebuilds itself from your poems while the companion is on.)
+
+## 13. Privacy and your data
 
 - Everything is stored in your own MongoDB database. Nothing is shared or published unless you export it.
 - The browser only talks to the app's own address; your session cookie can't be read by scripts, and every change is protected against cross-site requests.
 - An audit log records actions such as sign-ins, imports, exports and deletions, never the text of your poems.
 - **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Poems marked *Keep away from the companion* are never sent, and you can switch the companion off entirely in Settings. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
+- **Memory:** your remembered memories are sent to OpenAI with each message while *Use memories* is on. To find poems by meaning, each poem's title, tags and lines are sent to OpenAI's embedding service, and the resulting numbers are stored in your database. Kept-away and trashed poems are never sent. The audit log records memory changes by kind, never their words.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.
 
-## 13. Coming next
+## 14. Coming next
 
 | Phase | What it adds |
 | --- | --- |
-| 5 | Memory: what the companion knows about your work, under your control |
 | 6 | Literary intelligence and Inspiration |
 | 7 | Design Studio: poems as designed images |
 | 8 | Publishing Manager and Content Calendar |
