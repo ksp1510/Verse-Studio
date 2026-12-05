@@ -1,5 +1,7 @@
 package com.versestudio.companion.application;
 
+import com.versestudio.common.event.ConversationDeletedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.versestudio.collections.application.CollectionQueryService;
 import com.versestudio.common.audit.AuditLogService;
 import com.versestudio.common.error.DomainException;
@@ -26,6 +28,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class ConversationService {
 
+    private final ApplicationEventPublisher events;
+
     static final String CONVERSATION = "Conversation";
     /** Messages returned with a conversation, newest kept. */
     static final int MESSAGES_SHOWN = 200;
@@ -40,7 +44,9 @@ public class ConversationService {
 
     public ConversationService(ConversationRepository conversations, MessageRepository messages,
                                CompanionSettingsRepository settings, PoemService poems,
-                               CollectionQueryService collections, AuditLogService audit, Clock clock) {
+                               CollectionQueryService collections, AuditLogService audit, Clock clock,
+                               ApplicationEventPublisher events) {
+        this.events = events;
         this.conversations = conversations;
         this.messages = messages;
         this.settings = settings;
@@ -94,6 +100,7 @@ public class ConversationService {
         Conversation conversation = get(userId, conversationId);
         long removed = messages.deleteByConversationId(conversation.id());
         conversations.delete(conversation);
+        events.publishEvent(new ConversationDeletedEvent(userId, conversationId));
         audit.record(userId, "conversation.deleted", "conversation", conversationId,
                 Map.of("messages", String.valueOf(removed)));
     }

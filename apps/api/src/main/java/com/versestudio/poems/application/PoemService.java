@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
  *   <li>An edit based on a stale revision is rejected, and its text is kept as a
  *       CONFLICT version so nothing the writer typed is lost.</li>
  *   <li>Restoring a version first saves the current text as BEFORE_RESTORE.</li>
+ *   <li>Applying the companion's proposed edit first saves it as BEFORE_COMPANION.</li>
  * </ul>
  */
 @Service
@@ -203,17 +204,35 @@ public class PoemService {
         if (poem.getRevision() != expectedRevision) {
             throw new RevisionConflictException(POEM, expectedRevision, poem.getRevision());
         }
-        if (poem.hasSameText(version.title(), version.body())) {
+        return replaceText(poem, version.title(), version.body(), VersionKind.BEFORE_RESTORE, expectedRevision);
+    }
+
+    /**
+     * Replaces the title and text with an edit the companion proposed and the writer applied
+     * (ADR 0007 §4), keeping the current text as a BEFORE_COMPANION version.
+     */
+    public Poem applyCompanionEdit(String userId, String poemId, String title, String body, long expectedRevision) {
+        Poem poem = active(userId, poemId);
+        if (poem.getRevision() != expectedRevision) {
+            throw new RevisionConflictException(POEM, expectedRevision, poem.getRevision());
+        }
+        Poem saved = replaceText(poem, title, body, VersionKind.BEFORE_COMPANION, expectedRevision);
+        audit.record(userId, "poem.companion_edit_applied", "poem", poemId, Map.of());
+        return saved;
+    }
+
+    private Poem replaceText(Poem poem, String title, String body, VersionKind before, long expectedRevision) {
+        if (poem.hasSameText(title, body)) {
             return poem;
         }
         if (!poem.isEmpty() && !latestVersionHasText(poem)) {
-            versions.save(PoemVersion.of(poem, VersionKind.BEFORE_RESTORE, null, Instant.now(clock)));
+            versions.save(PoemVersion.of(poem, before, null, Instant.now(clock)));
         }
-        poem.replaceText(version.title(), version.body());
+        poem.replaceText(title, body);
         try {
             return poems.save(poem);
         } catch (OptimisticLockingFailureException ex) {
-            throw new RevisionConflictException(POEM, expectedRevision, active(userId, poemId).getRevision());
+            throw new RevisionConflictException(POEM, expectedRevision, active(poem.getUserId(), poem.getId()).getRevision());
         }
     }
 

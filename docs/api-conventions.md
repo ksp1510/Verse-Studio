@@ -42,6 +42,7 @@ Every JSON response, success or failure:
 | `METHOD_NOT_ALLOWED` | 405 | |
 | `REVISION_CONFLICT` | 409 | `expectedRevision` is stale. The server keeps both versions. |
 | `MEMORY_LIMIT_REACHED` | 409 | The writer already has 200 memories; delete one to add or accept another. |
+| `PROPOSAL_CLOSED` | 409 | The companion's proposal was already applied or dismissed. |
 | `SYNC_RESET` | 410 | The sync cursor is older than the 90-day deletion record; download everything again (call `/sync/changes` without `since`). |
 | `PAYLOAD_TOO_LARGE` | 413 | Upload over 50 MB. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json` (or `multipart/form-data` for uploads). |
@@ -197,3 +198,19 @@ For offline clients ([ADR 0004](adr/0004-offline-sync.md)).
 | GET | `/api/v1/memory/memories/export` | `verse-studio-memories.json`: remembered and suggested memories. |
 
 A memory is `{id, kind, text, status, source: WRITER | COMPANION, conversationId, createdAt, updatedAt}`. The audit log records memory changes by id and kind, never the text.
+
+## Literary (ADR 0007)
+
+Everything that calls a model needs the companion on (`AI_DISABLED`, 403) and counts toward the monthly budget. A poem kept away from the companion, or in the trash, is not found (404).
+
+| Method | Path | |
+| --- | --- | --- |
+| GET | `/api/v1/literary/poems/{id}/analysis` | The kept analysis, or `data: null`. `{analysis, model, createdAt, current}`; `current` is false once the poem's title or text changed. Free. |
+| POST | `/api/v1/literary/poems/{id}/analysis` | Analyses the poem now (deep model) and keeps it, replacing the last one. |
+| GET | `/api/v1/literary/proposals?conversationId=` | The conversation's pending and applied proposals, newest first. |
+| POST | `/api/v1/literary/proposals/{id}/apply` | `{expectedRevision}` for a revision (else `REVISION_CONFLICT`); no body for a new poem. The replaced text is kept as a `BEFORE_COMPANION` version. |
+| POST | `/api/v1/literary/proposals/{id}/dismiss` | 204. |
+
+An analysis is `{summary, originality: {score 1–10, reason}, imagery: [{quote, note}], sound: [{quote, note}], form, tone, strongest: {quote, why} | null, toWorkOn: [{quote, suggestion}], titles: [3]}`; every quote is in the poem.
+
+A proposal is `{id, conversationId, kind: REVISION | NEW_POEM, poemId, title, body, language, note, status: PENDING | APPLIED, resultPoemId, poemChanged, current: {title, body, revision} | null, createdAt}`. `poemChanged` means the poem was edited after the revision was proposed; `current` is the poem now, to show what would change.
