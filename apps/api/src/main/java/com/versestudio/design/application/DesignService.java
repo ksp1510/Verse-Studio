@@ -1,6 +1,7 @@
 package com.versestudio.design.application;
 
 import com.versestudio.common.audit.AuditLogService;
+import com.versestudio.common.event.DesignDeletedEvent;
 import com.versestudio.common.error.ResourceNotFoundException;
 import com.versestudio.common.error.RevisionConflictException;
 import com.versestudio.design.domain.Design;
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -30,14 +32,16 @@ public class DesignService {
     private final PoemService poems;
     private final AuditLogService audit;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public DesignService(DesignRepository designs, DesignBrandRepository brands, PoemService poems,
-                         AuditLogService audit, Clock clock) {
+                         AuditLogService audit, Clock clock, ApplicationEventPublisher events) {
         this.designs = designs;
         this.brands = brands;
         this.poems = poems;
         this.audit = audit;
         this.clock = clock;
+        this.events = events;
     }
 
     public List<Design> list(String userId, String poemId) {
@@ -96,6 +100,7 @@ public class DesignService {
         Design design = get(userId, designId);
         designs.delete(design);
         audit.record(userId, "design.deleted", "design", designId, Map.of());
+        events.publishEvent(new DesignDeletedEvent(userId, designId));
     }
 
     public DesignBrand brand(String userId) {

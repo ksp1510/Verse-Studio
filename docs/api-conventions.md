@@ -43,6 +43,7 @@ Every JSON response, success or failure:
 | `REVISION_CONFLICT` | 409 | `expectedRevision` is stale. The server keeps both versions. |
 | `MEMORY_LIMIT_REACHED` | 409 | The writer already has 200 memories; delete one to add or accept another. |
 | `PROPOSAL_CLOSED` | 409 | The companion's proposal was already applied or dismissed. |
+| `POST_CLOSED` | 409 | The post is marked as posted; reopen it to change or approve it. |
 | `SYNC_RESET` | 410 | The sync cursor is older than the 90-day deletion record; download everything again (call `/sync/changes` without `since`). |
 | `PAYLOAD_TOO_LARGE` | 413 | Upload over 50 MB. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Send `application/json` (or `multipart/form-data` for uploads). |
@@ -233,3 +234,19 @@ A set of prompts is `{prompts: [{kind: THEME | FORM | REVISIT | WILDCARD, title,
 | POST | `/api/v1/design/suggestions` | `{poemId}` → `{lines (0-based), template, font, background (1 or 2), textColor, accentColor, reason}`. The everyday model; 2 to 8 lines with no blank lines at the edges; bad colours fall back; text below 4.5 : 1 contrast becomes near-black or near-white. Nothing stored. Companion off: `AI_DISABLED`; a poem kept away: 404. |
 
 A design is `{id, poemId, name, format: SQUARE | PORTRAIT | STORY | LANDSCAPE, template, style, lines, revision, createdAt, updatedAt}`. `style` is `{font: SERIF | SANS | DISPLAY | HAND, textScale 0.6–1.6, lineHeight 1.1–2.2, align: LEFT | CENTER, background: [1 or 2 colours], textColor, accentColor, frame: NONE | LINE | DOUBLE, showTitle, showSignature}`; colours are `#rrggbb`. `lines` is the 0-based line numbers of the poem to show, or null for the whole poem. Deleting a poem permanently deletes its designs.
+
+## Publishing (ADR 0009)
+
+Posts prepared for Instagram; the writer posts them by hand. Hashtags are stored without `#`; the caption and hashtags together (caption, a blank line, `#a #b`) are at most 2,200 code points, with at most 30 hashtags of letters, numbers and underscores.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/v1/publishing/posts?from=&to=` | Posts dated within `[from, to)`, by date; without both, every post, latest change first. |
+| POST | `/api/v1/publishing/posts` | `{poemId, designId?, kind? (FEED \| STORY), scheduledAt?}` → 201, a Draft. The poem must not be in the trash; the design must be of that poem. |
+| GET / DELETE | `/api/v1/publishing/posts/{id}` | |
+| PUT | `/api/v1/publishing/posts/{id}` | `{designId, kind, caption, hashtags, altText, scheduledAt, expectedRevision}`. Changing anything but the date returns an Approved post to Draft. A posted post: `POST_CLOSED`. |
+| POST | `/api/v1/publishing/posts/{id}/approve` | Needs a caption and a design. |
+| POST | `/api/v1/publishing/posts/{id}/posted` | `{postUrl?}` (an `https://` Instagram link); records `postedAt`. |
+| POST | `/api/v1/publishing/posts/{id}/reopen` | Back to Draft; clears `postedAt` and `postUrl`. |
+
+Deleting a design removes it from its posts (approved ones return to Draft); deleting a poem permanently deletes its posts.
