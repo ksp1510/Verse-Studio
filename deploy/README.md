@@ -86,7 +86,8 @@ Fill it in:
 
 - `VERSE_BACKUP_MONGODB_URI`: the backup user's connection string, ending in `/verse_studio`
 - `VERSE_BACKUP_DEST`: `s3://<bucket>/verse-studio`
-- `VERSE_BACKUP_GPG_RECIPIENT`: the key's email
+- `VERSE_BACKUP_GPG_RECIPIENT`: the key's fingerprint, which always picks exactly this key:
+  `gpg --list-secret-keys --with-colons "Verse Studio backups" | awk -F: '$1=="fpr"{print $10; exit}'`
 - `VERSE_BACKUP_AWS_PROFILE=verse-backup` and `VERSE_RESTORE_AWS_PROFILE=default`
 
 Anything set on the command line overrides the file, for example `VERSE_RESTORE_MONGODB_URI=… deploy/restore.sh`.
