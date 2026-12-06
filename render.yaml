@@ -1,17 +1,18 @@
-# Render Blueprint for Verse Studio (docs/deployment-plan.md).
+# Render Blueprint for Verse Studio: the API, on Render's free tier (docs/deployment-plan.md).
+# The web app runs on Vercel and forwards /api/* here with a shared secret (VERSE_PROXY_SECRET).
 # Create it once in the Render dashboard: New → Blueprint → this repository. Render asks for
 # every value marked `sync: false`; those are secrets and never live in this file.
-# After that, each push to main deploys once CI has passed.
+# After that, each push to main that changes apps/api deploys once CI has passed.
 
 services:
-  # The Spring Boot API. A private service: no public address; only verse-web reaches it.
-  - type: pserv
+  - type: web
     name: verse-api
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: ./apps/api
+    healthCheckPath: /actuator/health/readiness
     autoDeployTrigger: checksPass
     buildFilter:
       paths:
@@ -19,10 +20,14 @@ services:
     envVars:
       - key: PORT
         value: "8080"
-      # Starter has 512 MB: a smaller heap and the serial collector leave room for the rest of the JVM.
+      # 512 MB: a smaller heap and the serial collector leave room for the rest of the JVM.
       - key: JAVA_OPTS
         value: "-XX:MaxRAMPercentage=50 -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -Xss512k"
-      # MongoDB Atlas, database verse_studio: mongodb+srv://<user>:<password>@<cluster>/verse_studio?retryWrites=true&w=majority
+      # Render generates it; copy the same value into the Vercel project. Requests without it
+      # are refused, so only the web app can use this public address.
+      - key: VERSE_PROXY_SECRET
+        generateValue: true
+      # MongoDB Atlas, user verse-app: mongodb+srv://verse-app:<password>@cluster0.l5fltuo.mongodb.net/verse_studio?retryWrites=true&w=majority
       - key: VERSE_MONGODB_URI
         sync: false
       # A separate OpenAI project key for production, with its own monthly limit.
@@ -35,24 +40,3 @@ services:
         sync: false
       - key: VERSE_OWNER_PASSWORD
         sync: false
-
-  # The Next.js app: the only public address. It forwards /api/* to verse-api.
-  - type: web
-    name: verse-web
-    runtime: node
-    region: singapore
-    plan: starter
-    rootDir: apps/web
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
-    healthCheckPath: /login
-    autoDeployTrigger: checksPass
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-      # Read at build time: Next.js writes the /api forward into the build.
-      - key: VERSE_API_HOST
-        fromService:
-          type: pserv
-          name: verse-api
-          property: host

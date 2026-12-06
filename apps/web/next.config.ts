@@ -4,12 +4,11 @@ import type { NextConfig } from "next";
  * The browser only ever talks to this Next.js origin. Requests under /api are
  * forwarded to the Spring Boot API, so the session and CSRF cookies are
  * first-party and no CORS configuration is needed. The address is written into
- * the build, so it must be set when `next build` runs.
+ * the build, so it must be set when `next build` runs. When the API has a public
+ * address, proxy.ts adds a shared secret to each forwarded request.
  */
-const apiOrigin =
-  process.env.VERSE_API_ORIGIN ??
-  // On Render, the API's private-network host name (render.yaml); it listens on 8080.
-  (process.env.VERSE_API_HOST ? `http://${process.env.VERSE_API_HOST}:8080` : "http://localhost:8080");
+// On Vercel: the API's public Render address, e.g. https://verse-api.onrender.com.
+const apiOrigin = process.env.VERSE_API_ORIGIN ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

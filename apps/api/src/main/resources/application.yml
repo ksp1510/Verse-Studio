@@ -41,6 +41,10 @@ verse:
     display-name: ${VERSE_OWNER_DISPLAY_NAME:Writer}
   security:
     cookie-secure: ${VERSE_COOKIE_SECURE:true}
+  # Shared with the web app when the API has a public address (Render free tier): requests
+  # without it are refused (ProxySecretFilter). Empty: no check, for local and private networks.
+  proxy:
+    secret: ${VERSE_PROXY_SECRET:}
   # Companion (ADR 0005). No key: the companion is off, everything else works.
   ai:
     openai:
