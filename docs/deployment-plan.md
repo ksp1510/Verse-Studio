@@ -12,7 +12,7 @@ Browser ──HTTPS──▶ verse-web (Render web service, Next.js) ──/api�
                                                                         ▼
                                                      MongoDB Atlas (database verse_studio)
                                                                         ▲
-                                          nightly backup job (Render cron) ──▶ object storage, encrypted
+                               your computer: deploy/backup.sh ──▶ your S3 bucket, encrypted
 ```
 
 | Part | Render service | Notes |
@@ -60,20 +60,21 @@ All are entered in the Render dashboard (`verse-api` → Environment), never in 
    - or copy the local database as it is (keeps versions, collections, designs, posts, memories and conversations): `mongodump --db verse_studio --archive --gzip` locally, then `mongorestore --archive --gzip --uri "<Atlas URI>"`.
 
    Then let the semantic index rebuild.
-7. **Backups before relying on it** (below), then a restore drill.
+7. **Backups before relying on it:** the one-time setup in `deploy/README.md`, a first backup, then a restore drill.
 8. **Custom domain (optional):** add it to `verse-web` (Settings → Custom Domains). Render issues and renews the certificate.
 9. Install the app on your phone ("Add to Home Screen") and test offline writing and sync.
 
 ## Backups
 
-**Atlas M0 has no backups,** so the app needs its own before your real library goes in:
+**Atlas M0 has no backups,** so the app has its own. **Chosen (2026-12-06): manual backups to the owner's S3 bucket,** run from the owner's computer: [`deploy/README.md`](../deploy/README.md).
 
-- **Recommended:** a Render **cron job** (about $1 a month) runs nightly at 02:30 India time. It does `mongodump --archive --gzip`, encrypts with `age` (the job holds only the public key), and uploads to Backblaze B2 or S3. It runs from Render's outbound addresses, so the Atlas allow-list stays closed.
-  - Keep 30 daily and 12 monthly copies with bucket lifecycle rules.
-  - The job pings Healthchecks.io (free) after each run, so a silent failure emails you.
-  - To build: `deploy/backup/` (a small image with the MongoDB tools, `age` and `rclone`), and a `cron` entry in `render.yaml`.
-- **Alternative:** Atlas **Flex** (from about $8 a month) includes daily snapshots, with nothing to build.
-- **Restore drill:** before launch and then quarterly, restore the latest backup into a scratch database and open it in the app.
+- `deploy/backup.sh`: `mongodump --archive --gzip`, encrypted with the owner's gpg key, uploaded with an **upload-only** AWS key to a private bucket with versioning on.
+- `deploy/restore.sh`: the latest backup (or a chosen one) into a scratch database on the owner's computer; `--live` restores over production after a typed confirmation.
+- Atlas gets a **read-only** backup user, and the owner's IP is allowed **temporarily** for each run.
+- **When:** weekly, and before anything risky (a large import, a deploy that changes data). The most that can be lost is the work since the last backup.
+- **Tested** (2026-12-06, against the local database): 17 collections backed up and restored into a scratch database with identical content checksums (`dbHash`). The encrypted file is unreadable without the key. A wrong database name and an unreachable server both fail with a clear message, and leave no file behind.
+- **Restore drill:** once before launch, then every few months.
+- **If manual backups get skipped:** the same script can run nightly as a Render cron job (about $1 a month) with no changes. Or Atlas Flex (about $8 a month) includes daily snapshots.
 - Your browser's offline copy is **not** a backup: it's emptied on sign-out.
 
 ## Updates and operations
@@ -92,15 +93,14 @@ All are entered in the Render dashboard (`verse-api` → Environment), never in 
 | `verse-web`, Render Starter | $7 |
 | `verse-api`, Render Starter | $7 |
 | MongoDB Atlas M0 | free (Flex from about $8, if you prefer its backups) |
-| Backup cron job and storage | about $1 |
+| Backups (S3, a few MB a week) | cents |
 | Domain (optional) | about $1, bought yearly |
 | OpenAI | as used; capped by the app budget (default $10) and the OpenAI project limit. A typical companion turn costs $0.002–0.02. |
 
 ## Decisions for the owner
 
-1. **Backups:** a Render cron job to B2 or S3 (recommended, about $1), or Atlas Flex.
-2. **Domain:** the free `onrender.com` address, or your own subdomain.
-3. **Your data:** re-import from Diaro, or copy the local database as it is.
+1. **Domain:** the free `onrender.com` address, or your own subdomain.
+2. **Your data:** re-import from Diaro, or copy the local database as it is.
 
 ## Alternative considered: one server
 
