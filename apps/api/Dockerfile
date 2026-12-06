@@ -13,4 +13,6 @@ COPY --from=build /workspace/target/verse-studio-api-*.jar app.jar
 USER verse
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=prod
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+# JVM flags; hosts with little memory override this (render.yaml does for Render's 512 MB instance).
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
