@@ -69,7 +69,7 @@ Then create an access key for that user and save it as its own profile:
 aws configure --profile verse-backup
 ```
 
-This key can add backups but can't read, list or delete them, so a leaked key exposes nothing. `restore.sh` reads from the bucket, so run it with your usual AWS profile (`AWS_PROFILE=default deploy/restore.sh`).
+This key can add backups but can't read, list or delete them, so a leaked key exposes nothing. `restore.sh` reads from the bucket, so it uses your own profile (`VERSE_RESTORE_AWS_PROFILE`, `default` unless you change it).
 
 ### 5. Atlas: a read-only user and your IP
 
@@ -87,7 +87,9 @@ Fill it in:
 - `VERSE_BACKUP_MONGODB_URI`: the backup user's connection string, ending in `/verse_studio`
 - `VERSE_BACKUP_DEST`: `s3://<bucket>/verse-studio`
 - `VERSE_BACKUP_GPG_RECIPIENT`: the key's email
-- `AWS_PROFILE=verse-backup`
+- `VERSE_BACKUP_AWS_PROFILE=verse-backup` and `VERSE_RESTORE_AWS_PROFILE=default`
+
+Anything set on the command line overrides the file, for example `VERSE_RESTORE_MONGODB_URI=… deploy/restore.sh`.
 
 ## Back up
 
@@ -101,7 +103,7 @@ deploy/backup.sh
 A backup is only trusted once it has come back. This restores into a scratch database on your computer and never touches Atlas:
 
 ```bash
-AWS_PROFILE=default deploy/restore.sh            # latest backup → local database verse_restore_drill
+deploy/restore.sh            # latest backup → local database verse_restore_drill
 ```
 
 To look at the restored library, start the API against it with `VERSE_MONGODB_URI=mongodb://localhost:27017/verse_restore_drill`, then open the web app.
@@ -127,7 +129,7 @@ Only if the production data is lost or damaged:
 
    ```bash
    VERSE_RESTORE_MONGODB_URI='mongodb+srv://<admin user>:<password>@<cluster>.mongodb.net' \
-     AWS_PROFILE=default deploy/restore.sh --live
+     deploy/restore.sh --live
    ```
 
    It asks you to type the database name before it starts.

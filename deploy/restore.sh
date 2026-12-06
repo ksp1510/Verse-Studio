@@ -9,7 +9,14 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-if [[ -f "$here/.env.backup" ]]; then set -a; source "$here/.env.backup"; set +a; fi
+# Settings from deploy/.env.backup; anything already set on the command line wins.
+if [[ -f "$here/.env.backup" ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    key="${line%%=*}"
+    [[ -z "${!key+x}" ]] && export "$line"
+  done < "$here/.env.backup"
+fi
 
 target_uri="${VERSE_RESTORE_MONGODB_URI:-mongodb://localhost:27017}"
 source_db="${VERSE_BACKUP_SOURCE_DB:-verse_studio}"
@@ -24,6 +31,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 need() { command -v "$1" >/dev/null || { echo "Missing $1: $2" >&2; exit 1; }; }
+# Reading backups needs a profile that can list and download them (the backup key can't).
+[[ -n "${VERSE_RESTORE_AWS_PROFILE:-}" ]] && export AWS_PROFILE="$VERSE_RESTORE_AWS_PROFILE"
+
 need mongorestore "install the MongoDB Database Tools"
 need gpg "install GnuPG"
 

@@ -4,13 +4,23 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-if [[ -f "$here/.env.backup" ]]; then set -a; source "$here/.env.backup"; set +a; fi
+# Settings from deploy/.env.backup; anything already set on the command line wins.
+if [[ -f "$here/.env.backup" ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    key="${line%%=*}"
+    [[ -z "${!key+x}" ]] && export "$line"
+  done < "$here/.env.backup"
+fi
 
 : "${VERSE_BACKUP_MONGODB_URI:?set it in deploy/.env.backup (the Atlas URI, ending in /verse_studio)}"
 : "${VERSE_BACKUP_DEST:?set it in deploy/.env.backup (s3://bucket/folder, or a local folder)}"
 : "${VERSE_BACKUP_GPG_RECIPIENT:?set it in deploy/.env.backup (the email or ID of the backup key)}"
 
 need() { command -v "$1" >/dev/null || { echo "Missing $1: $2" >&2; exit 1; }; }
+# Upload with the upload-only key, not your everyday AWS profile.
+[[ -n "${VERSE_BACKUP_AWS_PROFILE:-}" ]] && export AWS_PROFILE="$VERSE_BACKUP_AWS_PROFILE"
+
 need mongodump "install the MongoDB Database Tools"
 need gpg "install GnuPG"
 [[ "$VERSE_BACKUP_DEST" == s3://* ]] && need aws "install the AWS CLI"
