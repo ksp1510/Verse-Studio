@@ -33,6 +33,9 @@ services:
       # A separate OpenAI project key for production, with its own monthly limit.
       - key: VERSE_OPENAI_API_KEY
         sync: false
+      # Google Gemini key for design backgrounds (optional; image output needs a paid plan).
+      - key: VERSE_GEMINI_API_KEY
+        sync: false
       - key: VERSE_AI_MONTHLY_BUDGET_USD
         value: "10"
       # Creates the writer's account on first start; can be removed after the first sign-in.

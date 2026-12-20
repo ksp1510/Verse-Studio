@@ -31,14 +31,16 @@ public class AiGateway {
 
     private final Optional<AiProvider> provider;
     private final Optional<EmbeddingProvider> embedder;
+    private final Optional<ImageProvider> imager;
     private final AiProperties properties;
     private final AiUsageLedger ledger;
     private final Clock clock;
 
     public AiGateway(ObjectProvider<AiProvider> provider, ObjectProvider<EmbeddingProvider> embedder,
-                     AiProperties properties, AiUsageLedger ledger, Clock clock) {
+                     ObjectProvider<ImageProvider> imager, AiProperties properties, AiUsageLedger ledger, Clock clock) {
         this.provider = Optional.ofNullable(provider.getIfAvailable());
         this.embedder = Optional.ofNullable(embedder.getIfAvailable());
+        this.imager = Optional.ofNullable(imager.getIfAvailable());
         this.properties = properties;
         this.ledger = ledger;
         this.clock = clock;
@@ -111,6 +113,34 @@ public class AiGateway {
         }
     }
 
+    /** Whether design backgrounds can be made: an image provider, and the companion to write their prompts. */
+    public boolean imagesAvailable() {
+        return imager.isPresent() && provider.isPresent();
+    }
+
+    /**
+     * One image, after the same availability and budget checks as a reply; its price is
+     * recorded against the month's budget whether or not it succeeds in full.
+     */
+    public ImageProvider.GeneratedImage image(AiCall call, String prompt, String aspectRatio) {
+        if (imager.isEmpty()) {
+            throw new DomainException(ErrorCode.AI_DISABLED, "Image generation isn't set up on this server.");
+        }
+        checkAvailable(call.userId());
+        ImageProvider images = imager.get();
+        ModelSpec spec = new ModelSpec(images.model(), null);
+        Instant started = clock.instant();
+        try {
+            ImageProvider.GeneratedImage image = images.generate(prompt, aspectRatio);
+            record(call, spec, AiUsage.NONE, images.pricePerImageUsd(), started, AiOutcome.OK);
+            return image;
+        } catch (AiUnavailableException ex) {
+            log.warn("Image call failed ({} {}): {}", call.purpose(), images.model(), ex.detail());
+            record(call, spec, AiUsage.NONE, BigDecimal.ZERO, started, AiOutcome.FAILED);
+            throw ex;
+        }
+    }
+
     public UsageSummary usage(String userId) {
         YearMonth month = YearMonth.now(clock.withZone(ZoneOffset.UTC));
         Instant from = month.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
@@ -135,10 +165,15 @@ public class AiGateway {
     }
 
     private void record(AiCall call, ModelSpec model, AiUsage usage, Instant started, AiOutcome outcome) {
+        record(call, model, usage, cost(model.name(), usage), started, outcome);
+    }
+
+    private void record(AiCall call, ModelSpec model, AiUsage usage, BigDecimal cost, Instant started,
+                        AiOutcome outcome) {
         Instant now = clock.instant();
         var interaction = new AiInteraction(null, call.userId(), call.conversationId(), call.purpose(), call.tier(),
                 model.name(), usage.inputTokens(), usage.cachedInputTokens(), usage.outputTokens(),
-                cost(model.name(), usage), now.toEpochMilli() - started.toEpochMilli(), outcome, now);
+                cost, now.toEpochMilli() - started.toEpochMilli(), outcome, now);
         try {
             ledger.record(interaction);
         } catch (RuntimeException ex) {

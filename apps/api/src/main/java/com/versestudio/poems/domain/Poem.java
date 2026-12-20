@@ -45,6 +45,9 @@ public class Poem {
 
     private PoemStatus status;
 
+    /** Null for pieces saved before kinds existed: a poem. */
+    private PoemKind kind;
+
     private List<String> tags;
 
     private int wordCount;
@@ -99,6 +102,9 @@ public class Poem {
         this.tags = content.tags();
         if (content.aiExcluded() != null) {
             this.aiExcluded = content.aiExcluded();
+        }
+        if (content.kind() != null) {
+            this.kind = content.kind();
         }
         measure();
     }
@@ -157,6 +163,10 @@ public class Poem {
 
     public PoemStatus getStatus() {
         return status;
+    }
+
+    public PoemKind getKind() {
+        return PoemKind.orPoem(kind);
     }
 
     public List<String> getTags() {

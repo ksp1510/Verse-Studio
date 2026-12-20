@@ -34,6 +34,12 @@ describe("local library", () => {
     expect(tagsOf(poems)).toEqual(["weather"]);
   });
 
+  it("filters by kind, a piece without one being a poem", () => {
+    const pieces = [poem("Old"), poem("Tale", { kind: "STORY" }), poem("Verse", { kind: "POEM" })];
+    expect(queryPoems(pieces, { kind: "POEM" }).items.map((p) => p.id).sort()).toEqual(["Old", "Verse"]);
+    expect(queryPoems(pieces, { kind: "STORY" }).items.map((p) => p.id)).toEqual(["Tale"]);
+  });
+
   it("builds collection views from the local poems", () => {
     const collection: LocalCollection = {
       id: "c", clientId: null, title: "Book", description: "", revision: 1,

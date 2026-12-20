@@ -3,11 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useStudio } from "@/lib/offline/studio";
-import { poemKeys } from "@/lib/poems/api";
+import { POEM_KINDS, poemKeys, type PoemKind } from "@/lib/poems/api";
 import { PoemCard } from "./poem-card";
 import { useNewPoem } from "./use-new-poem";
 
 const RECENT = { sort: "updated", size: 5 } as const;
+const PROSE: PoemKind[] = ["STORY", "LETTER", "ESSAY"];
 
 /** Writing Studio landing: start a poem or continue a recent one. */
 export function WriteHome() {
@@ -31,6 +32,23 @@ export function WriteHome() {
       >
         {newPoem.isPending ? "Starting…" : "Start a new poem"}
       </button>
+      <p className="mt-3 text-sm text-muted">
+        Or start a{" "}
+        {PROSE.map((kind, i) => (
+          <span key={kind}>
+            {i > 0 && (i === PROSE.length - 1 ? " or " : ", ")}
+            <button
+              type="button"
+              disabled={newPoem.isPending}
+              onClick={() => newPoem.mutate(kind)}
+              className="text-foreground underline-offset-2 hover:underline disabled:opacity-60"
+            >
+              {POEM_KINDS[kind].noun}
+            </button>
+          </span>
+        ))}
+        . You can change the kind in the editor.
+      </p>
       {newPoem.isError && <p className="mt-2 text-sm text-danger">Couldn&apos;t create a poem. Try again.</p>}
 
       {recent.data && recent.data.items.length > 0 && (

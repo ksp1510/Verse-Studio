@@ -47,7 +47,7 @@ class AiGatewayTest {
             beans.addBean("provider", provider);
         }
         return new AiGateway(beans.getBeanProvider(AiProvider.class), beans.getBeanProvider(EmbeddingProvider.class),
-                properties, ledger, Clock.fixed(NOW, ZoneOffset.UTC));
+                beans.getBeanProvider(ImageProvider.class), properties, ledger, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private void spent(String usd) {

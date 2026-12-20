@@ -63,7 +63,7 @@ In the poem editor or a collection, click **Ask the companion** (top right). A p
 
 - It reopens your latest conversation about this poem or collection. **New** starts another; **Full view** opens it on its own page.
 - One-click requests to start from. For a poem:
-  - **Rate this poem:** a score out of 10 for originality and uniqueness with reasons, small improvements that keep the poem almost as it is (each shown as before → after), and three titles.
+  - **Rate this poem:** what's fresh and what's familiar, then a score out of 10 for originality and uniqueness on the same scale as Analysis, small improvements that keep the poem almost as it is (each shown as before → after), and three titles.
   - **Light edits only:** at most five tiny edits (a word, a line break, punctuation), with reasons.
   - **Strongest and weakest lines**, **Check my line breaks**, **Does the ending land?**
   - **Read it as a stranger:** how it reads to someone seeing it for the first time.
@@ -97,7 +97,8 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 
 **Where:** *Create → Writing Studio*, or open any poem from the library.
 
-- **New poem** starts a blank poem and opens it.
+- **New poem** starts a blank poem and opens it. Below it, **story**, **letter** or **essay** starts one of those instead.
+- **Kind:** *Poem*, *Story*, *Letter* or *Essay*. Everything in the app works the same for every kind; the kind tells the companion how to read the piece. Analysis, the companion's one-click requests, design suggestions and captions follow that kind's craft (scenes and pacing for a story, voice and address for a letter, the idea and its structure for an essay). For prose, write one paragraph per line, with a blank line between paragraphs if you like. Change the kind at any time; pieces written before kinds existed are poems.
 - **Title and body.** Write freely; line breaks and blank lines between stanzas are kept exactly.
 - **Autosave.** Your poem saves itself a moment after you stop typing. The status at the top shows *Unsaved changes*, *Saving…* or *Saved a moment ago*. **Ctrl+S** (**⌘S** on a Mac) saves immediately. Saving happens in this browser first, so it's instant and works without a connection; the sync status in the sidebar shows when it has reached the server (see [section 10](#10-working-offline-and-on-more-than-one-device)). The browser warns you before you close a tab with unsaved text.
 - **Status:** *Draft*, *Revising* or *Finished*.
@@ -106,7 +107,7 @@ Tick **Keep away from the companion** under a poem's tags. From then on the comp
 - **Keep away from the companion** (under the tags) hides the poem from the companion (see [section 2](#2-companion)).
 - **Analysis** (top right) gives a close reading of the poem with an originality score and title ideas (see [section 13](#13-analysis-revisions-and-inspiration)).
 - **Ask the companion** (top right) talks about this poem in a side panel (see [section 2](#2-companion)).
-- The footer shows the **word and line count**, the **Export** options (see [section 8](#8-exporting-and-printing)), **Design an image** (see [section 14](#14-design-studio)), **Plan a post** (see [section 15](#15-publishing-manager-and-content-calendar)) and **Move to trash**.
+- The footer shows the **word and line count** (paragraphs for prose), the **Export** options (see [section 8](#8-exporting-and-printing)), **Design an image** (see [section 14](#14-design-studio)), **Plan a post** (see [section 15](#15-publishing-manager-and-content-calendar)) and **Move to trash**.
 - **Collections:** below the footer you can see which collections the poem is in and add it to another (see [section 7](#7-collections)).
 
 ## 4. Versions
@@ -128,9 +129,9 @@ Click a version to read it, then **Restore this version** to make it the current
 **Where:** *Create → Poetry Library*.
 
 - **Search** finds words in titles and lines, in any script.
-- **Filter** by status and by tag.
+- **Filter** by kind (poems, stories, letters, essays), status and tag.
 - **Sort** by *Recently edited*, *Date written* or *Title*. *Date written* uses the original date for poems imported from Diaro.
-- Each card shows the title, the first lines, the status, the tags, when it was written and its word count.
+- Each card shows the title, the first lines, the kind (for anything other than a poem), the status, the tags, when it was written and its word count.
 - Filters live in the address bar, so a filtered view survives a reload and can be bookmarked.
 - **Import** and **Export all** are at the top (see sections [8](#8-exporting-and-printing) and [9](#9-importing-from-diaro)).
 
@@ -289,12 +290,14 @@ All of these need a connection and the companion switched on, and count toward i
 In the poem editor, click **Analysis** (top right). The first time, click **Analyse this poem**; it takes up to half a minute. You get:
 
 - what the poem does, in two or three sentences;
-- **Originality** as a score out of 10, with the reason;
+- **Originality** as a score out of 10, with the reason. The score follows a fixed scale (1–2 clichéd throughout, 5–6 competent with some fresh choices, 9–10 surprising and fully its own), and the reading is done before the score is given, so scores use the whole range rather than settling around 6;
 - the **strongest line** and why, and notes on its **imagery**, **sound**, **form** and **tone**, each tied to lines from the poem;
 - up to three light-touch things **to work on**;
 - three **title ideas**: **Use** puts one in the title box (Versions still has the old one).
 
-Every quote is checked against your poem; anything the companion "quoted" that isn't really there is left out. The analysis is kept: opening the panel again shows it at no cost. Once you change the poem's title or lines, the panel says so and offers **Analyse again**. An analysis uses the companion's deeper model and costs about one US cent (more for a long poem). Like a score from a friend, it's an opinion, not a measurement.
+A story, letter or essay gets the same reading in its own terms: *Imagery and detail*, *Voice and rhythm* and *Structure* for a story; *Detail*, *Voice and address* and *Shape* for a letter; *Examples and images*, *Voice and style* and *Structure* for an essay.
+
+Every quote is checked against your poem; anything the companion "quoted" that isn't really there is left out. The analysis is kept: opening the panel again shows it at no cost. Once you change the poem's title, lines or kind, the panel says so and offers **Analyse again**. An analysis uses the companion's deeper model and costs about one US cent (more for a long poem). Like a score from a friend, it's an opinion, not a measurement.
 
 **Revisions you apply**
 
@@ -340,17 +343,18 @@ The preview on the left is exactly what you'll download. Everything saves a mome
 - **Format:** Square (1080 × 1080), Portrait (1080 × 1350, the tallest a feed shows), Story (1080 × 1920) or Landscape (1600 × 900).
 - **Template:** Paper, Minimal, Night, Bold, Frame or Dusk set everything at once; change anything afterwards.
 - **Text:** the font (Serif, Sans, Display or Hand), left or centred, text size and line spacing.
-- **Colours:** background (tick **Gradient** for two colours, top to bottom), text and accent (title, signature and frame). Your brand colours appear as round swatches beside each colour. If the text would be hard to read on the background, a warning says so.
+- **Background picture:** **Paint a background** has a picture made for this design by Google's Gemini image model. The companion reads the piece and writes a description of one visual idea from it (a medium, palette, light and composition, with a calm area in the middle for the words); only that description goes to Google, never your words. Add an **Idea** if you have one in mind (*paper boats in a gutter, in watercolour*). It takes up to half a minute, and the text colour is switched to near-white or near-black, whichever reads better on the picture. **Shade** lays a dark (or light) veil over the picture so the words stand out; raise it if the text is hard to read. **Paint another** replaces the picture, **Remove picture** goes back to your colours. A picture is painted for the design's shape: after changing the format, the old one is cropped to fit, so paint another for the best result. Each picture costs about US$0.03 from the companion's monthly budget, needs a connection and the companion switched on, and isn't offered for pieces kept away from the companion. It only appears if the server has a Gemini key.
+- **Colours:** background (tick **Gradient** for two colours, top to bottom; shown while a picture loads, or if it can't), text and accent (title, signature and frame). Your brand colours appear as round swatches beside each colour. If the text would be hard to read on the background, a warning says so.
 - **Extras:** a line or double frame, and whether to show the title and your signature.
-- **Lines:** the **whole poem**, or **chosen lines**: tick the ones you want; a gap between ticked lines becomes a stanza break. With the whole poem, the design follows your later edits to it.
+- **Lines:** the **whole poem**, or **chosen lines**: tick the ones you want; a gap between ticked lines becomes a stanza break. With the whole poem, the design follows your later edits to it. For prose each line is a paragraph: pick one or two short ones, as a long paragraph won't fit an image.
 - **Download PNG** saves the image at full size. **Plan a post** starts an Instagram post with this design as its image (see [section 15](#15-publishing-manager-and-content-calendar)).
-- **Duplicate** makes a copy to try a variation; **Delete design** removes it (the poem isn't touched).
+- **Duplicate** makes a copy to try a variation (with its own copy of the picture); **Delete design** removes it (the poem isn't touched).
 
 The text is sized to fit: a line too wide makes the text smaller, then wraps (indented when left-aligned). If even the smallest size doesn't fit, the editor says so: choose fewer lines, smaller text, or a taller format.
 
 **Suggest a design**
 
-**Suggest a design** asks the companion to pick the 2 to 8 lines that stand best on their own, and a template, font and colours that suit the poem's mood. It applies them straight away, with a sentence on why; change anything you like. It always keeps the text readable on the background. It costs well under one US cent and isn't offered for poems kept away from the companion.
+**Suggest a design** asks the companion to pick the 2 to 8 lines that stand best on their own (for a story, letter or essay: one to three short paragraphs, up to about 90 words), and a template, font and colours that suit the poem's mood. It applies them straight away, with a sentence on why; change anything you like. It always keeps the text readable on the background. It costs well under one US cent and isn't offered for poems kept away from the companion.
 
 **Brand kit**
 
@@ -440,7 +444,7 @@ Screen readers get each chart as a table or a sentence.
 - **The companion** sends what it looks up for an answer (poem titles and text, tags, collection outlines) to OpenAI, without asking OpenAI to store it. Poems marked *Keep away from the companion* are never sent, and you can switch the companion off entirely in Settings. Conversations are kept in your database until you delete them. The server records how many tokens each answer used and its estimated cost, never the text.
 - **Memory:** your remembered memories are sent to OpenAI with each message while *Use memories* is on. To find poems by meaning, each poem's title, tags and lines are sent to OpenAI's embedding service, and the resulting numbers are stored in your database. Kept-away and trashed poems are never sent. The audit log records memory changes by kind, never their words.
 - **Analysis, revisions and prompts** send the poem (or, for prompts, your recent poems' titles and opening lines, tags and remembered memories) to OpenAI in the same way. Analyses, proposals and the last few sets of prompts are kept in your database; a conversation's proposals are deleted with it.
-- **Designs** store how a design looks and which line numbers it shows, not the poem's words; images are made in your browser and downloaded straight to your device. *Suggest a design* sends the poem's lines to OpenAI like any companion request.
+- **Designs** store how a design looks and which line numbers it shows, not the poem's words; images are made in your browser and downloaded straight to your device. *Suggest a design* sends the poem's lines to OpenAI like any companion request. *Paint a background* sends the lines shown in the design to OpenAI, which writes a picture description; only that description goes to Google Gemini, which returns the picture (Google adds its invisible SynthID watermark to every generated image). Pictures are kept in your database and deleted with their design or poem.
 - **Creative Insights** is worked out on your server and not stored. *Ask the companion about this month* sends that month's numbers, tags and the titles of poems not kept away to OpenAI like any companion request, never poem text; the reflection isn't saved.
 - **Posts** are kept in your database with their captions, hashtags and dates; Verse Studio never connects to Instagram or posts anything. *Suggest a caption* sends the poem to OpenAI like any companion request.
 - For offline use, this browser keeps a copy of your poems and collections (unencrypted, like any website's stored data). Signing out deletes it; signing in with a different account on the same browser starts with an empty copy.

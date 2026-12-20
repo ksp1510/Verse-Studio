@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prompt",
+    "reason"
+  ],
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "The image prompt, in English"
+    },
+    "reason": {
+      "type": "string",
+      "description": "One sentence to the writer on the visual idea"
+    }
+  }
+}

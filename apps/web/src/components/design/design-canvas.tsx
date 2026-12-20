@@ -3,8 +3,9 @@
 import { useEffect, useRef } from "react";
 import { ensureFonts, fontStack } from "@/lib/design/fonts";
 import { type Layout, layoutDesign } from "@/lib/design/layout";
-import { type DesignStyle, FORMATS, type Format } from "@/lib/design/model";
-import { drawDesign } from "@/lib/design/render";
+import { type DesignStyle, FORMATS, type Format, PictureUnavailableError } from "@/lib/design/model";
+import { backgroundUrl } from "@/lib/design/api";
+import { drawDesign, type Picture } from "@/lib/design/render";
 
 export interface DesignContent {
   format: Format;
@@ -14,6 +15,31 @@ export interface DesignContent {
   lines: string[];
   /** Null when the signature isn't shown. */
   signature: string | null;
+  /** A generated picture behind the text; null or missing for colours only. */
+  picture?: { imageId: string; scrimColor: string; scrimOpacity: number } | null;
+}
+
+const pictures = new Map<string, Promise<ImageBitmap | null>>();
+
+/**
+ * A background picture as a bitmap, fetched once per id. Fetched with the session cookie
+ * and decoded from a blob, so drawing it doesn't taint the canvas and the PNG download works.
+ */
+function loadPicture(imageId: string): Promise<ImageBitmap | null> {
+  let found = pictures.get(imageId);
+  if (!found) {
+    found = (async () => {
+      if (typeof createImageBitmap !== "function") return null;
+      const response = await fetch(backgroundUrl(imageId), { credentials: "same-origin" });
+      if (!response.ok) throw new Error(`picture ${response.status}`);
+      return createImageBitmap(await response.blob());
+    })().catch(() => {
+      pictures.delete(imageId); // try again next time
+      return null;
+    });
+    pictures.set(imageId, found);
+  }
+  return found;
 }
 
 /** Lays out and draws a design on a canvas at full size (after its fonts have loaded). */
@@ -22,12 +48,20 @@ export async function paint(
   content: DesignContent,
   stillWanted: () => boolean = () => true,
   scale = 1,
+  /** For downloads: fail rather than draw without the picture (its text colour suits the picture only). */
+  requirePicture = false,
 ): Promise<Layout | null> {
   const { width, height } = FORMATS[content.format];
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const texts = [content.title ?? "", ...content.lines, content.signature ?? ""];
-  await ensureFonts(content.style.font, texts);
+  const [, bitmap] = await Promise.all([
+    ensureFonts(content.style.font, texts),
+    content.picture ? loadPicture(content.picture.imageId) : Promise.resolve(null),
+  ]);
+  if (requirePicture && content.picture && !bitmap) {
+    throw new PictureUnavailableError();
+  }
   // A newer drawing was asked for while the fonts loaded: leave the canvas to it.
   if (!stillWanted()) return null;
   canvas.width = Math.round(width * scale);
@@ -47,14 +81,18 @@ export async function paint(
     fontStack: fontStack(content.style.font),
     measure,
   });
-  drawDesign(ctx, width, height, content.style, layout);
+  const picture: Picture | null =
+    bitmap && content.picture
+      ? { image: bitmap, scrimColor: content.picture.scrimColor, scrimOpacity: content.picture.scrimOpacity }
+      : null;
+  drawDesign(ctx, width, height, content.style, layout, picture);
   return layout;
 }
 
 /** The design as a full-size PNG (PRD DES-07): the same drawing as the preview. */
 export async function designPng(content: DesignContent): Promise<Blob> {
   const canvas = document.createElement("canvas");
-  await paint(canvas, content);
+  await paint(canvas, content, () => true, 1, true);
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the image"))), "image/png"),
   );

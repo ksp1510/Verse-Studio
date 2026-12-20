@@ -51,6 +51,8 @@ export interface TurnDone {
 export interface CompanionSettings {
   enabled: boolean;
   available: boolean;
+  /** Design backgrounds can be generated (the server has a Gemini key too). Missing on older servers. */
+  imagesAvailable?: boolean;
 }
 
 export const companionKeys = {

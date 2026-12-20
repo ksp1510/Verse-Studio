@@ -1,9 +1,9 @@
-import type { Brand, DesignStyle, Format } from "./model";
+import type { BackgroundImage, Brand, DesignStyle, Format } from "./model";
 import { designLines } from "./model";
 
 /** What a design shows for a poem as it is now (PRD DES-05): title, lines and signature, as chosen. */
 export function designContent(
-  design: { format: Format; style: DesignStyle; lines: number[] | null },
+  design: { format: Format; style: DesignStyle; lines: number[] | null; backgroundImage?: BackgroundImage | null },
   poem: { title: string; body: string } | undefined,
   brand: Pick<Brand, "signature"> | undefined,
 ) {
@@ -15,6 +15,13 @@ export function designContent(
     title: design.style.showTitle && title ? title : null,
     lines: poem ? designLines(poem.body, design.lines) : [],
     signature: design.style.showSignature && signature ? signature : null,
+    picture: design.backgroundImage
+      ? {
+          imageId: design.backgroundImage.imageId,
+          scrimColor: design.backgroundImage.scrimColor,
+          scrimOpacity: design.backgroundImage.scrimOpacity,
+        }
+      : null,
   };
 }
 

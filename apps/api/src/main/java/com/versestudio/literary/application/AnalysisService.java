@@ -16,6 +16,7 @@ import com.versestudio.literary.infrastructure.PoemAnalysisRepository;
 import com.versestudio.poems.application.PoetryQueryService;
 import com.versestudio.poems.application.PoetryQueryService.PoemDetail;
 import com.versestudio.poems.domain.PoemDeletedEvent;
+import com.versestudio.poems.domain.PoemKind;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -53,7 +54,8 @@ public class AnalysisService {
     private final LiteraryAccess access;
     private final JsonMapper json;
     private final Clock clock;
-    private final String instructions;
+    /** Reading rules for each kind of writing; the answer's shape is the same for all. */
+    private final Map<PoemKind, String> instructions;
     private final AiRequest.ResponseSchema schema;
 
     public AnalysisService(PoetryQueryService poems, PoemAnalysisRepository analyses, AiGateway gateway,
@@ -65,7 +67,11 @@ public class AnalysisService {
         this.access = access;
         this.json = json;
         this.clock = clock;
-        this.instructions = resource("literary/analysis.md");
+        this.instructions = Map.of(
+                PoemKind.POEM, resource("literary/analysis.md"),
+                PoemKind.STORY, resource("literary/analysis-story.md"),
+                PoemKind.LETTER, resource("literary/analysis-letter.md"),
+                PoemKind.ESSAY, resource("literary/analysis-essay.md"));
         this.schema = new AiRequest.ResponseSchema("poem_analysis",
                 json.readValue(resource("literary/analysis.schema.json"), new TypeReference<Map<String, Object>>() { }));
     }
@@ -73,7 +79,7 @@ public class AnalysisService {
     /** The kept analysis of a visible poem, if there is one. */
     public Optional<Kept> get(String userId, String poemId) {
         PoemDetail poem = visible(userId, poemId);
-        String hash = LiteraryAccess.hash(poem.title(), poem.body());
+        String hash = LiteraryAccess.hash(poem.kind(), poem.title(), poem.body());
         return analyses.findByPoemIdAndUserId(poemId, userId)
                 .map(kept -> new Kept(kept.analysis(), kept.model(), kept.createdAt(), hash.equals(kept.contentHash())));
     }
@@ -83,11 +89,13 @@ public class AnalysisService {
         access.checkEnabled(userId);
         PoemDetail poem = visible(userId, poemId);
         Map<String, Object> sent = new LinkedHashMap<>();
+        PoemKind kind = PoemKind.orPoem(poem.kind());
+        sent.put("kind", kind.noun());
         sent.put("title", poem.title().isBlank() ? "(untitled)" : poem.title());
         sent.put("language", poem.language());
         sent.put("text", poem.body());
         var turn = gateway.respond(new AiCall(userId, null, AiPurpose.POEM_ANALYSIS, ModelTier.DEEP),
-                new AiRequest(instructions, List.of(new AiItem.UserMessage(json.writeValueAsString(sent))), List.of(),
+                new AiRequest(instructions.get(kind), List.of(new AiItem.UserMessage(json.writeValueAsString(sent))), List.of(),
                         MAX_OUTPUT_TOKENS, schema),
                 AiStreamListener.IGNORE);
         if (turn.truncated()) {
@@ -101,7 +109,7 @@ public class AnalysisService {
         }
         Analysis grounded = ground(analysis, poem.title() + "\n" + poem.body());
         String model = properties.model(ModelTier.DEEP).name();
-        PoemAnalysis kept = analyses.save(new PoemAnalysis(poemId, userId, LiteraryAccess.hash(poem.title(), poem.body()),
+        PoemAnalysis kept = analyses.save(new PoemAnalysis(poemId, userId, LiteraryAccess.hash(kind, poem.title(), poem.body()),
                 model, grounded, Instant.now(clock)));
         return new Kept(kept.analysis(), kept.model(), kept.createdAt(), true);
     }

@@ -68,6 +68,8 @@ describe("SyncEngine", () => {
   it("counts a change to it as a change, so an edit from elsewhere isn't missed", async () => {
     expect(sameDraft({ ...draft("x"), aiExcluded: true }, draft("x"))).toBe(false);
     expect(sameDraft({ ...draft("x"), aiExcluded: false }, draft("x"))).toBe(true); // missing = not kept away
+    expect(sameDraft({ ...draft("x"), kind: "STORY" }, draft("x"))).toBe(false);
+    expect(sameDraft({ ...draft("x"), kind: "POEM" }, draft("x"))).toBe(true); // missing = a poem
   });
 
   it("downloads the library, then only what changed, including deletions", async () => {

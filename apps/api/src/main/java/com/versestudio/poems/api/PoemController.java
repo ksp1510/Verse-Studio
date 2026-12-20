@@ -13,6 +13,7 @@ import com.versestudio.poems.api.PoemDtos.UpdatePoemRequest;
 import com.versestudio.poems.api.PoemDtos.VersionResponse;
 import com.versestudio.poems.api.PoemDtos.VersionSummary;
 import com.versestudio.poems.application.PoemService;
+import com.versestudio.poems.domain.PoemKind;
 import com.versestudio.poems.domain.PoemStatus;
 import com.versestudio.poems.infrastructure.PoemSearch;
 import jakarta.validation.Valid;
@@ -69,13 +70,14 @@ public class PoemController {
             @AuthenticationPrincipal VerseUserPrincipal owner,
             @RequestParam(required = false) @Size(max = 200) String q,
             @RequestParam(required = false) PoemStatus status,
+            @RequestParam(required = false) PoemKind kind,
             @RequestParam(required = false) @Size(max = 40) String tag,
             @RequestParam(required = false) @Pattern(regexp = PoemDtos.LANGUAGE) String language,
             @RequestParam(defaultValue = "false") boolean trashed,
             @RequestParam(defaultValue = "updated") @Pattern(regexp = "updated|written|title") String sort,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        var filter = new PoemSearch.Filter(q, status, tag, language, trashed);
+        var filter = new PoemSearch.Filter(q, status, tag, language, trashed, kind);
         var order = PoemSearch.SortOrder.valueOf(sort.toUpperCase(Locale.ROOT));
         return ApiResponse.ok(PageResponse.from(service.list(owner.id(), filter, order, page, size), PoemSummary::from));
     }

@@ -1,0 +1,163 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { companionKeys, getCompanionSettings } from "@/lib/companion/api";
+import { useCompanionStatus } from "@/lib/companion/use-companion-status";
+import { designFailureMessage, generateBackground, removeBackground, setScrim } from "@/lib/design/api";
+import { type BackgroundImage, type Design, MAX_SCRIM } from "@/lib/design/model";
+import { useOnline } from "@/lib/offline/provider";
+
+const SCRIM_DELAY = 500;
+
+/**
+ * A background picture painted by Gemini from the piece's mood (the companion writes the
+ * prompt; only the prompt goes to Google). `prepare` saves the editor first; `onChanged`
+ * takes the design the server returns (new revision, picture and readable text colours).
+ */
+export function BackgroundPicture({
+  designId,
+  image,
+  aiExcluded,
+  prepare,
+  onChanged,
+}: {
+  designId: string;
+  image: BackgroundImage | null;
+  aiExcluded: boolean;
+  prepare: () => Promise<void>;
+  onChanged: (design: Design) => void;
+}) {
+  const online = useOnline();
+  const companion = useCompanionStatus();
+  const settings = useQuery({
+    queryKey: companionKeys.settings(),
+    queryFn: getCompanionSettings,
+    enabled: online,
+    staleTime: 60_000,
+  });
+  const [idea, setIdea] = useState(image?.idea ?? "");
+  const [scrim, setScrimValue] = useState(image?.scrimOpacity ?? 0);
+  const scrimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A new picture (or the server's saved shade) resets the slider.
+  const shown = `${image?.imageId ?? ""}:${image?.scrimOpacity ?? 0}`;
+  const [lastShown, setLastShown] = useState(shown);
+  if (shown !== lastShown) {
+    setLastShown(shown);
+    setScrimValue(image?.scrimOpacity ?? 0);
+  }
+  useEffect(() => () => {
+    if (scrimTimer.current) clearTimeout(scrimTimer.current);
+  }, []);
+
+  const generate = useMutation({
+    mutationFn: async () => {
+      await prepare();
+      return generateBackground(designId, idea);
+    },
+    onSuccess: onChanged,
+  });
+  const remove = useMutation({
+    mutationFn: async () => {
+      await prepare();
+      return removeBackground(designId);
+    },
+    onSuccess: onChanged,
+  });
+  const saveScrim = useMutation({
+    mutationFn: async (value: number) => {
+      await prepare();
+      return setScrim(designId, value);
+    },
+    onSuccess: onChanged,
+  });
+
+  function changeScrim(value: number) {
+    setScrimValue(value);
+    if (scrimTimer.current) clearTimeout(scrimTimer.current);
+    scrimTimer.current = setTimeout(() => saveScrim.mutate(value), SCRIM_DELAY);
+  }
+
+  const unavailable = settings.data && settings.data.available && settings.data.imagesAvailable === false;
+  const reason = aiExcluded
+    ? "This piece is kept away from the companion"
+    : !companion.ready
+      ? companion.reason
+      : unavailable
+        ? "Background pictures aren't set up on this server yet (they need a Gemini key)."
+        : undefined;
+  const busy = generate.isPending || remove.isPending;
+  const error = generate.error ?? remove.error ?? saveScrim.error;
+
+  return (
+    <div className="space-y-2">
+      <label className="block">
+        <span className="text-muted">Idea (optional)</span>
+        <textarea
+          aria-label="Background idea"
+          value={idea}
+          maxLength={300}
+          rows={2}
+          placeholder="e.g. paper boats in a gutter, in watercolour"
+          onChange={(e) => setIdea(e.target.value)}
+          className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5"
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={Boolean(reason) || busy}
+          title={reason}
+          onClick={() => generate.mutate()}
+          className="rounded-md border border-border px-3 py-1.5 hover:bg-border/40 disabled:opacity-50"
+        >
+          {generate.isPending ? "Painting… (up to half a minute)" : image ? "Paint another" : "Paint a background"}
+        </button>
+        {image && (
+          <button
+            type="button"
+            disabled={busy || !online}
+            onClick={() => remove.mutate()}
+            className="rounded-md px-3 py-1.5 text-muted hover:bg-border/40 disabled:opacity-50"
+          >
+            Remove picture
+          </button>
+        )}
+      </div>
+      {reason && !image && <p className="text-xs text-muted">{reason}</p>}
+      {image && (
+        <>
+          {image.reason && (
+            <p role="status" className="text-muted" dir="auto">
+              {image.reason}
+            </p>
+          )}
+          <label className="flex items-center gap-2">
+            <span className="w-20 text-muted">Shade</span>
+            <input
+              type="range"
+              aria-label="Shade over the picture"
+              min={0}
+              max={MAX_SCRIM}
+              step={0.05}
+              value={scrim}
+              disabled={!online}
+              onChange={(e) => changeScrim(Number(e.target.value))}
+              className="flex-1"
+            />
+            <span className="w-10 text-right tabular-nums">{Math.round(scrim * 100)}%</span>
+          </label>
+        </>
+      )}
+      {error !== null && (
+        <p role="alert" className="text-danger">
+          {designFailureMessage(error)}
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        Made by Google Gemini from a description the companion writes (your words aren&apos;t sent to Google). About
+        US$0.03 a picture, from the companion&apos;s monthly budget.
+      </p>
+    </div>
+  );
+}

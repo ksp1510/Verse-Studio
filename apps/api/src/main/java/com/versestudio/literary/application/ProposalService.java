@@ -10,6 +10,7 @@ import com.versestudio.poems.application.PoemService;
 import com.versestudio.poems.application.PoetryQueryService;
 import com.versestudio.poems.domain.Poem;
 import com.versestudio.poems.domain.PoemContent;
+import com.versestudio.poems.domain.PoemKind;
 import com.versestudio.poems.domain.PoemStatus;
 import java.time.Clock;
 import java.time.Instant;
@@ -132,8 +133,11 @@ public class ProposalService {
                     expectedRevision);
             return view(userId, proposals.save(proposal.with(Proposal.Status.APPLIED, poem.getId(), now)));
         }
+        // A translation or variation of a story is a story: it takes the original's kind.
+        PoemKind kind = proposal.poemId() == null ? null
+                : poemsVisible.find(userId, proposal.poemId()).map(PoetryQueryService.PoemDetail::kind).orElse(null);
         Poem created = poems.create(userId, new PoemContent(proposal.title(), proposal.body(), proposal.language(),
-                PoemStatus.DRAFT, List.of()));
+                PoemStatus.DRAFT, List.of(), null, kind));
         return view(userId, proposals.save(proposal.with(Proposal.Status.APPLIED, created.getId(), now)));
     }
 

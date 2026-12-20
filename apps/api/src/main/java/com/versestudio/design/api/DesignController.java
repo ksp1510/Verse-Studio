@@ -1,5 +1,13 @@
 package com.versestudio.design.api;
 
+import com.versestudio.design.application.BackgroundService;
+import com.versestudio.design.domain.BackgroundImage;
+import java.time.Duration;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
 import com.versestudio.auth.application.VerseUserPrincipal;
 import com.versestudio.common.api.ApiResponse;
 import com.versestudio.design.application.DesignService;
@@ -70,12 +78,20 @@ public class DesignController {
 
     public record DesignResponse(String id, String poemId, String name, Design.Format format, String template,
                                  DesignStyle style, List<Integer> lines, long revision, Instant createdAt,
-                                 Instant updatedAt) {
+                                 Instant updatedAt, BackgroundImage backgroundImage) {
 
         static DesignResponse from(Design d) {
             return new DesignResponse(d.getId(), d.getPoemId(), d.getName(), d.getFormat(), d.getTemplate(),
-                    d.getStyle(), d.getLines(), d.getRevision(), d.getCreatedAt(), d.getUpdatedAt());
+                    d.getStyle(), d.getLines(), d.getRevision(), d.getCreatedAt(), d.getUpdatedAt(),
+                    d.getBackgroundImage());
         }
+    }
+
+    /** @param idea what the writer would like to see, if anything */
+    public record BackgroundRequest(@Size(max = BackgroundService.MAX_IDEA_LENGTH) String idea) {
+    }
+
+    public record ScrimRequest(@DecimalMin("0") @DecimalMax("0.9") double scrimOpacity) {
     }
 
     public record BrandBody(@Size(max = DesignBrand.MAX_SIGNATURE) String signature,
@@ -96,10 +112,44 @@ public class DesignController {
 
     private final DesignService designs;
     private final DesignSuggestionService suggestions;
+    private final BackgroundService backgrounds;
 
-    public DesignController(DesignService designs, DesignSuggestionService suggestions) {
+    public DesignController(DesignService designs, DesignSuggestionService suggestions, BackgroundService backgrounds) {
         this.designs = designs;
         this.suggestions = suggestions;
+        this.backgrounds = backgrounds;
+    }
+
+    /** Paints a new background picture with Gemini, replacing any earlier one (takes 10–30 seconds). */
+    @PostMapping("/designs/{id}/background")
+    public ApiResponse<DesignResponse> generateBackground(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                          @PathVariable String id,
+                                                          @Valid @RequestBody(required = false) BackgroundRequest body) {
+        return ApiResponse.ok(DesignResponse.from(backgrounds.generate(owner.id(), id, body == null ? null : body.idea())));
+    }
+
+    @PutMapping("/designs/{id}/background")
+    public ApiResponse<DesignResponse> setScrim(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                @PathVariable String id, @Valid @RequestBody ScrimRequest body) {
+        return ApiResponse.ok(DesignResponse.from(backgrounds.setScrim(owner.id(), id, body.scrimOpacity())));
+    }
+
+    @DeleteMapping("/designs/{id}/background")
+    public ApiResponse<DesignResponse> removeBackground(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                        @PathVariable String id) {
+        return ApiResponse.ok(DesignResponse.from(backgrounds.remove(owner.id(), id)));
+    }
+
+    /** A background picture. Its id changes whenever it's replaced, so the browser may keep it. */
+    @GetMapping("/backgrounds/{imageId}")
+    public ResponseEntity<InputStreamResource> background(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                          @PathVariable String imageId) {
+        BackgroundService.Picture picture = backgrounds.picture(owner.id(), imageId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(picture.mimeType()))
+                .contentLength(picture.length())
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .body(new InputStreamResource(picture.content()));
     }
 
     /** Lines, template, font and colours from the companion (DES-09). Nothing is stored. */
@@ -140,7 +190,7 @@ public class DesignController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<DesignResponse> duplicate(@AuthenticationPrincipal VerseUserPrincipal owner,
                                                  @PathVariable String id) {
-        return ApiResponse.ok(DesignResponse.from(designs.duplicate(owner.id(), id)));
+        return ApiResponse.ok(DesignResponse.from(backgrounds.copy(owner.id(), id, designs.duplicate(owner.id(), id))));
     }
 
     @DeleteMapping("/designs/{id}")

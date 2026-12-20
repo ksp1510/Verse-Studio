@@ -5,7 +5,16 @@ import type { ReactNode } from "react";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { analysePoem, type Analysis, getAnalysis, literaryFailureMessage, literaryKeys } from "@/lib/literary/api";
 import { useOnline } from "@/lib/offline/provider";
+import { POEM_KINDS, type PoemKind } from "@/lib/poems/api";
 import { relativeTime } from "@/lib/poems/format";
+
+/** The same reading for every kind; some parts mean something else in prose. */
+const SECTION_LABELS: Record<PoemKind, { imagery: string; sound: string; form: string; strongest: string }> = {
+  POEM: { imagery: "Imagery", sound: "Sound", form: "Form", strongest: "Strongest line" },
+  STORY: { imagery: "Imagery and detail", sound: "Voice and rhythm", form: "Structure", strongest: "Strongest moment" },
+  LETTER: { imagery: "Detail", sound: "Voice and address", form: "Shape", strongest: "Strongest sentence" },
+  ESSAY: { imagery: "Examples and images", sound: "Voice and style", form: "Structure", strongest: "Strongest sentence" },
+};
 
 /**
  * Analysis beside the poem editor (PRD LIT-01 to LIT-03): a structured reading made on
@@ -14,11 +23,14 @@ import { relativeTime } from "@/lib/poems/format";
  */
 export function AnalysisPanel({
   poemId,
+  kind = "POEM",
   prepare,
   onUseTitle,
   onClose,
 }: {
   poemId: string;
+  /** What kind of writing it is: the reading follows that kind's craft. */
+  kind?: PoemKind;
   prepare: () => Promise<string>;
   /** Puts one of the suggested titles into the editor. */
   onUseTitle?: (title: string) => void;
@@ -38,6 +50,8 @@ export function AnalysisPanel({
     onSuccess: (result) => queryClient.setQueryData(literaryKeys.analysis(poemId), result),
   });
   const data = kept.data;
+  const noun = POEM_KINDS[kind].noun;
+  const labels = SECTION_LABELS[kind];
   const canAnalyse = online && companion.ready && !analyse.isPending;
   const error = analyse.error ?? kept.error;
 
@@ -62,7 +76,7 @@ export function AnalysisPanel({
         )}
         {analyse.isPending && (
           <p className="text-muted" role="status">
-            Reading your poem closely… this takes up to half a minute.
+            Reading your {noun} closely… this takes up to half a minute.
           </p>
         )}
         {error && (
@@ -74,11 +88,13 @@ export function AnalysisPanel({
         {online && kept.isSuccess && !data && !analyse.isPending && (
           <div className="space-y-3">
             <p className="text-muted">
-              A close reading of this poem: what it does, how original it is, its imagery, sound and form, its strongest
-              line, a few light-touch things to work on, and title ideas. Every quote is checked against your poem.
+              A close reading of this {noun}: what it does, how original it is, its{" "}
+              {[labels.imagery, labels.sound, labels.form].map((l) => l.toLowerCase()).join(", ")}, its{" "}
+              {labels.strongest.toLowerCase()}, a few light-touch things to work on, and title ideas. Every quote is
+              checked against your {noun}.
             </p>
             <p className="text-muted">
-              It uses the companion&apos;s deeper model (about one US cent, more for a long poem) and is kept until you change the poem.
+              It uses the companion&apos;s deeper model (about one US cent, more for a long {noun}) and is kept until you change the {noun}.
             </p>
             {!companion.ready && companion.reason && <p className="text-muted">{companion.reason}</p>}
             <button
@@ -87,7 +103,7 @@ export function AnalysisPanel({
               onClick={() => analyse.mutate()}
               className="rounded-md bg-accent px-3 py-1.5 font-medium text-accent-foreground disabled:opacity-50"
             >
-              Analyse this poem
+              Analyse this {noun}
             </button>
           </div>
         )}
@@ -96,7 +112,7 @@ export function AnalysisPanel({
           <>
             {!data.current && (
               <div role="note" className="rounded-md border border-warning/40 bg-warning/5 p-3">
-                <p>You&apos;ve changed the poem since this analysis.</p>
+                <p>You&apos;ve changed the {noun} (or its kind) since this analysis.</p>
                 <button
                   type="button"
                   disabled={!canAnalyse}
@@ -107,7 +123,7 @@ export function AnalysisPanel({
                 </button>
               </div>
             )}
-            <AnalysisView analysis={data.analysis} onUseTitle={onUseTitle} />
+            <AnalysisView analysis={data.analysis} labels={labels} onUseTitle={onUseTitle} />
             <p className="text-xs text-muted">
               Analysed {relativeTime(data.createdAt)}. A reading, not a verdict: trust your own ear.
               {data.current && (
@@ -148,7 +164,15 @@ function Quote({ text }: { text: string }) {
   );
 }
 
-export function AnalysisView({ analysis, onUseTitle }: { analysis: Analysis; onUseTitle?: (title: string) => void }) {
+export function AnalysisView({
+  analysis,
+  labels = SECTION_LABELS.POEM,
+  onUseTitle,
+}: {
+  analysis: Analysis;
+  labels?: (typeof SECTION_LABELS)[PoemKind];
+  onUseTitle?: (title: string) => void;
+}) {
   const { originality } = analysis;
   return (
     <div className="space-y-5">
@@ -167,7 +191,7 @@ export function AnalysisView({ analysis, onUseTitle }: { analysis: Analysis; onU
       </Section>
 
       {analysis.strongest && (
-        <Section title="Strongest line">
+        <Section title={labels.strongest}>
           <p>
             <Quote text={analysis.strongest.quote} />
           </p>
@@ -178,17 +202,17 @@ export function AnalysisView({ analysis, onUseTitle }: { analysis: Analysis; onU
       )}
 
       {analysis.imagery.length > 0 && (
-        <Section title="Imagery">
+        <Section title={labels.imagery}>
           <Points points={analysis.imagery} />
         </Section>
       )}
       {analysis.sound.length > 0 && (
-        <Section title="Sound">
+        <Section title={labels.sound}>
           <Points points={analysis.sound} />
         </Section>
       )}
       {analysis.form && (
-        <Section title="Form">
+        <Section title={labels.form}>
           <p dir="auto">{analysis.form}</p>
         </Section>
       )}

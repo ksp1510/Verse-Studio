@@ -11,6 +11,7 @@ import com.versestudio.memory.application.MemoryService;
 import com.versestudio.memory.domain.Memory;
 import com.versestudio.memory.domain.MemoryKind;
 import com.versestudio.poems.application.PoetryQueryService;
+import com.versestudio.poems.domain.PoemKind;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -81,7 +82,11 @@ public class ContextAssembler {
         if (overview.privatePoems() > 0) {
             instructions.append(" (plus ").append(overview.privatePoems()).append(" private)");
         }
-        instructions.append("; languages: ").append(overview.byLanguage()).append('\n');
+        instructions.append("; languages: ").append(overview.byLanguage());
+        if (overview.byKind().keySet().stream().anyMatch(kind -> !kind.equals(PoemKind.POEM.name()))) {
+            instructions.append("; kinds: ").append(overview.byKind());
+        }
+        instructions.append('\n');
         var shelf = collections.list(userId, COLLECTIONS_LISTED);
         if (shelf.isEmpty()) {
             instructions.append("- Collections: none yet\n");
@@ -99,11 +104,15 @@ public class ContextAssembler {
         switch (context.type()) {
             case NONE -> { }
             case POEM -> {
-                out.append("\n# This conversation is about one poem\n\n");
-                poems.find(userId, context.referenceId()).ifPresentOrElse(poem -> {
-                    out.append("The writer opened this conversation from the poem below. \"This poem\" means it.\n\n")
+                var found = poems.find(userId, context.referenceId());
+                String noun = found.map(p -> PoemKind.orPoem(p.kind()).noun()).orElse("poem");
+                out.append("\n# This conversation is about one ").append(noun).append("\n\n");
+                found.ifPresentOrElse(poem -> {
+                    out.append("The writer opened this conversation from the ").append(noun)
+                            .append(" below. \"This ").append(noun).append("\" means it.\n\n")
                             .append(json.writeValueAsString(java.util.Map.of(
                                     "id", poem.id(),
+                                    "kind", PoemKind.orPoem(poem.kind()),
                                     "title", poem.title().isEmpty() ? "(untitled)" : poem.title(),
                                     "status", poem.status(),
                                     "tags", poem.tags(),

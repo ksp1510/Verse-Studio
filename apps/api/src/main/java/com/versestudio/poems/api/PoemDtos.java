@@ -2,6 +2,7 @@ package com.versestudio.poems.api;
 
 import com.versestudio.poems.domain.Poem;
 import com.versestudio.poems.domain.PoemContent;
+import com.versestudio.poems.domain.PoemKind;
 import com.versestudio.poems.domain.PoemStatus;
 import com.versestudio.poems.domain.PoemText;
 import com.versestudio.poems.domain.PoemVersion;
@@ -39,10 +40,11 @@ public final class PoemDtos {
             @Size(max = MAX_TAGS) List<@NotBlank @Size(max = MAX_TAG) String> tags,
             @Pattern(regexp = CLIENT_ID, message = "must be a UUID") String clientId,
             Instant writtenAt,
-            Boolean aiExcluded) {
+            Boolean aiExcluded,
+            PoemKind kind) {
 
         public PoemContent toContent() {
-            return new PoemContent(title, body, language, status, tags, aiExcluded);
+            return new PoemContent(title, body, language, status, tags, aiExcluded, kind);
         }
     }
 
@@ -54,11 +56,12 @@ public final class PoemDtos {
             @NotNull PoemStatus status,
             @NotNull @Size(max = MAX_TAGS) List<@NotBlank @Size(max = MAX_TAG) String> tags,
             @NotNull @PositiveOrZero Long expectedRevision,
-            Boolean aiExcluded) {
+            Boolean aiExcluded,
+            PoemKind kind) {
 
-        /** {@code aiExcluded} omitted (older clients): left as it is. */
+        /** {@code aiExcluded} or {@code kind} omitted (older clients): left as it is. */
         public PoemContent toContent() {
-            return new PoemContent(title, body, language, status, tags, aiExcluded);
+            return new PoemContent(title, body, language, status, tags, aiExcluded, kind);
         }
     }
 
@@ -83,13 +86,14 @@ public final class PoemDtos {
             Instant deletedAt,
             Instant writtenAt,
             String clientId,
-            boolean aiExcluded) {
+            boolean aiExcluded,
+            PoemKind kind) {
 
         public static PoemResponse from(Poem poem) {
             return new PoemResponse(poem.getId(), poem.getTitle(), poem.getBody(), poem.getLanguage(),
                     poem.getStatus(), poem.getTags(), poem.getWordCount(), poem.getLineCount(),
                     poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(), poem.getDeletedAt(),
-                    poem.getWrittenAt(), poem.getClientId(), poem.isAiExcluded());
+                    poem.getWrittenAt(), poem.getClientId(), poem.isAiExcluded(), poem.getKind());
         }
     }
 
@@ -108,13 +112,14 @@ public final class PoemDtos {
             Instant updatedAt,
             Instant deletedAt,
             Instant writtenAt,
-            boolean aiExcluded) {
+            boolean aiExcluded,
+            PoemKind kind) {
 
         public static PoemSummary from(Poem poem) {
             return new PoemSummary(poem.getId(), poem.getTitle(), PoemText.excerpt(poem.getBody()),
                     poem.getLanguage(), poem.getStatus(), poem.getTags(), poem.getWordCount(),
                     poem.getLineCount(), poem.getRevision(), poem.getCreatedAt(), poem.getUpdatedAt(),
-                    poem.getDeletedAt(), poem.getWrittenAt(), poem.isAiExcluded());
+                    poem.getDeletedAt(), poem.getWrittenAt(), poem.isAiExcluded(), poem.getKind());
         }
     }
 

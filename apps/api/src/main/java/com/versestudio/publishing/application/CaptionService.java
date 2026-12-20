@@ -15,6 +15,7 @@ import com.versestudio.design.application.DesignService;
 import com.versestudio.design.domain.Design;
 import com.versestudio.memory.application.CompanionAccess;
 import com.versestudio.poems.application.PoetryQueryService;
+import com.versestudio.poems.domain.PoemKind;
 import com.versestudio.publishing.domain.Post;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -72,6 +73,7 @@ public class CaptionService {
         var poem = poems.find(userId, poemId).orElseThrow(() -> new ResourceNotFoundException("Poem"));
         Map<String, Object> sent = new LinkedHashMap<>();
         sent.put("kind", kind == Post.Kind.STORY ? "story" : "feed post");
+        sent.put("writing", PoemKind.orPoem(poem.kind()).noun());
         sent.put("title", poem.title().isBlank() ? "(untitled)" : poem.title());
         sent.put("language", poem.language());
         sent.put("tags", poem.tags());

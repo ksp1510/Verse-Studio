@@ -100,7 +100,7 @@ describe("Ask the companion in the poem editor", () => {
 
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalled());
     const sent = api.sendMessage.mock.calls[0][1].message as string;
-    expect(sent).toMatch(/^Rate this poem for originality and uniqueness, out of 10/);
+    expect(sent).toMatch(/^Rate this poem for originality and uniqueness: first say/);
     expect(sent).toContain("suggest three titles");
   });
 

@@ -22,6 +22,27 @@ export interface DesignStyle {
   showSignature: boolean;
 }
 
+/** A generated picture behind the text (Gemini), kept on the server. */
+export interface BackgroundImage {
+  imageId: string;
+  /** The picture's average colour in the middle, for contrast checks. */
+  averageColor: string;
+  /** Laid over the picture at `scrimOpacity` so the text reads. */
+  scrimColor: string;
+  scrimOpacity: number;
+  idea: string | null;
+  reason: string;
+}
+
+export const MAX_SCRIM = 0.9;
+
+/** A download was asked for while the design's picture couldn't be fetched. */
+export class PictureUnavailableError extends Error {
+  constructor() {
+    super("The background picture couldn't be loaded. Check your connection and try again.");
+  }
+}
+
 export interface Design {
   id: string;
   poemId: string;
@@ -31,6 +52,8 @@ export interface Design {
   style: DesignStyle;
   /** 0-based line numbers of the poem to show; null for the whole poem. */
   lines: number[] | null;
+  /** Null (or missing) for a plain or gradient background. */
+  backgroundImage?: BackgroundImage | null;
   revision: number;
   createdAt: string;
   updatedAt: string;
@@ -144,5 +167,22 @@ export function textContrast(style: Pick<DesignStyle, "textColor" | "background"
 }
 
 export const MIN_CONTRAST = 4.5;
+
+/** The colour seen when `over` is laid on `under` at `opacity`. */
+export function blend(under: string, over: string, opacity: number): string {
+  const a = parseInt(under.slice(1), 16);
+  const b = parseInt(over.slice(1), 16);
+  let out = "#";
+  for (const shift of [16, 8, 0]) {
+    const mixed = Math.round(((a >> shift) & 255) * (1 - opacity) + ((b >> shift) & 255) * opacity);
+    out += mixed.toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
+/** Contrast of the text against a picture under its scrim, judged by the picture's average colour. */
+export function pictureContrast(textColor: string, image: Pick<BackgroundImage, "averageColor" | "scrimColor" | "scrimOpacity">) {
+  return contrast(textColor, blend(image.averageColor, image.scrimColor, image.scrimOpacity));
+}
 
 export const isColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
