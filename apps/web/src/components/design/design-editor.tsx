@@ -40,7 +40,8 @@ import { poemKeys } from "@/lib/poems/api";
 import { displayTitle } from "@/lib/poems/format";
 import { useNewPost } from "@/lib/publishing/use-new-post";
 import { useDocumentTitle } from "@/lib/use-document-title";
-import { DesignCanvas, designPng } from "./design-canvas";
+import { designPngs } from "./design-canvas";
+import { DesignSlides } from "./design-slides";
 import { BackgroundPicture } from "./background-picture";
 import { SuggestDesign } from "./suggest-design";
 
@@ -89,7 +90,14 @@ export function DesignEditorRoute() {
 }
 
 function changesOf(design: Design): DesignChanges {
-  return { name: design.name, format: design.format, template: design.template, style: design.style, lines: design.lines };
+  return {
+    name: design.name,
+    format: design.format,
+    template: design.template,
+    style: design.style,
+    lines: design.lines,
+    carousel: design.carousel ?? false,
+  };
 }
 
 function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notice: string) => Promise<void> }) {
@@ -199,16 +207,18 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
     onError: setActionError,
   });
   const download = useMutation({
-    mutationFn: () => designPng(content),
-    onSuccess: (blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = pngName(draft.name);
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    mutationFn: () => designPngs(content),
+    onSuccess: (blobs) => {
+      blobs.forEach((blob, i) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = pngName(draft.name, blobs.length > 1 ? i : undefined);
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      });
     },
     onError: setActionError,
   });
@@ -229,7 +239,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
         </div>
         <div className="mx-auto max-w-xl lg:sticky lg:top-8">
           {poem.data ? (
-            <DesignCanvas
+            <DesignSlides
               content={content}
               label={`${draft.name}: ${content.lines.join(" / ")}`}
               onLayout={setLayout}
@@ -243,7 +253,8 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
           )}
           {layout?.overflow && (
             <p role="alert" className="mt-3 text-sm text-danger">
-              The text doesn&apos;t fit, even at the smallest size: choose fewer lines, a smaller text size or a taller format.
+              The text doesn&apos;t fit, even at the smallest size: choose fewer lines, a smaller text size or a taller format
+              {draft.carousel ? "" : ", or make it a carousel"}.
             </p>
           )}
           {layout && !layout.overflow && layout.wrapped && (
@@ -256,7 +267,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
               onClick={() => download.mutate()}
               className="rounded-md bg-accent px-4 py-2 font-medium text-accent-foreground disabled:opacity-50"
             >
-              {download.isPending ? "Preparing…" : "Download PNG"}
+              {download.isPending ? "Preparing…" : draft.carousel ? "Download slides" : "Download PNG"}
             </button>
             <button
               type="button"
@@ -317,6 +328,21 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
               </Choice>
             ))}
           </div>
+          <label className="flex items-start gap-2" title="Instagram shows up to 20 images in one post, swiped through">
+            <input
+              type="checkbox"
+              checked={Boolean(draft.carousel)}
+              onChange={(e) => change({ carousel: e.target.checked })}
+              className="mt-1"
+            />
+            <span>
+              Carousel: spread the text over several slides
+              <span className="block text-xs text-muted">
+                For long poems and prose. Stanzas and paragraphs stay together where they fit; the title is on the first slide
+                and each slide is numbered.
+              </span>
+            </span>
+          </label>
         </Field>
 
         <Field label="Template">

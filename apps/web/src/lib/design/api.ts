@@ -1,5 +1,5 @@
 import { API_BASE, ApiError, apiFetch } from "@/lib/api/client";
-import { type Brand, type Design, type DesignStyle, type FontFamily, type Format, PictureUnavailableError } from "./model";
+import { type BackgroundStyle, type Brand, type Design, type DesignStyle, type FontFamily, type Format, PictureUnavailableError } from "./model";
 
 /** Mirrors /api/v1/design (docs/api-conventions.md, ADR 0008). */
 
@@ -16,6 +16,8 @@ export interface DesignChanges {
   template: string;
   style: DesignStyle;
   lines: number[] | null;
+  /** Missing (older copies): left as it is. */
+  carousel?: boolean;
 }
 
 /** The companion's suggestion (DES-09), applied by the editor. */
@@ -71,10 +73,10 @@ export function suggestDesign(poemId: string) {
 }
 
 /** Paints a new background with Gemini (10–30 seconds), replacing any earlier one. */
-export function generateBackground(id: string, idea?: string) {
+export function generateBackground(id: string, idea?: string, style?: BackgroundStyle | null) {
   return apiFetch<Design>(`${BASE}/designs/${encodeURIComponent(id)}/background`, {
     method: "POST",
-    body: { idea: idea?.trim() || null },
+    body: { idea: idea?.trim() || null, style: style ?? null },
   });
 }
 
@@ -100,6 +102,8 @@ export function designFailureMessage(error: unknown): string {
   switch (error.code) {
     case "AI_DISABLED":
       return "The companion is switched off. Turn it on in Settings → Preferences.";
+    case "AI_IMAGES_REFUSED":
+      return error.message;
     case "AI_BUDGET_REACHED":
       return "This month's companion budget has been reached.";
     case "AI_UNAVAILABLE":

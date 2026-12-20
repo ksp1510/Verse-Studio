@@ -121,6 +121,16 @@ class DesignIT extends IntegrationTest {
         perform(get("/api/v1/design/designs?poemId=" + poemId))
                 .andExpect(jsonPath("$.data.length()").value(1))
                 .andExpect(jsonPath("$.data[0].name").value("For the feed"));
+
+        // A carousel stays one when an older client saves without saying.
+        Map<String, Object> carousel = update("For the feed", style(), null, 1);
+        carousel.put("carousel", true);
+        perform(put("/api/v1/design/designs/" + id).content(mapper.writeValueAsString(carousel)))
+                .andExpect(jsonPath("$.data.carousel").value(true));
+        perform(put("/api/v1/design/designs/" + id).content(mapper.writeValueAsString(update("Again", style(), null, 2))))
+                .andExpect(jsonPath("$.data.carousel").value(true));
+        perform(post("/api/v1/design/designs/" + id + "/duplicate"))
+                .andExpect(jsonPath("$.data.carousel").value(true));
     }
 
     @Test

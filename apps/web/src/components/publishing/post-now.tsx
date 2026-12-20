@@ -2,10 +2,14 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { type DesignContent, designPng } from "@/components/design/design-canvas";
+import { type DesignContent, designPngs } from "@/components/design/design-canvas";
 import { pngName } from "@/lib/design/content";
+import { PictureUnavailableError } from "@/lib/design/model";
 import { markPosted, publishingFailureMessage } from "@/lib/publishing/api";
 import type { Post } from "@/lib/publishing/model";
+
+/** A failure whose message is written for the writer. */
+class ShowableError extends Error {}
 
 /** Can this device share an image file with apps (most phones)? */
 function useCanShareFiles(): boolean {
@@ -56,23 +60,30 @@ export function PostNow({
   const copyCaption = useMutation({ mutationFn: copy, onSuccess: () => setDone("Caption copied. Paste it into Instagram.") });
   const download = useMutation({
     mutationFn: async () => {
-      const blob = await designPng(content);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const blobs = await designPngs(content);
+      blobs.forEach((blob, i) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = blobs.length > 1 ? pngName(designName, i) : fileName;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      });
+      return blobs.length;
     },
-    onSuccess: () => setDone("Image downloaded."),
+    onSuccess: (count) => setDone(count > 1 ? `${count} slides downloaded, in order.` : "Image downloaded."),
   });
   const share = useMutation({
     mutationFn: async () => {
       await copy();
-      const blob = await designPng(content);
-      await navigator.share({ files: [new File([blob], fileName, { type: "image/png" })] });
+      const blobs = await designPngs(content);
+      const files = blobs.map((blob, i) => new File([blob], blobs.length > 1 ? pngName(designName, i) : fileName, { type: "image/png" }));
+      if (!navigator.canShare({ files })) {
+        throw new ShowableError("This device can't share that many images at once. Use Download slides instead.");
+      }
+      await navigator.share({ files });
     },
     onSuccess: () => setDone("Caption copied: paste it into Instagram after choosing the image."),
     onError: (error) => {
@@ -124,7 +135,7 @@ export function PostNow({
           onClick={() => download.mutate()}
           className="rounded-md border border-border px-3 py-1.5 hover:bg-border/40 disabled:opacity-50"
         >
-          {download.isPending ? "Preparing…" : "Download image"}
+          {download.isPending ? "Preparing…" : content.carousel ? "Download slides" : "Download image"}
         </button>
         <a
           href="https://www.instagram.com/"
@@ -164,7 +175,9 @@ export function PostNow({
         <p role="alert" className="mt-2 text-danger">
           {failure instanceof Error && failure.name === "NotAllowedError"
             ? "The browser didn't allow that. Try again."
-            : publishingFailureMessage(failure)}
+            : failure instanceof ShowableError || failure instanceof PictureUnavailableError
+              ? failure.message
+              : publishingFailureMessage(failure)}
         </p>
       )}
     </section>

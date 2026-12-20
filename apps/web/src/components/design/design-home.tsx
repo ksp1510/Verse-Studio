@@ -21,7 +21,7 @@ import { poemKeys } from "@/lib/poems/api";
 import { displayTitle } from "@/lib/poems/format";
 import { useNewDesign } from "@/lib/design/use-new-design";
 import { PoemPicker } from "@/components/poems/poem-picker";
-import { DesignCanvas } from "./design-canvas";
+import { DesignSlides } from "./design-slides";
 
 /** The Design Studio: designs, a new one from a poem, and the brand kit. */
 export function DesignHome() {
@@ -76,10 +76,11 @@ function DesignCard({ design, brand }: { design: Design; brand?: Brand }) {
       <Link href={`/design/${design.id}`} className="group block">
         <div className="flex aspect-square items-center justify-center rounded-md bg-border/30 p-2">
           {poem.data ? (
-            <DesignCanvas
+            <DesignSlides
               content={designContent(design, poem.data, brand)}
               label={`Preview of ${design.name}`}
               scale={0.3}
+              firstOnly
               className="max-h-full max-w-full w-auto!"
             />
           ) : (

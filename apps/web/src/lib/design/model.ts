@@ -32,7 +32,20 @@ export interface BackgroundImage {
   scrimOpacity: number;
   idea: string | null;
   reason: string;
+  style?: BackgroundStyle | null;
 }
+
+/** One-tap looks for a painted background (mirrors com.versestudio.design.domain.BackgroundStyle). */
+export type BackgroundStyle = "WATERCOLOUR" | "FILM_PHOTO" | "INK_WASH" | "RISOGRAPH" | "PAPER_CUT" | "OIL";
+
+export const BACKGROUND_STYLES: Record<BackgroundStyle, string> = {
+  WATERCOLOUR: "Watercolour",
+  FILM_PHOTO: "Film photo",
+  INK_WASH: "Ink wash",
+  RISOGRAPH: "Risograph",
+  PAPER_CUT: "Paper cut",
+  OIL: "Oil paint",
+};
 
 export const MAX_SCRIM = 0.9;
 
@@ -54,6 +67,8 @@ export interface Design {
   lines: number[] | null;
   /** Null (or missing) for a plain or gradient background. */
   backgroundImage?: BackgroundImage | null;
+  /** The text is split across several images for an Instagram carousel. */
+  carousel?: boolean;
   revision: number;
   createdAt: string;
   updatedAt: string;

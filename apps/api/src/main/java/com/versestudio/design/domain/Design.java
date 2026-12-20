@@ -29,6 +29,9 @@ public class Design {
     private DesignStyle style;
     private List<Integer> lines;
 
+    /** Split the text across several images for an Instagram carousel (the web works out the slides). */
+    private boolean carousel;
+
     /** A generated picture behind the text; null for a plain or gradient background. */
     private BackgroundImage backgroundImage;
 
@@ -91,6 +94,14 @@ public class Design {
 
     public List<Integer> getLines() {
         return lines;
+    }
+
+    public boolean isCarousel() {
+        return carousel;
+    }
+
+    public void setCarousel(boolean carousel) {
+        this.carousel = carousel;
     }
 
     public BackgroundImage getBackgroundImage() {

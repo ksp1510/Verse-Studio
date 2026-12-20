@@ -13,6 +13,8 @@ import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import com.versestudio.ai.application.FakeAiProvider;
 import com.versestudio.ai.application.FakeImageProvider;
+import com.versestudio.common.error.DomainException;
+import com.versestudio.common.error.ErrorCode;
 import com.versestudio.design.domain.Design;
 import com.versestudio.design.infrastructure.DesignRepository;
 import com.versestudio.support.IntegrationTest;
@@ -162,6 +164,27 @@ class BackgroundIT extends IntegrationTest {
         perform(post("/api/v1/design/designs/" + designId + "/background").content("{}"))
                 .andExpect(jsonPath("$.error.code").value("AI_UNAVAILABLE"));
         perform(get("/api/v1/design/designs/" + designId)).andExpect(jsonPath("$.data.backgroundImage").doesNotExist());
+    }
+
+    @Test
+    void aChosenStyleBecomesTheMediumAndIsKept() throws Exception {
+        String designId = design(poem(false));
+        DocumentContext made = generate(designId, "{\"style\":\"RISOGRAPH\"}");
+        assertThat(made.read("$.data.backgroundImage.style", String.class)).isEqualTo("RISOGRAPH");
+        assertThat(ai.received().getFirst().request().input().getFirst().toString()).contains("risograph print");
+        perform(post("/api/v1/design/designs/" + designId + "/background").content("{\"style\":\"CRAYON\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aFreeTierKeyIsExplainedToTheWriter() throws Exception {
+        String designId = design(poem(false));
+        images.refuse(new DomainException(ErrorCode.AI_IMAGES_REFUSED, "needs billing"));
+        ai.reply(PROMPT_REPLY);
+        perform(post("/api/v1/design/designs/" + designId + "/background").content("{}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error.code").value("AI_IMAGES_REFUSED"))
+                .andExpect(jsonPath("$.error.message").value("needs billing"));
     }
 
     @Test

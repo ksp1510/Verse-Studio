@@ -76,8 +76,12 @@ export function parseHashtags(input: string, existing: string[] = []): { added: 
 }
 
 /** Whether a design's format suits the kind of post (PUB-05); null when it does. */
-export function formatProblem(kind: PostKind, format: Format): string | null {
+export function formatProblem(kind: PostKind, format: Format, carousel = false): string | null {
+  if (kind === "STORY" && carousel) {
+    return "A story shows one image at a time: post the slides as separate stories, or make this a feed post.";
+  }
   if (kind === "STORY" && format !== "STORY") return "A story should use the Story format (1080 × 1920).";
+  if (carousel && format === "LANDSCAPE") return "Carousel slides look best Square or Portrait; Instagram crops them to the first slide's shape.";
   if (kind === "FEED" && format === "STORY") return "A feed post can't be this tall: use Square, Portrait or Landscape.";
   return null;
 }

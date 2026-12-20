@@ -7,17 +7,19 @@ package com.versestudio.design.domain;
  *
  * @param idea   what the writer asked for, if anything
  * @param reason one sentence to the writer on the picture
+ * @param style  the look the writer chose, if any
  */
 public record BackgroundImage(String imageId, String averageColor, String scrimColor, double scrimOpacity,
-                              String idea, String reason) {
+                              String idea, String reason, BackgroundStyle style) {
 
     public static final double MAX_SCRIM = 0.9;
 
     public BackgroundImage withScrimOpacity(double opacity) {
-        return new BackgroundImage(imageId, averageColor, scrimColor, Math.clamp(opacity, 0, MAX_SCRIM), idea, reason);
+        return new BackgroundImage(imageId, averageColor, scrimColor, Math.clamp(opacity, 0, MAX_SCRIM), idea, reason,
+                style);
     }
 
     public BackgroundImage withImageId(String newImageId) {
-        return new BackgroundImage(newImageId, averageColor, scrimColor, scrimOpacity, idea, reason);
+        return new BackgroundImage(newImageId, averageColor, scrimColor, scrimOpacity, idea, reason, style);
     }
 }
