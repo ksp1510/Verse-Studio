@@ -6,6 +6,7 @@ import com.versestudio.collections.application.CollectionQueryService;
 import com.versestudio.poems.application.PoetryQueryService;
 import com.versestudio.poems.application.PoetryQueryService.PoemBrief;
 import com.versestudio.poems.application.PoetryQueryService.PoemQuery;
+import com.versestudio.poems.domain.PoemKind;
 import com.versestudio.poems.domain.PoemStatus;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Configuration;
 class PoemTools {
 
     private static final List<String> STATUSES = java.util.Arrays.stream(PoemStatus.values()).map(Enum::name).toList();
+    private static final List<String> KINDS = java.util.Arrays.stream(PoemKind.values()).map(Enum::name).toList();
 
     @Bean
     CompanionTool searchPoems(PoetryQueryService poems, CollectionQueryService collections) {
@@ -25,13 +27,15 @@ class PoemTools {
             @Override
             public AiTool definition() {
                 return new AiTool("search_poems",
-                        "Find the writer's poems. 'query' matches words or phrases in the title or lines (exact"
-                                + " substring, any language; not meaning, so try several words, synonyms and other"
-                                + " languages). All filters are optional; with none, lists poems. Returns titles and"
-                                + " opening lines; use get_poem for a whole poem.",
+                        "Find the writer's poems, stories, letters and essays. 'query' matches words or phrases in"
+                                + " the title or text (exact substring, any language; not meaning, so try several"
+                                + " words, synonyms and other languages). All filters are optional; with none, lists"
+                                + " everything. Returns titles and opening lines; use get_poem for a whole piece.",
                         schema(Map.of(
                                 "query", Map.of("type", "string", "description", "Words to find in titles or lines"),
                                 "status", Map.of("type", "string", "enum", STATUSES),
+                                "kind", Map.of("type", "string", "enum", KINDS,
+                                        "description", "Only this kind of writing"),
                                 "tag", Map.of("type", "string", "description", "One tag, as the writer uses it"),
                                 "language", Map.of("type", "string", "description", "Language code: en, gu, hi…"),
                                 "collection_id", Map.of("type", "string", "description", "Only poems in this collection"),
@@ -57,7 +61,8 @@ class PoemTools {
                 }
                 var found = poems.search(userId, new PoemQuery(args.text("query"),
                         args.choice("status", PoemStatus.class), args.text("tag"), args.text("language"), ids,
-                        args.choice("sort", PoetryQueryService.Sort.class), args.number("limit", 10, 1, 20)));
+                        args.choice("sort", PoetryQueryService.Sort.class), args.number("limit", 10, 1, 20),
+                        args.choice("kind", PoemKind.class)));
                 return briefs(found);
             }
         };
@@ -90,7 +95,8 @@ class PoemTools {
         return new CompanionTool() {
             @Override
             public AiTool definition() {
-                return new AiTool("get_poem", "One poem in full: title, every line, status, tags and dates.",
+                return new AiTool("get_poem",
+                        "One poem, story, letter or essay in full: kind, title, every line, status, tags and dates.",
                         schema(Map.of("id", Map.of("type", "string", "description", "The poem's id")), "id"));
             }
 
@@ -105,6 +111,7 @@ class PoemTools {
                         "No poem with that id that you can read (it may be private, in the trash, or not exist)."));
                 Map<String, Object> result = new LinkedHashMap<>();
                 result.put("id", poem.id());
+                result.put("kind", PoemKind.orPoem(poem.kind()));
                 result.put("title", poem.title().isEmpty() ? "(untitled)" : poem.title());
                 result.put("text", poem.body());
                 result.put("status", poem.status());
@@ -125,7 +132,7 @@ class PoemTools {
             @Override
             public AiTool definition() {
                 return new AiTool("library_overview",
-                        "Counts across the whole library: poems by status and language, the most used tags, and"
+                        "Counts across the whole library: pieces by kind, status and language, the most used tags, and"
                                 + " the date range. Use for 'how many' and 'what do I write about most' questions.",
                         schema(Map.of()));
             }
@@ -141,6 +148,7 @@ class PoemTools {
                 Map<String, Object> result = new LinkedHashMap<>();
                 result.put("poems", overview.poems());
                 result.put("private_poems_not_visible", overview.privatePoems());
+                result.put("by_kind", overview.byKind());
                 result.put("by_status", overview.byStatus());
                 result.put("by_language", overview.byLanguage());
                 result.put("top_tags", overview.topTags());
@@ -162,6 +170,7 @@ class PoemTools {
     static Map<String, Object> row(PoemBrief poem) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("id", poem.id());
+        row.put("kind", PoemKind.orPoem(poem.kind()));
         row.put("title", poem.title().isEmpty() ? "(untitled)" : poem.title());
         row.put("opening", poem.opening());
         row.put("status", poem.status());

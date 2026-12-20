@@ -51,7 +51,8 @@ public final class CompanionDtos {
     public record SettingsBody(@NotNull Boolean enabled) {
     }
 
-    public record SettingsResponse(boolean enabled, boolean available) {
+    /** @param imagesAvailable whether design backgrounds can be generated (a Gemini key is set too) */
+    public record SettingsResponse(boolean enabled, boolean available, boolean imagesAvailable) {
     }
 
     public record ConversationResponse(String id, String title, ContextBody context, int messageCount,

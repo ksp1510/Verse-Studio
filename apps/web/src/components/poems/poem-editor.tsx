@@ -14,8 +14,12 @@ import { sameDraft } from "@/lib/offline/sync-engine";
 import {
   draftOf,
   exportUrl,
+  KIND_IDS,
+  kindOf,
+  POEM_KINDS,
   poemKeys,
   type ExportFormat,
+  type PoemKind,
   type Poem,
   type PoemDraft,
   type PoemStatus,
@@ -141,6 +145,7 @@ function PoemEditor({
   const [panel, setPanel] = useState<EditorPanel>(initialPanel);
   useDocumentTitle(displayTitle(draft.title));
   const versionsOpen = panel === "versions";
+  const kind = kindOf(draft);
   const companionOpen = panel === "companion" && !draft.aiExcluded;
   const analysisOpen = panel === "analysis" && !draft.aiExcluded;
   const online = useOnline();
@@ -294,7 +299,7 @@ function PoemEditor({
                 className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
                 aria-expanded={analysisOpen}
                 disabled={(!online || Boolean(draft.aiExcluded)) && !analysisOpen}
-                title={draft.aiExcluded ? "This poem is kept away from the companion" : online ? undefined : NEEDS_CONNECTION}
+                title={draft.aiExcluded ? `This ${POEM_KINDS[kind].noun} is kept away from the companion` : online ? undefined : NEEDS_CONNECTION}
                 onClick={() => setPanel((open) => (open === "analysis" ? null : "analysis"))}
               >
                 Analysis
@@ -304,7 +309,7 @@ function PoemEditor({
                 className="rounded-md border border-border px-2.5 py-1 hover:bg-border/40 disabled:opacity-50"
                 aria-expanded={companionOpen}
                 disabled={(!online || Boolean(draft.aiExcluded)) && !companionOpen}
-                title={draft.aiExcluded ? "This poem is kept away from the companion" : online ? undefined : NEEDS_CONNECTION}
+                title={draft.aiExcluded ? `This ${POEM_KINDS[kind].noun} is kept away from the companion` : online ? undefined : NEEDS_CONNECTION}
                 onClick={() => setPanel((open) => (open === "companion" ? null : "companion"))}
               >
                 Ask the companion
@@ -345,6 +350,21 @@ function PoemEditor({
 
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <label className="flex items-center gap-1.5">
+              <span className="text-muted">Kind</span>
+              <select
+                value={kind}
+                disabled={conflict}
+                onChange={(e) => change({ kind: e.target.value as PoemKind })}
+                className="rounded-md border border-border bg-surface px-2 py-1"
+              >
+                {KIND_IDS.map((value) => (
+                  <option key={value} value={value}>
+                    {POEM_KINDS[value].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-1.5">
               <span className="text-muted">Status</span>
               <select
                 value={draft.status}
@@ -381,7 +401,7 @@ function PoemEditor({
           </div>
           <label
             className="mt-3 flex w-fit items-center gap-2 text-sm text-muted"
-            title="The companion won't search, read or send this poem to OpenAI. Works offline."
+            title={`The companion won't search, read or send this ${POEM_KINDS[kind].noun} to OpenAI. Works offline.`}
           >
             <input
               type="checkbox"
@@ -406,7 +426,7 @@ function PoemEditor({
 
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted">
             <span>
-              {countWords(draft.body)} words · {countLines(draft.body)} lines
+              {countWords(draft.body)} words · {countLines(draft.body)} {kind === "POEM" ? "lines" : "paragraphs"}
             </span>
             <fieldset
               disabled={!online}
@@ -504,6 +524,7 @@ function PoemEditor({
       {analysisOpen && (
         <AnalysisPanel
           poemId={id}
+          kind={kind}
           prepare={onServer}
           onUseTitle={(title) => change({ title })}
           onClose={() => setPanel(null)}
@@ -512,6 +533,7 @@ function PoemEditor({
       {companionOpen && (
         <CompanionPanel
           type="POEM"
+          kind={kind}
           name={displayTitle(draft.title)}
           serverId={isLocalId(id) ? undefined : id}
           language={draft.language}

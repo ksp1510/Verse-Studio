@@ -82,14 +82,14 @@ public class CompanionController {
 
     @GetMapping("/settings")
     public ApiResponse<SettingsResponse> settings(@AuthenticationPrincipal VerseUserPrincipal owner) {
-        return ApiResponse.ok(new SettingsResponse(conversations.enabled(owner.id()), gateway.available()));
+        return ApiResponse.ok(new SettingsResponse(conversations.enabled(owner.id()), gateway.available(), gateway.imagesAvailable()));
     }
 
     @PutMapping("/settings")
     public ApiResponse<SettingsResponse> updateSettings(@AuthenticationPrincipal VerseUserPrincipal owner,
                                                         @Valid @RequestBody SettingsBody body) {
         boolean enabled = conversations.setEnabled(owner.id(), body.enabled());
-        return ApiResponse.ok(new SettingsResponse(enabled, gateway.available()));
+        return ApiResponse.ok(new SettingsResponse(enabled, gateway.available(), gateway.imagesAvailable()));
     }
 
     @PostMapping("/conversations")

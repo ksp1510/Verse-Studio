@@ -14,6 +14,8 @@ import com.versestudio.common.error.ResourceNotFoundException;
 import com.versestudio.design.domain.DesignStyle;
 import com.versestudio.memory.application.CompanionAccess;
 import com.versestudio.poems.application.PoetryQueryService;
+import com.versestudio.poems.domain.PoemKind;
+import com.versestudio.poems.domain.PoemText;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -41,6 +43,9 @@ public class DesignSuggestionService {
 
     static final int MIN_LINES = 2;
     static final int MAX_LINES = 8;
+    /** Prose: each line is a paragraph, so a design shows one to three short ones. */
+    static final int MAX_PARAGRAPHS = 3;
+    static final int MAX_PROSE_WORDS = 90;
     static final Set<String> TEMPLATES = Set.of("PAPER", "MINIMAL", "NIGHT", "BOLD", "FRAME", "DUSK");
     private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
@@ -86,6 +91,8 @@ public class DesignSuggestionService {
             numbered.append(i + 1).append(": ").append(lines.get(i).isBlank() ? "(blank)" : lines.get(i)).append('\n');
         }
         Map<String, Object> sent = new LinkedHashMap<>();
+        PoemKind kind = PoemKind.orPoem(poem.kind());
+        sent.put("kind", kind.noun());
         sent.put("title", poem.title().isBlank() ? "(untitled)" : poem.title());
         sent.put("language", poem.language());
         sent.put("tags", poem.tags());
@@ -100,10 +107,14 @@ public class DesignSuggestionService {
         } catch (JacksonException ex) {
             throw new AiUnavailableException("the suggestion wasn't valid JSON", ex);
         }
-        return checked(reply, lines);
+        return checked(reply, lines, kind);
     }
 
     static Suggestion checked(Reply reply, List<String> lines) {
+        return checked(reply, lines, PoemKind.POEM);
+    }
+
+    static Suggestion checked(Reply reply, List<String> lines, PoemKind kind) {
         String template = reply.template() != null && TEMPLATES.contains(reply.template()) ? reply.template() : "PAPER";
         DesignStyle style = DesignStyle.paper();
         List<String> background = new ArrayList<>();
@@ -113,7 +124,10 @@ public class DesignSuggestionService {
         }
         String text = Contrast.readable(color(reply.textColor(), style.textColor()), background);
         String accent = color(reply.accentColor(), text);
-        return new Suggestion(range(reply.lineStart(), reply.lineEnd(), lines), template,
+        List<Integer> chosen = kind.isProse()
+                ? passage(reply.lineStart(), reply.lineEnd(), lines)
+                : range(reply.lineStart(), reply.lineEnd(), lines);
+        return new Suggestion(chosen, template,
                 reply.font() == null ? DesignStyle.Font.SERIF : reply.font(), List.copyOf(background), text, accent,
                 reply.reason() == null ? "" : reply.reason().strip());
     }
@@ -145,6 +159,37 @@ public class DesignSuggestionService {
             from++;
         }
         return IntStream.rangeClosed(from, to).boxed().toList();
+    }
+
+    /**
+     * Prose: the model's paragraphs, kept within the piece: one to three, no blank ones at
+     * the edges, and shortened from the end while over {@link #MAX_PROSE_WORDS} words.
+     */
+    static List<Integer> passage(int start, int end, List<String> lines) {
+        int n = lines.size();
+        int from = Math.clamp(Math.min(start, end) - 1, 0, n - 1);
+        int to = Math.clamp(Math.max(start, end) - 1, 0, n - 1);
+        while (from < to && lines.get(from).isBlank()) {
+            from++;
+        }
+        while (from < n - 1 && lines.get(from).isBlank()) {
+            from++;
+            to = Math.max(to, from);
+        }
+        List<Integer> kept = new ArrayList<>();
+        int wordsSoFar = 0;
+        for (int i = from; i <= to; i++) {
+            if (lines.get(i).isBlank()) {
+                continue;
+            }
+            int words = PoemText.wordCount(lines.get(i));
+            if (!kept.isEmpty() && (kept.size() == MAX_PARAGRAPHS || wordsSoFar + words > MAX_PROSE_WORDS)) {
+                break;
+            }
+            kept.add(i);
+            wordsSoFar += words;
+        }
+        return kept.isEmpty() ? List.of(from) : List.copyOf(kept);
     }
 
     private static long words(List<String> lines, int from, int to) {

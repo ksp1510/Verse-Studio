@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { PoemSummary } from "@/lib/poems/api";
+import { kindOf, POEM_KINDS, type PoemSummary } from "@/lib/poems/api";
 import { displayTitle, formatDate, formatDateTime, relativeTime, statusLabels } from "@/lib/poems/format";
 
 /** One library row. `actions` replaces the link behaviour for the trash view. */
@@ -29,6 +29,9 @@ export function PoemCard({ poem, actions }: { poem: PoemSummary; actions?: React
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+        {kindOf(poem) !== "POEM" && (
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-accent">{POEM_KINDS[kindOf(poem)].label}</span>
+        )}
         <span className="rounded-full border border-border px-2 py-0.5">{statusLabels[poem.status]}</span>
         {poem.aiExcluded && (
           <span className="rounded-full border border-dashed border-border px-2 py-0.5" title="Kept away from the companion">

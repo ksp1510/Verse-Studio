@@ -10,12 +10,18 @@ import java.util.Set;
  * line endings become \n, tags are trimmed, lower-cased and de-duplicated.
  * {@code aiExcluded} ("Keep away from the companion", ADR 0005 §7) is null when
  * the client didn't send it: a new poem is then visible, an edited one unchanged.
+ * {@code kind} is null in the same way: a new piece is then a poem, an edited one keeps its kind.
  */
 public record PoemContent(String title, String body, String language, PoemStatus status, List<String> tags,
-                          Boolean aiExcluded) {
+                          Boolean aiExcluded, PoemKind kind) {
 
     public PoemContent(String title, String body, String language, PoemStatus status, List<String> tags) {
-        this(title, body, language, status, tags, null);
+        this(title, body, language, status, tags, null, null);
+    }
+
+    public PoemContent(String title, String body, String language, PoemStatus status, List<String> tags,
+                       Boolean aiExcluded) {
+        this(title, body, language, status, tags, aiExcluded, null);
     }
 
     public PoemContent {

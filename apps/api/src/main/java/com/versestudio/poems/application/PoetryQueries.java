@@ -37,7 +37,7 @@ class PoetryQueries implements PoetryQueryService {
     @Override
     public List<PoemBrief> search(String userId, PoemQuery query) {
         var filter = new PoemSearch.Filter(query.text(), query.status(), query.tag(), query.language(), false,
-                query.poemIds(), true);
+                query.poemIds(), true, query.kind());
         var order = switch (query.sort() == null ? Sort.UPDATED : query.sort()) {
             case UPDATED -> PoemSearch.SortOrder.UPDATED;
             case WRITTEN -> PoemSearch.SortOrder.WRITTEN;
@@ -67,7 +67,7 @@ class PoetryQueries implements PoetryQueryService {
     @Override
     public LibraryOverview overview(String userId) {
         Query query = new Query(Criteria.where("userId").is(userId).and("deletedAt").is(null));
-        query.fields().include("status", "language", "tags", "writtenAt", "createdAt", "aiExcluded");
+        query.fields().include("status", "kind", "language", "tags", "writtenAt", "createdAt", "aiExcluded");
         List<Poem> all = mongo.find(query, Poem.class);
         List<Poem> visible = all.stream().filter(poem -> !poem.isAiExcluded()).toList();
         Map<String, Long> tags = visible.stream().flatMap(poem -> poem.getTags().stream())
@@ -85,7 +85,8 @@ class PoetryQueries implements PoetryQueryService {
                 visible.stream().map(Poem::getWrittenAt).filter(java.util.Objects::nonNull)
                         .min(Comparator.naturalOrder()).orElse(null),
                 visible.stream().map(Poem::getWrittenAt).filter(java.util.Objects::nonNull)
-                        .max(Comparator.naturalOrder()).orElse(null));
+                        .max(Comparator.naturalOrder()).orElse(null),
+                count(visible, poem -> poem.getKind().name()));
     }
 
     @Override
@@ -117,7 +118,7 @@ class PoetryQueries implements PoetryQueryService {
 
     private static PoemDetail detail(Poem poem) {
         return new PoemDetail(poem.getId(), poem.getTitle(), poem.getBody(), poem.getStatus(), poem.getLanguage(),
-                poem.getTags(), poem.getWordCount(), poem.getWrittenAt(), poem.getUpdatedAt());
+                poem.getTags(), poem.getWordCount(), poem.getWrittenAt(), poem.getUpdatedAt(), poem.getKind());
     }
 
     private static Map<String, Long> count(List<Poem> poems, Function<Poem, String> key) {
@@ -131,7 +132,8 @@ class PoetryQueries implements PoetryQueryService {
 
     private static PoemBrief brief(Poem poem) {
         return new PoemBrief(poem.getId(), poem.getTitle(), PoemText.excerpt(poem.getBody()), poem.getStatus(),
-                poem.getLanguage(), poem.getTags(), poem.getLineCount(), poem.getWrittenAt(), poem.getUpdatedAt());
+                poem.getLanguage(), poem.getTags(), poem.getLineCount(), poem.getWrittenAt(), poem.getUpdatedAt(),
+                poem.getKind());
     }
 
 }

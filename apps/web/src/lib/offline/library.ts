@@ -1,6 +1,6 @@
 import type { Page } from "@/lib/api/types";
 import type { Collection, CollectionRef, CollectionSummary } from "@/lib/collections/api";
-import type { PoemListParams, PoemSummary } from "@/lib/poems/api";
+import { kindOf, type PoemListParams, type PoemSummary } from "@/lib/poems/api";
 import type { LocalCollection, LocalPoem } from "./db";
 
 /**
@@ -40,6 +40,7 @@ export function queryPoems(poems: LocalPoem[], params: PoemListParams): Page<Poe
     (poem) =>
       Boolean(poem.deletedAt) === Boolean(params.trashed) &&
       (!params.status || poem.status === params.status) &&
+      (!params.kind || kindOf(poem) === params.kind) &&
       (!params.tag || poem.tags.includes(params.tag)) &&
       (!params.language || poem.language === params.language) &&
       (!text || poem.title.toLocaleLowerCase().includes(text) || poem.body.toLocaleLowerCase().includes(text)),

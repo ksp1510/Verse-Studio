@@ -1,6 +1,7 @@
 package com.versestudio.support;
 
 import com.versestudio.ai.application.FakeAiProvider;
+import com.versestudio.ai.application.FakeImageProvider;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
@@ -11,5 +12,10 @@ public class FakeAiConfig {
     @Bean
     FakeAiProvider fakeAiProvider() {
         return new FakeAiProvider();
+    }
+
+    @Bean
+    FakeImageProvider fakeImageProvider() {
+        return new FakeImageProvider();
     }
 }

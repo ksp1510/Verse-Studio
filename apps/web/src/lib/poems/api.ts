@@ -4,6 +4,21 @@ import type { Page } from "@/lib/api/types";
 /** Mirrors com.versestudio.poems.domain.PoemStatus. */
 export type PoemStatus = "DRAFT" | "REVISING" | "FINISHED";
 
+/** Mirrors com.versestudio.poems.domain.PoemKind: what kind of writing a piece is. */
+export type PoemKind = "POEM" | "STORY" | "LETTER" | "ESSAY";
+
+export const POEM_KINDS: Record<PoemKind, { label: string; plural: string; noun: string }> = {
+  POEM: { label: "Poem", plural: "Poems", noun: "poem" },
+  STORY: { label: "Story", plural: "Stories", noun: "story" },
+  LETTER: { label: "Letter", plural: "Letters", noun: "letter" },
+  ESSAY: { label: "Essay", plural: "Essays", noun: "essay" },
+};
+
+export const KIND_IDS = Object.keys(POEM_KINDS) as PoemKind[];
+
+/** A piece saved before kinds existed has none: it is a poem. */
+export const kindOf = (piece: { kind?: PoemKind | null }): PoemKind => piece.kind ?? "POEM";
+
 export type VersionKind = "AUTO" | "MANUAL" | "BEFORE_RESTORE" | "CONFLICT" | "BEFORE_COMPANION";
 
 export type PoemSort = "updated" | "written" | "title";
@@ -20,6 +35,8 @@ export interface PoemDraft {
    * Missing means "leave as it is" (copies saved before this field existed).
    */
   aiExcluded?: boolean;
+  /** Missing means "leave as it is" when saving, and a poem when reading. */
+  kind?: PoemKind;
 }
 
 export interface Poem extends PoemDraft {
@@ -63,6 +80,7 @@ export interface Version {
 export interface PoemListParams {
   q?: string;
   status?: PoemStatus;
+  kind?: PoemKind;
   tag?: string;
   language?: string;
   trashed?: boolean;
@@ -173,5 +191,6 @@ export function draftOf(poem: Poem): PoemDraft {
     status: poem.status,
     tags: poem.tags,
     aiExcluded: poem.aiExcluded ?? false,
+    kind: kindOf(poem),
   };
 }

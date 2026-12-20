@@ -1,6 +1,7 @@
 package com.versestudio.poems.infrastructure;
 
 import com.versestudio.poems.domain.Poem;
+import com.versestudio.poems.domain.PoemKind;
 import com.versestudio.poems.domain.PoemStatus;
 import java.util.List;
 import java.util.Locale;
@@ -37,12 +38,18 @@ public class PoemSearch {
     /**
      * @param ids          only these poems (null for any)
      * @param forCompanion leave out poems kept away from the companion (ADR 0005 §7)
+     * @param kind         only this kind of writing (null for any)
      */
     public record Filter(String text, PoemStatus status, String tag, String language, boolean trashed,
-                         java.util.Collection<String> ids, boolean forCompanion) {
+                         java.util.Collection<String> ids, boolean forCompanion, PoemKind kind) {
 
         public Filter(String text, PoemStatus status, String tag, String language, boolean trashed) {
-            this(text, status, tag, language, trashed, null, false);
+            this(text, status, tag, language, trashed, null, false, null);
+        }
+
+        public Filter(String text, PoemStatus status, String tag, String language, boolean trashed,
+                      PoemKind kind) {
+            this(text, status, tag, language, trashed, null, false, kind);
         }
     }
 
@@ -65,6 +72,12 @@ public class PoemSearch {
         }
         if (filter.language() != null && !filter.language().isBlank()) {
             criteria.and("language").is(filter.language().strip());
+        }
+        if (filter.kind() == PoemKind.POEM) {
+            // Pieces saved before kinds existed have none: they are poems.
+            criteria.and("kind").in(java.util.Arrays.asList(null, PoemKind.POEM));
+        } else if (filter.kind() != null) {
+            criteria.and("kind").is(filter.kind());
         }
         if (filter.ids() != null) {
             criteria.and("_id").in(filter.ids());

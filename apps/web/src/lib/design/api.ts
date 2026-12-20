@@ -1,5 +1,5 @@
-import { ApiError, apiFetch } from "@/lib/api/client";
-import type { Brand, Design, DesignStyle, FontFamily, Format } from "./model";
+import { API_BASE, ApiError, apiFetch } from "@/lib/api/client";
+import { type Brand, type Design, type DesignStyle, type FontFamily, type Format, PictureUnavailableError } from "./model";
 
 /** Mirrors /api/v1/design (docs/api-conventions.md, ADR 0008). */
 
@@ -70,7 +70,29 @@ export function suggestDesign(poemId: string) {
   return apiFetch<DesignSuggestion>(`${BASE}/suggestions`, { method: "POST", body: { poemId } });
 }
 
+/** Paints a new background with Gemini (10–30 seconds), replacing any earlier one. */
+export function generateBackground(id: string, idea?: string) {
+  return apiFetch<Design>(`${BASE}/designs/${encodeURIComponent(id)}/background`, {
+    method: "POST",
+    body: { idea: idea?.trim() || null },
+  });
+}
+
+export function setScrim(id: string, scrimOpacity: number) {
+  return apiFetch<Design>(`${BASE}/designs/${encodeURIComponent(id)}/background`, { method: "PUT", body: { scrimOpacity } });
+}
+
+export function removeBackground(id: string) {
+  return apiFetch<Design>(`${BASE}/designs/${encodeURIComponent(id)}/background`, { method: "DELETE" });
+}
+
+/** The picture itself; its id changes whenever it's replaced, so the browser may keep it. */
+export function backgroundUrl(imageId: string) {
+  return `${API_BASE}${BASE}/backgrounds/${encodeURIComponent(imageId)}`;
+}
+
 export function designFailureMessage(error: unknown): string {
+  if (error instanceof PictureUnavailableError) return error.message;
   if (!(error instanceof ApiError)) return "Something went wrong. Try again.";
   if (error.code === "NEEDS_CONNECTION" || error.isNetworkError) {
     return "This needs a connection. Try again when you're online.";

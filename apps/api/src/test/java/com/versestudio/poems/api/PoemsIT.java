@@ -114,6 +114,35 @@ class PoemsIT extends IntegrationTest {
     }
 
     @Test
+    void kindsAreKeptFilteredAndLeftAloneByUpdatesWithoutOne() throws Exception {
+        String poemId = create("{\"title\":\"" + marker + " poem\",\"body\":\"a line\"}").read("$.data.id");
+        DocumentContext story = create("{\"title\":\"" + marker + " story\",\"body\":\"Once.\",\"kind\":\"STORY\"}");
+        String storyId = story.read("$.data.id");
+        assertThat(story.read("$.data.kind", String.class)).isEqualTo("STORY");
+        // Saved before kinds existed: no kind stored, read as a poem.
+        String userId = poemRepository.findById(poemId).orElseThrow().getUserId();
+        Poem legacy = poemRepository.save(new Poem(userId,
+                new PoemContent(marker + " legacy", "old", "en", PoemStatus.DRAFT, List.of()), Instant.now()));
+
+        perform(get("/api/v1/poems/" + legacy.getId())).andExpect(jsonPath("$.data.kind").value("POEM"));
+        perform(get("/api/v1/poems?kind=POEM&q=" + marker))
+                .andExpect(jsonPath("$.data.items[*].id", containsInAnyOrder(poemId, legacy.getId())));
+        perform(get("/api/v1/poems?kind=STORY&q=" + marker))
+                .andExpect(jsonPath("$.data.items[*].id", contains(storyId)))
+                .andExpect(jsonPath("$.data.items[0].kind").value("STORY"));
+
+        long revision = story.read("$.data.revision", Long.class);
+        perform(put("/api/v1/poems/" + storyId).content(update(marker + " story", "Once upon.", revision)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kind").value("STORY"));
+        perform(put("/api/v1/poems/" + storyId).content("""
+                {"title":"t","body":"b","status":"DRAFT","tags":[],"expectedRevision":%d,"kind":"ESSAY"}
+                """.formatted(revision + 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kind").value("ESSAY"));
+    }
+
+    @Test
     void staleRevisionIsRejectedAndTheRejectedTextIsKept() throws Exception {
         DocumentContext created = create("{\"title\":\"Tide\",\"body\":\"first\"}");
         String id = created.read("$.data.id");

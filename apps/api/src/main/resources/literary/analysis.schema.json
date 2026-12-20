@@ -3,36 +3,19 @@
   "additionalProperties": false,
   "required": [
     "summary",
-    "originality",
     "imagery",
     "sound",
     "form",
     "tone",
     "strongest",
     "toWorkOn",
-    "titles"
+    "titles",
+    "originality"
   ],
   "properties": {
     "summary": {
       "type": "string",
-      "description": "What the poem does, in two or three sentences"
-    },
-    "originality": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "score",
-        "reason"
-      ],
-      "properties": {
-        "score": {
-          "type": "integer",
-          "description": "1 to 10"
-        },
-        "reason": {
-          "type": "string"
-        }
-      }
+      "description": "What the piece does, in two or three sentences"
     },
     "imagery": {
       "type": "array",
@@ -121,6 +104,24 @@
       "description": "Exactly three",
       "items": {
         "type": "string"
+      }
+    },
+    "originality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "score"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "What is fresh or familiar, decided before the score"
+        },
+        "score": {
+          "type": "integer",
+          "description": "1 to 10, by the scale in the instructions; use the whole range"
+        }
       }
     }
   }

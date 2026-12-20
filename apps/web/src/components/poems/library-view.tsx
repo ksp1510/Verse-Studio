@@ -5,8 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  KIND_IDS,
   libraryExportUrl,
+  POEM_KINDS,
   poemKeys,
+  type PoemKind,
   type PoemListParams,
   type PoemSort,
   type PoemStatus,
@@ -24,11 +27,13 @@ const SORTS: Record<PoemSort, string> = { updated: "Recently edited", written: "
 /** Reads filters from the URL so they survive reloads and the back button. */
 export function parseLibraryParams(search: URLSearchParams): PoemListParams {
   const status = search.get("status");
+  const kind = search.get("kind");
   const sort = search.get("sort");
   const page = Number(search.get("page") ?? "0");
   return {
     q: search.get("q") ?? undefined,
     status: status && status in statusLabels ? (status as PoemStatus) : undefined,
+    kind: kind && kind in POEM_KINDS ? (kind as PoemKind) : undefined,
     tag: search.get("tag") ?? undefined,
     sort: sort && sort in SORTS ? (sort as PoemSort) : undefined,
     trashed: search.get("trashed") === "true",
@@ -89,7 +94,7 @@ export function LibraryView() {
     },
   });
 
-  const filtered = Boolean(params.q || params.status || params.tag);
+  const filtered = Boolean(params.q || params.status || params.kind || params.tag);
   const trashed = params.trashed ?? false;
 
   return (
@@ -143,6 +148,19 @@ export function LibraryView() {
           onChange={(e) => setText(e.target.value)}
           className="min-w-56 flex-1 rounded-md border border-border bg-surface px-3 py-2"
         />
+        <select
+          aria-label="Kind"
+          value={params.kind ?? ""}
+          onChange={(e) => setParams({ kind: (e.target.value || undefined) as PoemKind | undefined })}
+          className="rounded-md border border-border bg-surface px-2 py-2 text-sm"
+        >
+          <option value="">All kinds</option>
+          {KIND_IDS.map((value) => (
+            <option key={value} value={value}>
+              {POEM_KINDS[value].plural}
+            </option>
+          ))}
+        </select>
         <select
           aria-label="Status"
           value={params.status ?? ""}

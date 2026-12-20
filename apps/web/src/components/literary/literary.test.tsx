@@ -190,9 +190,9 @@ describe("The Analysis panel", () => {
     literary.analysePoem.mockResolvedValue(kept(true));
     render(<AnalysisPanel poemId="p1" prepare={async () => "p1"} onClose={() => {}} />);
 
-    expect(await screen.findByText("You've changed the poem since this analysis.")).toBeInTheDocument();
+    expect(await screen.findByText("You've changed the poem (or its kind) since this analysis.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Analyse again" }));
-    await waitFor(() => expect(screen.queryByText("You've changed the poem since this analysis.")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("You've changed the poem (or its kind) since this analysis.")).not.toBeInTheDocument());
     expect(literary.analysePoem).toHaveBeenCalledTimes(1);
   });
 });

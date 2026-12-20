@@ -18,6 +18,7 @@ import {
 import { designContent, pngName } from "@/lib/design/content";
 import type { Layout } from "@/lib/design/layout";
 import {
+  type BackgroundImage,
   type Brand,
   type Design,
   type DesignStyle,
@@ -27,6 +28,7 @@ import {
   type Format,
   isColor,
   MIN_CONTRAST,
+  pictureContrast,
   TEMPLATE_IDS,
   TEMPLATES,
   templateStyle,
@@ -39,6 +41,7 @@ import { displayTitle } from "@/lib/poems/format";
 import { useNewPost } from "@/lib/publishing/use-new-post";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { DesignCanvas, designPng } from "./design-canvas";
+import { BackgroundPicture } from "./background-picture";
 import { SuggestDesign } from "./suggest-design";
 
 const SAVE_DELAY = 700;
@@ -95,6 +98,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
   const studio = useStudio();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<DesignChanges>(() => changesOf(initial));
+  const [picture, setPicture] = useState<BackgroundImage | null>(initial.backgroundImage ?? null);
   const [status, setStatus] = useState<"saved" | "pending" | "saving" | "error">("saved");
   const [layout, setLayout] = useState<Layout | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
@@ -157,9 +161,22 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
   }
   const changeStyle = (patch: Partial<DesignStyle>) => change({ style: { ...draft.style, ...patch } });
 
-  const content = designContent(draft, poem.data, brand.data);
+  const content = designContent({ ...draft, backgroundImage: picture }, poem.data, brand.data);
   const lineList = (poem.data?.body ?? "").replace(/\r\n?/g, "\n").split("\n");
-  const contrastRatio = textContrast(draft.style);
+  const contrastRatio = picture ? pictureContrast(draft.style.textColor, picture) : textContrast(draft.style);
+
+  /** A background change made on the server: take its revision, picture and readable colours. */
+  function backgroundChanged(saved: Design) {
+    revision.current = saved.revision;
+    setPicture(saved.backgroundImage ?? null);
+    setDraft((current) => {
+      const next = { ...current, style: { ...current.style, textColor: saved.style.textColor, accentColor: saved.style.accentColor } };
+      latest.current = next;
+      return next;
+    });
+    queryClient.setQueryData(designKeys.detail(initial.id), saved);
+    void queryClient.invalidateQueries({ queryKey: [...designKeys.all, "list"] });
+  }
 
   const remove = useMutation({
     mutationFn: () => deleteDesign(initial.id),
@@ -356,6 +373,16 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
           <Slider label="Line spacing" min={1.1} max={2.2} value={draft.style.lineHeight} onChange={(v) => changeStyle({ lineHeight: v })} />
         </Field>
 
+        <Field label="Background picture">
+          <BackgroundPicture
+            designId={initial.id}
+            image={picture}
+            aiExcluded={Boolean(poem.data?.aiExcluded)}
+            prepare={save}
+            onChanged={backgroundChanged}
+          />
+        </Field>
+
         <Field label="Colours">
           <ColorRow
             label="Background"
@@ -386,7 +413,7 @@ function DesignEditor({ initial, onReload }: { initial: Design; onReload: (notic
           {contrastRatio < MIN_CONTRAST && (
             <p role="alert" className="text-warning">
               The text may be hard to read on this background (contrast {contrastRatio.toFixed(1)} : 1; aim for {MIN_CONTRAST} : 1 or
-              more).
+              more{picture ? "; raise the shade over the picture or change the text colour" : ""}).
             </p>
           )}
         </Field>

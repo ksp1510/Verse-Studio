@@ -54,6 +54,7 @@ That's within the 512 MB limit. **Not measured:** a large Diaro import (zip up t
 | --- | --- | --- |
 | `VERSE_MONGODB_URI` | Render | The **`verse-app`** user's string: `mongodb+srv://verse-app:<password>@cluster0.l5fltuo.mongodb.net/verse_studio?retryWrites=true&w=majority`. That user has `readWrite` on `verse_studio` only. |
 | `VERSE_OPENAI_API_KEY` | Render | A **separate OpenAI project key** for production, with a monthly limit in OpenAI's dashboard, on top of the app's own `VERSE_AI_MONTHLY_BUDGET_USD` (10). |
+| `VERSE_GEMINI_API_KEY` | Render | Optional. A Google AI Studio key on a paid plan (Gemini's free tier makes no images), for design backgrounds. Each picture (about US$0.03) counts toward the same monthly budget. Pictures are kept in Atlas (GridFS), roughly 0.2–0.5 MB each. The model is `gemini-nano-banana-3` unless `VERSE_GEMINI_IMAGE_MODEL` says otherwise (e.g. `gemini-3.1-flash-lite-image`, the fastest, at the same price). Check it once with `./mvnw test -Dtest=GeminiImageProviderLiveTest -Dverse.ai.live=true` and the key in the environment. |
 | `VERSE_OWNER_EMAIL`, `VERSE_OWNER_PASSWORD` | Render | Create the writer's account on first start. A new long password used only here; remove both after the first sign-in. |
 | `VERSE_PROXY_SECRET` | Render (generated) **and** Vercel | Copy Render's generated value into Vercel. |
 | `VERSE_API_ORIGIN` | Vercel | The API's Render address, e.g. `https://verse-api.onrender.com`. Not secret. Read at build time, so redeploy Vercel after changing it. |

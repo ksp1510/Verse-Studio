@@ -57,6 +57,13 @@ verse:
         model: ${VERSE_AI_DEEP_MODEL:gpt-6.2-sol}
         reasoning-effort: ${VERSE_AI_DEEP_EFFORT:medium}
     monthly-budget-usd: ${VERSE_AI_MONTHLY_BUDGET_USD:10}
+    # Design backgrounds (Gemini). No key: no generated backgrounds, everything else works.
+    # Price per image from Google's pricing page (1K, standard tier, 2026-12-20).
+    gemini:
+      api-key: ${VERSE_GEMINI_API_KEY:}
+      model: ${VERSE_GEMINI_IMAGE_MODEL:gemini-nano-banana-3}
+      image-size: ${VERSE_GEMINI_IMAGE_SIZE:1K}
+      price-per-image-usd: ${VERSE_GEMINI_PRICE_PER_IMAGE_USD:0.0336}
     # Meaning search (ADR 0006 §6). Changing either re-embeds every poem.
     embeddings:
       model: ${VERSE_AI_EMBEDDING_MODEL:text-embedding-3-small}

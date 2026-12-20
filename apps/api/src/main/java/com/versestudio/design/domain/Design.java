@@ -29,6 +29,9 @@ public class Design {
     private DesignStyle style;
     private List<Integer> lines;
 
+    /** A generated picture behind the text; null for a plain or gradient background. */
+    private BackgroundImage backgroundImage;
+
     @Version
     private Long revision;
 
@@ -88,6 +91,18 @@ public class Design {
 
     public List<Integer> getLines() {
         return lines;
+    }
+
+    public BackgroundImage getBackgroundImage() {
+        return backgroundImage;
+    }
+
+    /** Replaces the picture (null removes it); the style's colours stay as the fallback. */
+    public void setBackgroundImage(BackgroundImage image, DesignStyle newStyle) {
+        this.backgroundImage = image;
+        if (newStyle != null) {
+            this.style = newStyle;
+        }
     }
 
     public long getRevision() {
