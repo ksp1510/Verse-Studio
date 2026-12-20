@@ -32,7 +32,12 @@ public class PostService {
 
     /** What a post says and shows; the date is separate (changing it keeps an approval). */
     public record Content(String designId, Post.Kind kind, String caption, List<String> hashtags, String altText,
-                          Instant scheduledAt) {
+                          Instant scheduledAt, List<String> slideAltTexts) {
+
+        public Content(String designId, Post.Kind kind, String caption, List<String> hashtags, String altText,
+                       Instant scheduledAt) {
+            this(designId, kind, caption, hashtags, altText, scheduledAt, null);
+        }
     }
 
     private final PostRepository posts;
@@ -93,8 +98,16 @@ public class PostService {
             throw new DomainException(ErrorCode.VALIDATION_FAILED,
                     "The caption and hashtags are longer than Instagram's 2,200 characters.");
         }
+        // Null (older clients) keeps the slides' alt text; trailing empty ones aren't kept.
+        List<String> slides = content.slideAltTexts() == null ? post.getSlideAltTexts()
+                : content.slideAltTexts().stream().map(t -> t == null ? "" : t.strip()).toList();
+        int last = slides.size();
+        while (last > 0 && slides.get(last - 1).isEmpty()) {
+            last--;
+        }
         post.edit(content.designId(), content.kind(), caption, tags,
-                content.altText() == null ? "" : content.altText().strip(), content.scheduledAt());
+                content.altText() == null ? "" : content.altText().strip(), slides.subList(0, last),
+                content.scheduledAt());
         return save(post, expectedRevision);
     }
 

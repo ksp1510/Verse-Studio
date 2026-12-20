@@ -3,6 +3,7 @@ package com.versestudio.design.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -19,6 +20,12 @@ import com.versestudio.design.domain.Design;
 import com.versestudio.design.infrastructure.DesignRepository;
 import com.versestudio.support.IntegrationTest;
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
+import org.springframework.mock.web.MockMultipartFile;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -185,6 +192,58 @@ class BackgroundIT extends IntegrationTest {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.error.code").value("AI_IMAGES_REFUSED"))
                 .andExpect(jsonPath("$.error.message").value("needs billing"));
+    }
+
+    private ResultActions uploadPhoto(String designId, byte[] bytes, String type) throws Exception {
+        return mvc.perform(multipart("/api/v1/design/designs/" + designId + "/background/photo")
+                .file(new MockMultipartFile("file", "photo", type, bytes))
+                .cookie(owner.session(), owner.csrf())
+                .header("X-XSRF-TOKEN", owner.csrf().getValue()));
+    }
+
+    private static byte[] png(int width, int height, Color color) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(color);
+        g.fillRect(0, 0, width, height);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void aWritersOwnPhotoNeedsNoAiAndIsKeptAsASmallJpeg() throws Exception {
+        // Even a poem kept from AI may have a photo.
+        uploadPhoto(design(poem(true)), png(40, 40, Color.BLUE), "image/png").andExpect(status().isOk());
+        String designId = design(poem(false));
+        DocumentContext made = json(uploadPhoto(designId, png(3000, 2000, new Color(240, 235, 220)), "image/png")
+                .andExpect(status().isOk()));
+        assertThat(made.read("$.data.backgroundImage.photo", Boolean.class)).isTrue();
+        assertThat(made.read("$.data.style.textColor", String.class)).isEqualTo("#1a1a1a");
+        assertThat(ai.received()).isEmpty();
+        assertThat(images.received()).isEmpty();
+
+        String imageId = made.read("$.data.backgroundImage.imageId");
+        byte[] kept = perform(get("/api/v1/design/backgrounds/" + imageId))
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andReturn().getResponse().getContentAsByteArray();
+        BufferedImage read = ImageIO.read(new ByteArrayInputStream(kept));
+        assertThat(read.getWidth()).isEqualTo(1920);
+
+        // Painting afterwards replaces the photo.
+        DocumentContext painted = generate(designId, "{}");
+        assertThat(painted.read("$.data.backgroundImage.photo", Boolean.class)).isNull();
+        perform(get("/api/v1/design/backgrounds/" + imageId)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aFileThatIsntAPictureIsRefused() throws Exception {
+        String designId = design(poem(false));
+        uploadPhoto(designId, "<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8), "image/svg+xml")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"));
+        perform(get("/api/v1/design/designs/" + designId)).andExpect(jsonPath("$.data.backgroundImage").doesNotExist());
     }
 
     @Test

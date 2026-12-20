@@ -1,6 +1,11 @@
 package com.versestudio.design.api;
 
 import com.versestudio.design.application.BackgroundService;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import com.versestudio.common.error.DomainException;
+import com.versestudio.common.error.ErrorCode;
 import com.versestudio.design.domain.BackgroundImage;
 import com.versestudio.design.domain.BackgroundStyle;
 import java.time.Duration;
@@ -130,6 +135,17 @@ public class DesignController {
                                                           @Valid @RequestBody(required = false) BackgroundRequest body) {
         return ApiResponse.ok(DesignResponse.from(backgrounds.generate(owner.id(), id,
                 body == null ? null : body.idea(), body == null ? null : body.style())));
+    }
+
+    /** Puts the writer's own photo behind the text (multipart/form-data, the image in the "file" part). */
+    @PostMapping(path = "/designs/{id}/background/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<DesignResponse> uploadBackground(@AuthenticationPrincipal VerseUserPrincipal owner,
+                                                        @PathVariable String id,
+                                                        @RequestPart("file") MultipartFile file) throws IOException {
+        if (file.getSize() > BackgroundService.MAX_PHOTO_BYTES) {
+            throw new DomainException(ErrorCode.PAYLOAD_TOO_LARGE, "That photo is too large (10 MB at most).");
+        }
+        return ApiResponse.ok(DesignResponse.from(backgrounds.upload(owner.id(), id, file.getBytes())));
     }
 
     @PutMapping("/designs/{id}/background")

@@ -37,6 +37,8 @@ public class Post {
     private String caption;
     private List<String> hashtags;
     private String altText;
+    /** A carousel's alt text for slides 2 onward; {@link #altText} is the first slide's. */
+    private List<String> slideAltTexts;
     private Status status;
     private Instant scheduledAt;
     private Instant postedAt;
@@ -71,9 +73,17 @@ public class Post {
     /** Edits the post. Changing what would be posted returns an approved post to Draft; a posted post is closed. */
     public void edit(String newDesignId, Kind newKind, String newCaption, List<String> newHashtags, String newAltText,
                      Instant newScheduledAt) {
+        edit(newDesignId, newKind, newCaption, newHashtags, newAltText, getSlideAltTexts(), newScheduledAt);
+    }
+
+    /** @param newSlideAltTexts alt text for a carousel's slides 2 onward */
+    public void edit(String newDesignId, Kind newKind, String newCaption, List<String> newHashtags, String newAltText,
+                     List<String> newSlideAltTexts, Instant newScheduledAt) {
         requireOpen();
         boolean contentChanged = !Objects.equals(designId, newDesignId) || kind != newKind
-                || !caption.equals(newCaption) || !hashtags.equals(newHashtags) || !altText.equals(newAltText);
+                || !caption.equals(newCaption) || !hashtags.equals(newHashtags) || !altText.equals(newAltText)
+                || !getSlideAltTexts().equals(newSlideAltTexts);
+        slideAltTexts = List.copyOf(newSlideAltTexts);
         designId = newDesignId;
         kind = newKind;
         caption = newCaption;
@@ -159,6 +169,10 @@ public class Post {
 
     public String getAltText() {
         return altText;
+    }
+
+    public List<String> getSlideAltTexts() {
+        return slideAltTexts == null ? List.of() : slideAltTexts;
     }
 
     public Status getStatus() {

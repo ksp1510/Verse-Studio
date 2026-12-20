@@ -82,6 +82,43 @@ class PostIT extends IntegrationTest {
     }
 
     @Test
+    void eachCarouselSlideKeepsItsOwnAltText() throws Exception {
+        String poemId = poem("Monsoon");
+        String designId = design(poemId);
+        String id = create(poemId, designId, null).read("$.data.id");
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("designId", designId);
+        body.put("kind", "FEED");
+        body.put("caption", "Rain.");
+        body.put("hashtags", List.of());
+        body.put("altText", "Slide one");
+        body.put("expectedRevision", 0);
+        body.put("slideAltTexts", List.of(" Slide two ", "", "Slide four", "", ""));
+        perform(put("/api/v1/publishing/posts/" + id).content(mapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.slideAltTexts.length()").value(3))
+                .andExpect(jsonPath("$.data.slideAltTexts[0]").value("Slide two"))
+                .andExpect(jsonPath("$.data.slideAltTexts[2]").value("Slide four"));
+        perform(post("/api/v1/publishing/posts/" + id + "/approve")).andExpect(status().isOk());
+
+        // An older client saving without them keeps them, and the approval.
+        body.remove("slideAltTexts");
+        body.put("expectedRevision", 2);
+        perform(put("/api/v1/publishing/posts/" + id).content(mapper.writeValueAsString(body)))
+                .andExpect(jsonPath("$.data.slideAltTexts.length()").value(3))
+                .andExpect(jsonPath("$.data.status").value("APPROVED"));
+        // Changing one is a change to what's posted.
+        body.put("slideAltTexts", List.of("Slide two, again"));
+        body.put("expectedRevision", 3);
+        perform(put("/api/v1/publishing/posts/" + id).content(mapper.writeValueAsString(body)))
+                .andExpect(jsonPath("$.data.status").value("DRAFT"));
+        body.put("slideAltTexts", java.util.Collections.nCopies(20, "x"));
+        body.put("expectedRevision", 4);
+        perform(put("/api/v1/publishing/posts/" + id).content(mapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aPostGoesFromDraftToApprovedToPosted() throws Exception {
         String poemId = poem("Monsoon");
         String designId = design(poemId);

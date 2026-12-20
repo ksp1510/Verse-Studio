@@ -16,6 +16,8 @@ export interface PostChanges {
   caption: string;
   hashtags: string[];
   altText: string;
+  /** Slides 2 onward of a carousel. */
+  slideAltTexts: string[];
   scheduledAt: string | null;
 }
 

@@ -33,6 +33,8 @@ export interface BackgroundImage {
   idea: string | null;
   reason: string;
   style?: BackgroundStyle | null;
+  /** The writer's own photo rather than a painted picture. */
+  photo?: boolean | null;
 }
 
 /** One-tap looks for a painted background (mirrors com.versestudio.design.domain.BackgroundStyle). */
@@ -51,8 +53,8 @@ export const MAX_SCRIM = 0.9;
 
 /** A download was asked for while the design's picture couldn't be fetched. */
 export class PictureUnavailableError extends Error {
-  constructor() {
-    super("The background picture couldn't be loaded. Check your connection and try again.");
+  constructor(message = "The background picture couldn't be loaded. Check your connection and try again.") {
+    super(message);
   }
 }
 

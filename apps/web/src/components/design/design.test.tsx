@@ -27,6 +27,7 @@ const api = vi.hoisted(() => ({
   getBrand: vi.fn(),
   saveBrand: vi.fn(),
   suggestDesign: vi.fn(),
+  uploadBackgroundPhoto: vi.fn(),
 }));
 vi.mock("@/lib/design/api", async (original) => ({ ...(await original<object>()), ...api }));
 
@@ -135,6 +136,26 @@ describe("The design editor", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Download PNG" }));
     await waitFor(() => expect(createUrl).toHaveBeenCalled());
+  });
+
+  it("puts the writer's own photo behind the text, even without Gemini", async () => {
+    const { render, poem } = await withPoem({ aiExcluded: true });
+    companion.getCompanionSettings.mockResolvedValue({ enabled: true, available: true, imagesAvailable: false });
+    api.getDesign.mockResolvedValue(design(poem.id));
+    api.updateDesign.mockImplementation(async (_id: string, changes: object, revision: number) => ({ ...design(poem.id), ...changes, revision: revision + 1 }));
+    const photo = { imageId: "img1", averageColor: "#eeeeee", scrimColor: "#ffffff", scrimOpacity: 0.3, idea: null, reason: "", photo: true };
+    api.uploadBackgroundPhoto.mockResolvedValue({ ...design(poem.id), revision: 1, backgroundImage: photo });
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline in tests"));
+    render(<DesignEditorRoute />);
+    await waitFor(() => expect(drawn).toContain("The rain writes letters"));
+
+    expect(screen.getByRole("button", { name: /Paint a background/ })).toBeDisabled();
+    expect(screen.getByText(/Your own photo still works/)).toBeInTheDocument();
+    const file = new File(["jpeg"], "boats.jpg", { type: "image/jpeg" });
+    await userEvent.upload(screen.getByLabelText("Your photo"), file);
+    await waitFor(() => expect(api.uploadBackgroundPhoto).toHaveBeenCalledWith("d1", file));
+    expect(await screen.findByText("Your photo.")).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Shade over the picture" })).toHaveValue("0.3");
   });
 
   it("says when the text doesn't fit", async () => {

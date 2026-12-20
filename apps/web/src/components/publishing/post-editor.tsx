@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { DesignSlides } from "@/components/design/design-slides";
+import { DesignSlides, useDesignSlides } from "@/components/design/design-slides";
+import { SlideAltTexts } from "./slide-alt-texts";
 import { ApiError } from "@/lib/api/client";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { designKeys, getBrand, getDesign, listDesigns } from "@/lib/design/api";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/publishing/api";
 import {
   defaultAltText,
+  slideAltText,
   type Engagement,
   formatProblem,
   formatWhen,
@@ -105,6 +107,7 @@ function changesOf(post: Post): PostChanges {
     caption: post.caption,
     hashtags: post.hashtags,
     altText: post.altText,
+    slideAltTexts: post.slideAltTexts ?? [],
     scheduledAt: post.scheduledAt,
   };
 }
@@ -220,6 +223,9 @@ function PostEditor({
   });
 
   const content = design.data && poem.data ? designContent(design.data, poem.data, brand.data) : null;
+  const slideSet = useDesignSlides(content);
+  const slides = slideSet && slideSet.slides.length > 1 ? slideSet.slides : null;
+  const title = poem.data?.title.trim() || null;
   const text = postText(draft.caption, draft.hashtags);
   const length = textLength(text);
   const problem = design.data ? formatProblem(draft.kind, design.data.format, Boolean(design.data.carousel)) : null;
@@ -372,24 +378,41 @@ function PostEditor({
           </Field>
 
           <Field label="Alt text">
-            <textarea
-              aria-label="Alt text"
-              dir="auto"
-              rows={3}
-              maxLength={1000}
-              value={draft.altText}
-              onChange={(e) => change({ altText: e.target.value })}
-              placeholder="Describes the image for people using screen readers."
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5"
-            />
-            {content && (
-              <button
-                type="button"
-                onClick={() => change({ altText: defaultAltText(poem.data?.title.trim() || null, content.lines) })}
-                className="underline-offset-2 hover:underline"
-              >
-                Fill in from the image
-              </button>
+            {slides ? (
+              <SlideAltTexts
+                count={slides.length}
+                first={draft.altText}
+                rest={draft.slideAltTexts}
+                onChange={(first, rest) => change({ altText: first, slideAltTexts: rest })}
+                onFill={() =>
+                  change({
+                    altText: slideAltText(title, slides[0].lines, 0, slides.length),
+                    slideAltTexts: slides.slice(1).map((s, i) => slideAltText(title, s.lines, i + 1, slides.length)),
+                  })
+                }
+              />
+            ) : (
+              <>
+                <textarea
+                  aria-label="Alt text"
+                  dir="auto"
+                  rows={3}
+                  maxLength={1000}
+                  value={draft.altText}
+                  onChange={(e) => change({ altText: e.target.value })}
+                  placeholder="Describes the image for people using screen readers."
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5"
+                />
+                {content && (
+                  <button
+                    type="button"
+                    onClick={() => change({ altText: defaultAltText(title, content.lines) })}
+                    className="underline-offset-2 hover:underline"
+                  >
+                    Fill in from the image
+                  </button>
+                )}
+              </>
             )}
           </Field>
 
