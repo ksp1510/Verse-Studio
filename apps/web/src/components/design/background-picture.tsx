@@ -4,7 +4,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { companionKeys, getCompanionSettings } from "@/lib/companion/api";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
-import { designFailureMessage, generateBackground, removeBackground, setScrim } from "@/lib/design/api";
+import {
+  designFailureMessage,
+  generateBackground,
+  removeBackground,
+  setScrim,
+  uploadBackgroundPhoto,
+} from "@/lib/design/api";
 import {
   BACKGROUND_STYLES,
   type BackgroundImage,
@@ -17,9 +23,10 @@ import { useOnline } from "@/lib/offline/provider";
 const SCRIM_DELAY = 500;
 
 /**
- * A background picture painted by Gemini from the piece's mood (the companion writes the
- * prompt; only the prompt goes to Google). `prepare` saves the editor first; `onChanged`
- * takes the design the server returns (new revision, picture and readable text colours).
+ * A background picture: painted by Gemini from the piece's mood (the companion writes the
+ * prompt; only the prompt goes to Google), or the writer's own photo, which needs no AI.
+ * `prepare` saves the editor first; `onChanged` takes the design the server returns
+ * (new revision, picture and readable text colours).
  */
 export function BackgroundPicture({
   designId,
@@ -46,6 +53,7 @@ export function BackgroundPicture({
   const [look, setLook] = useState<BackgroundStyle | null>(image?.style ?? null);
   const [scrim, setScrimValue] = useState(image?.scrimOpacity ?? 0);
   const scrimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   // A new picture (or the server's saved shade) resets the slider.
   const shown = `${image?.imageId ?? ""}:${image?.scrimOpacity ?? 0}`;
   const [lastShown, setLastShown] = useState(shown);
@@ -61,6 +69,13 @@ export function BackgroundPicture({
     mutationFn: async () => {
       await prepare();
       return generateBackground(designId, idea, look);
+    },
+    onSuccess: onChanged,
+  });
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      await prepare();
+      return uploadBackgroundPhoto(designId, file);
     },
     onSuccess: onChanged,
   });
@@ -93,8 +108,8 @@ export function BackgroundPicture({
       : unavailable
         ? "Background pictures aren't set up on this server yet (they need a Gemini key)."
         : undefined;
-  const busy = generate.isPending || remove.isPending;
-  const error = generate.error ?? remove.error ?? saveScrim.error;
+  const busy = generate.isPending || remove.isPending || upload.isPending;
+  const error = generate.error ?? upload.error ?? remove.error ?? saveScrim.error;
 
   return (
     <div className="space-y-2">
@@ -133,6 +148,27 @@ export function BackgroundPicture({
         >
           {generate.isPending ? "Painting… (up to half a minute)" : image ? "Paint another" : "Paint a background"}
         </button>
+        <button
+          type="button"
+          disabled={busy || !online}
+          title={online ? undefined : "This needs a connection."}
+          onClick={() => fileInput.current?.click()}
+          className="rounded-md border border-border px-3 py-1.5 hover:bg-border/40 disabled:opacity-50"
+        >
+          {upload.isPending ? "Uploading…" : "Use your photo"}
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          hidden
+          aria-label="Your photo"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // choosing the same file again still uploads it
+            if (file) upload.mutate(file);
+          }}
+        />
         {image && (
           <button
             type="button"
@@ -144,9 +180,10 @@ export function BackgroundPicture({
           </button>
         )}
       </div>
-      {reason && !image && <p className="text-xs text-muted">{reason}</p>}
+      {reason && !image && <p className="text-xs text-muted">Painting: {reason.replace(/\.$/, "")}. Your own photo still works.</p>}
       {image && (
         <>
+          {image.photo && <p className="text-muted">Your photo.</p>}
           {image.reason && (
             <p role="status" className="text-muted" dir="auto">
               {image.reason}
@@ -175,8 +212,9 @@ export function BackgroundPicture({
         </p>
       )}
       <p className="text-xs text-muted">
-        Made by Google Gemini from a description the companion writes (your words aren&apos;t sent to Google). About
-        US$0.03 a picture, from the companion&apos;s monthly budget.
+        Painted pictures are made by Google Gemini from a description the companion writes (your words aren&apos;t sent
+        to Google), about US$0.03 each from the companion&apos;s monthly budget. Your photo is shrunk and stripped of its
+        camera and location details before it&apos;s uploaded, and is kept only with this design.
       </p>
     </div>
   );

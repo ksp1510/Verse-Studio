@@ -124,11 +124,35 @@ public class BackgroundService {
                 new AiCall(userId, null, AiPurpose.DESIGN_BACKGROUND, ModelTier.EVERYDAY),
                 reply.prompt().strip() + GUARD, RATIOS.get(design.getFormat()));
         Pictures.Kept kept = Pictures.prepare(image.bytes(), image.mimeType());
-        String imageId = store(userId, design, kept.bytes(), kept.mimeType());
+        return apply(userId, design, kept, cleanIdea, reply.reason() == null ? "" : reply.reason().strip(), style,
+                false);
+    }
 
+    /** Uploads at most this large; the browser shrinks photos well below it first. */
+    public static final int MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+    /** Puts the writer's own photo behind the text, replacing any earlier picture. Needs no AI. */
+    public Design upload(String userId, String designId, byte[] bytes) {
+        Design design = designs.get(userId, designId);
+        if (bytes.length > MAX_PHOTO_BYTES) {
+            throw new DomainException(ErrorCode.PAYLOAD_TOO_LARGE, "That photo is too large (10 MB at most).");
+        }
+        Pictures.Kept kept = Pictures.upload(bytes);
+        if (kept == null) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED,
+                    "That file couldn't be read as a picture. Use a JPEG or PNG photo.");
+        }
+        return apply(userId, design, kept, null, "", null, true);
+    }
+
+    /** Keeps the picture and puts it behind the design's text, with readable text and scrim colours. */
+    private Design apply(String userId, Design design, Pictures.Kept kept, String idea, String reason,
+                         BackgroundStyle style, boolean photo) {
+        String designId = design.getId();
+        String imageId = store(userId, design, kept.bytes(), kept.mimeType());
         Readability.Choice choice = Readability.over(kept.averageColor());
         BackgroundImage picture = new BackgroundImage(imageId, kept.averageColor(), choice.scrimColor(),
-                choice.scrimOpacity(), cleanIdea, reply.reason() == null ? "" : reply.reason().strip(), style);
+                choice.scrimOpacity(), idea, reason, style, photo ? Boolean.TRUE : null);
         String[] previous = new String[1];
         Design saved;
         try {

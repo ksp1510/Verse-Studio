@@ -8,6 +8,34 @@ const SETTLE = 150;
 import { DesignCanvas, type DesignContent, designSlides, type SlideSet } from "./design-canvas";
 
 /**
+ * A design's slides, worked out once the content settles (null until then, and for a design
+ * that isn't a carousel).
+ */
+export function useDesignSlides(content: DesignContent | null): SlideSet | null {
+  const key = content?.carousel ? JSON.stringify(content) : null;
+  const [set, setSet] = useState<{ key: string; value: SlideSet } | null>(null);
+  const hasSet = set !== null;
+  useEffect(() => {
+    if (key === null) return;
+    let cancelled = false;
+    // Sliders change the content many times a second: work the slides out once it settles.
+    const timer = setTimeout(
+      () => {
+        void designSlides(JSON.parse(key) as DesignContent).then((value) => {
+          if (!cancelled) setSet({ key, value });
+        });
+      },
+      hasSet ? SETTLE : 0,
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [key, hasSet]);
+  return key === null ? null : (set?.value ?? null);
+}
+
+/**
  * A design's preview: one image, or for a carousel the slide being looked at with
  * buttons to step through them. Shows the same images the download makes.
  */
@@ -27,32 +55,14 @@ export function DesignSlides({
   firstOnly?: boolean;
   className?: string;
 }) {
-  const key = JSON.stringify(content);
-  const [set, setSet] = useState<{ key: string; value: SlideSet } | null>(null);
+  const slideSet = useDesignSlides(content);
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (!content.carousel) return;
-    let cancelled = false;
-    // Sliders change the content many times a second: work the slides out once it settles.
-    const timer = setTimeout(() => {
-      void designSlides(JSON.parse(key) as DesignContent).then((value) => {
-        if (!cancelled) setSet({ key, value });
-      });
-    }, set ? SETTLE : 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // `key` stands for `content`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
 
   if (!content.carousel) {
     return <DesignCanvas content={content} label={label} scale={scale} onLayout={onLayout} className={className} />;
   }
   // Until the slides are worked out (fonts loading), the last set or nothing.
-  const slides = set?.value.slides ?? [];
+  const slides = slideSet?.slides ?? [];
   if (slides.length === 0) {
     return <p className="text-sm text-muted" role="status">Laying out the slides…</p>;
   }
@@ -62,7 +72,7 @@ export function DesignSlides({
       <DesignCanvas content={slides[0]} label={`${label}, first of ${slides.length} slides`} scale={scale} className={className} />
     );
   }
-  const overflowing = set?.value.overflowing ?? [];
+  const overflowing = slideSet?.overflowing ?? [];
   return (
     <div>
       <DesignCanvas
@@ -100,7 +110,7 @@ export function DesignSlides({
           fit, even at the smallest size: a line or sentence there is too long. Make the text smaller or break it up.
         </p>
       )}
-      {set?.value.truncated && (
+      {slideSet?.truncated && (
         <p role="alert" className="mt-2 text-sm text-warning">
           The text needs more than {MAX_SLIDES} slides, Instagram&apos;s limit: the rest is left off. Choose fewer lines or
           smaller text.

@@ -6,11 +6,14 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Iterator;
 import java.util.Locale;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageReader;
 import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 /** Decoding, measuring and shrinking generated pictures before they're kept. */
@@ -26,6 +29,44 @@ final class Pictures {
     }
 
     private Pictures() {
+    }
+
+    /**
+     * Uploads larger than this many pixels aren't decoded: a small file can claim a huge image,
+     * and decoding takes 4 bytes a pixel. The browser sends at most 1920 px on the long side.
+     */
+    static final long MAX_PIXELS = 4096L * 4096L;
+
+    /**
+     * The writer's own photo, always re-encoded as a JPEG at most {@link #MAX_SIDE} on its long
+     * side, which also drops its metadata (camera, place). Null if it isn't a picture this can read.
+     */
+    static Kept upload(byte[] bytes) {
+        BufferedImage image;
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> readers = in == null ? null : ImageIO.getImageReaders(in);
+            if (readers == null || !readers.hasNext()) {
+                return null;
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                    return null;
+                }
+                image = reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException ex) {
+            return null;
+        }
+        if (image == null || image.getWidth() < 1 || image.getHeight() < 1) {
+            return null;
+        }
+        int longSide = Math.max(image.getWidth(), image.getHeight());
+        return new Kept(jpeg(scaled(image, Math.min(1.0, (double) MAX_SIDE / longSide))), "image/jpeg",
+                averageOfMiddle(image));
     }
 
     /** A JPEG of the picture, at most {@link #MAX_SIDE} wide or tall, with its average colour. */

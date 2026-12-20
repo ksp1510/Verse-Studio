@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultAltText,
+  slideAltText,
   formatProblem,
   fromLocalInput,
   groupPosts,
@@ -88,5 +89,15 @@ describe("posts", () => {
     expect(fromLocalInput(toLocalInput(iso))).toBe(iso);
     expect(fromLocalInput("")).toBeNull();
     expect(toLocalInput(null)).toBe("");
+  });
+});
+
+describe("alt text for carousel slides", () => {
+  it("names each slide after the first, which reads like a single image's", () => {
+    expect(slideAltText("Monsoon", ["The rain writes"], 0, 3)).toBe(defaultAltText("Monsoon", ["The rain writes"]));
+    expect(slideAltText("Monsoon", ["and no one", "", "answers."], 1, 3)).toBe(
+      "Slide 2 of 3 of “Monsoon”, text: and no one / answers.",
+    );
+    expect(slideAltText(null, ["x"], 2, 3)).toBe("Slide 3 of 3, text: x");
   });
 });

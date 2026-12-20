@@ -228,13 +228,17 @@ A set of prompts is `{prompts: [{kind: THEME | FORM | REVISIT | WILDCARD, title,
 | GET | `/api/v1/design/designs` | Newest first; `poemId=` for one poem's designs. |
 | POST | `/api/v1/design/designs` | `{poemId, name?, format?, template?, style?}` → 201. Defaults: the poem's title, Portrait, the brand kit's template, the Paper style in the brand kit's font. A trashed poem: 404. |
 | GET | `/api/v1/design/designs/{id}` | One design. |
-| PUT | `/api/v1/design/designs/{id}` | `{name, format, template, style, lines, expectedRevision}`; a stale revision: `REVISION_CONFLICT`. |
+| PUT | `/api/v1/design/designs/{id}` | `{name, format, template, style, lines, expectedRevision, carousel?}`; a stale revision: `REVISION_CONFLICT`. `carousel` left out keeps it as it is. |
 | POST | `/api/v1/design/designs/{id}/duplicate` | A copy named "… (copy)" → 201. |
 | DELETE | `/api/v1/design/designs/{id}` | 204. |
+| POST | `/api/v1/design/designs/{id}/background` | `{idea? (≤ 300), style? (WATERCOLOUR \| FILM_PHOTO \| INK_WASH \| RISOGRAPH \| PAPER_CUT \| OIL)}` → the design with a new painted `backgroundImage`, replacing any earlier one (10–30 s). Needs the companion and a Gemini key (`AI_DISABLED`); a refused key: `AI_IMAGES_REFUSED`. |
+| POST | `/api/v1/design/designs/{id}/background/photo` | multipart/form-data, the image in the `file` part (≤ 10 MB; JPEG, PNG, GIF or BMP) → the design with the writer's photo as its `backgroundImage` (`photo: true`). Re-encoded as a JPEG ≤ 1920 px, without metadata. No AI. Not a picture: `VALIDATION_FAILED`. |
+| PUT / DELETE | `/api/v1/design/designs/{id}/background` | PUT `{scrimOpacity 0–0.9}` changes the shade; DELETE removes the picture and makes the text readable on the colours again. |
+| GET | `/api/v1/design/backgrounds/{imageId}` | The picture's bytes; cached as private and immutable (a new picture gets a new id). |
 | GET / PUT | `/api/v1/design/brand` | `{signature (≤ 60), palette (≤ 6 colours), font, template}`. |
 | POST | `/api/v1/design/suggestions` | `{poemId}` → `{lines (0-based), template, font, background (1 or 2), textColor, accentColor, reason}`. The everyday model; 2 to 8 lines with no blank lines at the edges; bad colours fall back; text below 4.5 : 1 contrast becomes near-black or near-white. Nothing stored. Companion off: `AI_DISABLED`; a poem kept away: 404. |
 
-A design is `{id, poemId, name, format: SQUARE | PORTRAIT | STORY | LANDSCAPE, template, style, lines, revision, createdAt, updatedAt}`. `style` is `{font: SERIF | SANS | DISPLAY | HAND, textScale 0.6–1.6, lineHeight 1.1–2.2, align: LEFT | CENTER, background: [1 or 2 colours], textColor, accentColor, frame: NONE | LINE | DOUBLE, showTitle, showSignature}`; colours are `#rrggbb`. `lines` is the 0-based line numbers of the poem to show, or null for the whole poem. Deleting a poem permanently deletes its designs.
+A design is `{id, poemId, name, format: SQUARE | PORTRAIT | STORY | LANDSCAPE, template, style, lines, backgroundImage, carousel, revision, createdAt, updatedAt}`. `backgroundImage` is null or `{imageId, averageColor, scrimColor, scrimOpacity, idea, reason, style, photo}`; `carousel` means the web splits the text into slides. `style` is `{font: SERIF | SANS | DISPLAY | HAND, textScale 0.6–1.6, lineHeight 1.1–2.2, align: LEFT | CENTER, background: [1 or 2 colours], textColor, accentColor, frame: NONE | LINE | DOUBLE, showTitle, showSignature}`; colours are `#rrggbb`. `lines` is the 0-based line numbers of the poem to show, or null for the whole poem. Deleting a poem permanently deletes its designs.
 
 ## Publishing (ADR 0009)
 
@@ -245,7 +249,7 @@ Posts prepared for Instagram; the writer posts them by hand. Hashtags are stored
 | GET | `/api/v1/publishing/posts?from=&to=` | Posts dated within `[from, to)`, by date; without both, every post, latest change first. |
 | POST | `/api/v1/publishing/posts` | `{poemId, designId?, kind? (FEED \| STORY), scheduledAt?}` → 201, a Draft. The poem must not be in the trash; the design must be of that poem. |
 | GET / DELETE | `/api/v1/publishing/posts/{id}` | |
-| PUT | `/api/v1/publishing/posts/{id}` | `{designId, kind, caption, hashtags, altText, scheduledAt, expectedRevision}`. Changing anything but the date returns an Approved post to Draft. A posted post: `POST_CLOSED`. |
+| PUT | `/api/v1/publishing/posts/{id}` | `{designId, kind, caption, hashtags, altText, scheduledAt, expectedRevision, slideAltTexts?}`. `slideAltTexts` (≤ 19, each ≤ 1,000) is a carousel's alt text for slides 2 onward; left out, it's kept; trailing empty ones are dropped. Changing anything but the date returns an Approved post to Draft. A posted post: `POST_CLOSED`. |
 | POST | `/api/v1/publishing/posts/{id}/approve` | Needs a caption and a design. |
 | POST | `/api/v1/publishing/posts/{id}/posted` | `{postUrl?}` (an `https://` Instagram link); records `postedAt`. |
 | POST | `/api/v1/publishing/posts/{id}/reopen` | Back to Draft; clears `postedAt` and `postUrl` (engagement is kept). |

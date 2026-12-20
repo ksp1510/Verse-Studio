@@ -73,6 +73,44 @@ export function suggestDesign(poemId: string) {
 }
 
 /** Paints a new background with Gemini (10–30 seconds), replacing any earlier one. */
+/** Photos are shrunk in the browser to this long side before upload (the server keeps no larger). */
+export const PHOTO_SIDE = 1920;
+
+/** The writer's own photo behind the text: shrunk, turned upright and stripped of its metadata first. */
+export async function uploadBackgroundPhoto(id: string, file: File) {
+  const form = new FormData();
+  form.append("file", await shrinkPhoto(file), "photo.jpg");
+  return apiFetch<Design>(`${BASE}/designs/${encodeURIComponent(id)}/background/photo`, { method: "POST", body: form });
+}
+
+/**
+ * A JPEG of the photo at most {@link PHOTO_SIDE} on its long side. Drawing it on a canvas
+ * applies the camera's rotation and leaves out the metadata (camera, where it was taken).
+ */
+export async function shrinkPhoto(file: File): Promise<Blob> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new PictureUnavailableError(
+      "This browser couldn't open that photo. Save it as a JPEG or PNG and try again.",
+    );
+  }
+  const factor = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * factor));
+  canvas.height = Math.max(1, Math.round(bitmap.height * factor));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new PictureUnavailableError("This browser couldn't prepare the photo.");
+  ctx.fillStyle = "#ffffff"; // transparent PNGs become JPEGs on white
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+  if (!blob) throw new PictureUnavailableError("This browser couldn't prepare the photo.");
+  return blob;
+}
+
 export function generateBackground(id: string, idea?: string, style?: BackgroundStyle | null) {
   return apiFetch<Design>(`${BASE}/designs/${encodeURIComponent(id)}/background`, {
     method: "POST",

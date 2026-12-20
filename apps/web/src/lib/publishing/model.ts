@@ -22,6 +22,8 @@ export interface Post {
   caption: string;
   hashtags: string[];
   altText: string;
+  /** A carousel's alt text for slides 2 onward (altText is the first slide's). */
+  slideAltTexts?: string[];
   status: PostStatus;
   scheduledAt: string | null;
   postedAt: string | null;
@@ -84,6 +86,14 @@ export function formatProblem(kind: PostKind, format: Format, carousel = false):
   if (carousel && format === "LANDSCAPE") return "Carousel slides look best Square or Portrait; Instagram crops them to the first slide's shape.";
   if (kind === "FEED" && format === "STORY") return "A feed post can't be this tall: use Square, Portrait or Landscape.";
   return null;
+}
+
+/** Alt text for one slide of a carousel; the first slide's is {@link defaultAltText}. */
+export function slideAltText(title: string | null, lines: string[], index: number, total: number): string {
+  if (index === 0) return defaultAltText(title, lines);
+  const words = lines.filter((l) => l.trim()).join(" / ");
+  const of = title ? ` of “${title}”` : "";
+  return `Slide ${index + 1} of ${total}${of}, text: ${words}`.slice(0, 1000);
 }
 
 /** Alt text describing the image: its title and lines. */
