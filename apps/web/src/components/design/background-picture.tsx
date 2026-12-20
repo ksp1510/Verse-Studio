@@ -5,7 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { companionKeys, getCompanionSettings } from "@/lib/companion/api";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { designFailureMessage, generateBackground, removeBackground, setScrim } from "@/lib/design/api";
-import { type BackgroundImage, type Design, MAX_SCRIM } from "@/lib/design/model";
+import {
+  BACKGROUND_STYLES,
+  type BackgroundImage,
+  type BackgroundStyle,
+  type Design,
+  MAX_SCRIM,
+} from "@/lib/design/model";
 import { useOnline } from "@/lib/offline/provider";
 
 const SCRIM_DELAY = 500;
@@ -37,6 +43,7 @@ export function BackgroundPicture({
     staleTime: 60_000,
   });
   const [idea, setIdea] = useState(image?.idea ?? "");
+  const [look, setLook] = useState<BackgroundStyle | null>(image?.style ?? null);
   const [scrim, setScrimValue] = useState(image?.scrimOpacity ?? 0);
   const scrimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A new picture (or the server's saved shade) resets the slider.
@@ -53,7 +60,7 @@ export function BackgroundPicture({
   const generate = useMutation({
     mutationFn: async () => {
       await prepare();
-      return generateBackground(designId, idea);
+      return generateBackground(designId, idea, look);
     },
     onSuccess: onChanged,
   });
@@ -103,6 +110,19 @@ export function BackgroundPicture({
           className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5"
         />
       </label>
+      <div role="group" aria-label="Style" className="flex flex-wrap gap-1.5">
+        {(Object.keys(BACKGROUND_STYLES) as BackgroundStyle[]).map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={look === s}
+            onClick={() => setLook(look === s ? null : s)}
+            className="rounded-full border border-border px-2.5 py-0.5 text-xs hover:bg-border/40 aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent"
+          >
+            {BACKGROUND_STYLES[s]}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

@@ -6,6 +6,7 @@ import { type Layout, layoutDesign } from "@/lib/design/layout";
 import { type DesignStyle, FORMATS, type Format, PictureUnavailableError } from "@/lib/design/model";
 import { backgroundUrl } from "@/lib/design/api";
 import { drawDesign, type Picture } from "@/lib/design/render";
+import { slideSignature, splitSlides } from "@/lib/design/slides";
 
 export interface DesignContent {
   format: Format;
@@ -17,6 +18,67 @@ export interface DesignContent {
   signature: string | null;
   /** A generated picture behind the text; null or missing for colours only. */
   picture?: { imageId: string; scrimColor: string; scrimOpacity: number } | null;
+  /** Split the lines across carousel slides (see designSlides); each slide is drawn as one image. */
+  carousel?: boolean;
+  /** Prose (each line a paragraph): slides split by sentences rather than lines. */
+  prose?: boolean;
+}
+
+export interface SlideSet {
+  slides: DesignContent[];
+  /** More text than Instagram's 20 images hold: the rest is left off. */
+  truncated: boolean;
+  /** Slides (0-based) whose text doesn't fit even at the smallest size. */
+  overflowing: number[];
+}
+
+/** A design's images: itself, or for a carousel one image per slide, each with its page mark. */
+export async function designSlides(content: DesignContent): Promise<SlideSet> {
+  const single = { slides: [{ ...content, carousel: false }], truncated: false, overflowing: [] };
+  if (!content.carousel) return single;
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return single;
+  await ensureFonts(content.style.font, [content.title ?? "", ...content.lines, content.signature ?? "", "0123456789/·"]);
+  const { width, height } = FORMATS[content.format];
+  const measure = (text: string, font: string) => {
+    ctx.font = font;
+    return ctx.measureText(text).width;
+  };
+  const stack = fontStack(content.style.font);
+  const { slides, truncated } = splitSlides({
+    width,
+    height,
+    style: content.style,
+    title: content.title,
+    lines: content.lines,
+    signature: content.signature,
+    fontStack: stack,
+    measure,
+    prose: Boolean(content.prose),
+  });
+  if (slides.length === 0) return single; // no text yet: one (empty) image
+  const made = slides.map((lines, i) => ({
+    ...content,
+    carousel: false,
+    title: i === 0 ? content.title : null,
+    lines,
+    signature: slideSignature(content.signature, i, slides.length),
+  }));
+  const overflowing = made.flatMap((slide, i) =>
+    layoutDesign({ width, height, style: slide.style, title: slide.title, lines: slide.lines, signature: slide.signature, fontStack: stack, measure })
+      .overflow
+      ? [i]
+      : [],
+  );
+  return { slides: made, truncated, overflowing };
+}
+
+/** Every image of the design as a full-size PNG, in order. */
+export async function designPngs(content: DesignContent): Promise<Blob[]> {
+  const { slides } = await designSlides(content);
+  const blobs: Blob[] = [];
+  for (const slide of slides) blobs.push(await designPng(slide));
+  return blobs;
 }
 
 const pictures = new Map<string, Promise<ImageBitmap | null>>();

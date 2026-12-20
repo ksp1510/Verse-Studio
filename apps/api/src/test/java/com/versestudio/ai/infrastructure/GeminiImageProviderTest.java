@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.versestudio.ai.application.AiUnavailableException;
 import com.versestudio.ai.application.GeminiProperties;
+import com.versestudio.common.error.DomainException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Base64;
@@ -37,6 +38,18 @@ class GeminiImageProviderTest {
                 """.formatted(DATA));
         assertThat(image.bytes()).containsExactly(1, 2, 3);
         assertThat(image.mimeType()).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void aFreeTierOrBadKeyIsARefusalAndOtherErrorsAreNot() {
+        assertThatThrownBy(() -> GeminiImageProvider.refusal(429,
+                "{\"error\":{\"code\":429,\"message\":\"Quota exceeded for metric generate_content_free_tier_requests, limit: 0\",\"status\":\"RESOURCE_EXHAUSTED\"}}"))
+                .isInstanceOf(DomainException.class).hasMessageContaining("billing");
+        assertThatThrownBy(() -> GeminiImageProvider.refusal(400,
+                "{\"error\":{\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\"}}"))
+                .isInstanceOf(DomainException.class).hasMessageContaining("VERSE_GEMINI_API_KEY");
+        GeminiImageProvider.refusal(429, "{\"error\":{\"message\":\"Resource has been exhausted (e.g. check quota).\"}}");
+        GeminiImageProvider.refusal(500, "internal");
     }
 
     @Test

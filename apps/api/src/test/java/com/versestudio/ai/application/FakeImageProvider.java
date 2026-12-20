@@ -21,6 +21,13 @@ public class FakeImageProvider implements ImageProvider {
     private Color color = new Color(20, 30, 60);
     private boolean fail;
     private Runnable whilePainting = () -> { };
+    private RuntimeException refusal;
+
+    /** Refuses the next paintings the way a free-tier key is refused. */
+    public synchronized FakeImageProvider refuse(RuntimeException error) {
+        this.refusal = error;
+        return this;
+    }
 
     /** Runs during the next paintings, e.g. to change the design meanwhile. */
     public synchronized FakeImageProvider whilePainting(Runnable action) {
@@ -43,6 +50,7 @@ public class FakeImageProvider implements ImageProvider {
         color = new Color(20, 30, 60);
         fail = false;
         whilePainting = () -> { };
+        refusal = null;
     }
 
     public synchronized List<Received> received() {
@@ -53,6 +61,9 @@ public class FakeImageProvider implements ImageProvider {
     public synchronized GeneratedImage generate(String prompt, String aspectRatio) {
         received.add(new Received(prompt, aspectRatio));
         whilePainting.run();
+        if (refusal != null) {
+            throw refusal;
+        }
         if (fail) {
             throw new AiUnavailableException("scripted image failure", null);
         }

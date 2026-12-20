@@ -23,6 +23,8 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE),
     TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS),
     AI_BUDGET_REACHED(HttpStatus.TOO_MANY_REQUESTS),
+    /** The image provider refused this server's key: billing is off (free tier) or the key is wrong. */
+    AI_IMAGES_REFUSED(HttpStatus.SERVICE_UNAVAILABLE),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR),
     AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE);
 

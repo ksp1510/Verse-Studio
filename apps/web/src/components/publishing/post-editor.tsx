@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { DesignCanvas } from "@/components/design/design-canvas";
+import { DesignSlides } from "@/components/design/design-slides";
 import { ApiError } from "@/lib/api/client";
 import { useCompanionStatus } from "@/lib/companion/use-companion-status";
 import { designKeys, getBrand, getDesign, listDesigns } from "@/lib/design/api";
@@ -222,7 +222,7 @@ function PostEditor({
   const content = design.data && poem.data ? designContent(design.data, poem.data, brand.data) : null;
   const text = postText(draft.caption, draft.hashtags);
   const length = textLength(text);
-  const problem = design.data ? formatProblem(draft.kind, design.data.format) : null;
+  const problem = design.data ? formatProblem(draft.kind, design.data.format, Boolean(design.data.carousel)) : null;
   const approveBlocker = !draft.caption.trim() ? "Write a caption first." : !draft.designId ? "Choose an image first." : null;
   const statusText = { saved: "Saved", pending: "Unsaved changes", saving: "Saving…", error: saveError ?? "Couldn't save." }[status];
 
@@ -263,7 +263,7 @@ function PostEditor({
 
         <div className="mt-6 max-w-md">
           {content ? (
-            <DesignCanvas content={content} label={`The post's image: ${content.lines.join(" / ")}`} scale={0.5} />
+            <DesignSlides content={content} label={`The post's image: ${content.lines.join(" / ")}`} scale={0.5} />
           ) : (
             <div className="flex aspect-[4/5] items-center justify-center rounded-md border border-dashed border-border p-6 text-center text-sm text-muted">
               {draft.designId ? "Opening the image…" : "No image yet. Choose one of the poem's designs, or make one."}

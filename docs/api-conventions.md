@@ -50,6 +50,7 @@ Every JSON response, success or failure:
 | `TOO_MANY_ATTEMPTS` | 429 | Login throttled. |
 | `AI_BUDGET_REACHED` | 429 | This month's companion budget is spent; it resets on the 1st (UTC). |
 | `INTERNAL_ERROR` | 500 | Unexpected; report the `requestId`. |
+| `AI_IMAGES_REFUSED` | 503 | The image provider refused the server's key (billing off on a free tier, or a wrong key). The message says which; retrying won't help. |
 | `AI_UNAVAILABLE` | 503 | The AI provider failed or timed out. Nothing was changed; safe to retry. |
 
 Codes are stable: add new ones, never repurpose.

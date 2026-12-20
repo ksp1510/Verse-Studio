@@ -2,6 +2,7 @@ package com.versestudio.design.api;
 
 import com.versestudio.design.application.BackgroundService;
 import com.versestudio.design.domain.BackgroundImage;
+import com.versestudio.design.domain.BackgroundStyle;
 import java.time.Duration;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.CacheControl;
@@ -73,22 +74,24 @@ public class DesignController {
                                       @NotNull @Pattern(regexp = TEMPLATE) String template,
                                       @NotNull @Valid StyleBody style,
                                       @Size(max = 2_000) List<@NotNull @PositiveOrZero Integer> lines,
-                                      @NotNull @PositiveOrZero Long expectedRevision) {
+                                      @NotNull @PositiveOrZero Long expectedRevision,
+                                      Boolean carousel) {
     }
 
     public record DesignResponse(String id, String poemId, String name, Design.Format format, String template,
                                  DesignStyle style, List<Integer> lines, long revision, Instant createdAt,
-                                 Instant updatedAt, BackgroundImage backgroundImage) {
+                                 Instant updatedAt, BackgroundImage backgroundImage, boolean carousel) {
 
         static DesignResponse from(Design d) {
             return new DesignResponse(d.getId(), d.getPoemId(), d.getName(), d.getFormat(), d.getTemplate(),
                     d.getStyle(), d.getLines(), d.getRevision(), d.getCreatedAt(), d.getUpdatedAt(),
-                    d.getBackgroundImage());
+                    d.getBackgroundImage(), d.isCarousel());
         }
     }
 
     /** @param idea what the writer would like to see, if anything */
-    public record BackgroundRequest(@Size(max = BackgroundService.MAX_IDEA_LENGTH) String idea) {
+    public record BackgroundRequest(@Size(max = BackgroundService.MAX_IDEA_LENGTH) String idea,
+                                    BackgroundStyle style) {
     }
 
     public record ScrimRequest(@DecimalMin("0") @DecimalMax("0.9") double scrimOpacity) {
@@ -125,7 +128,8 @@ public class DesignController {
     public ApiResponse<DesignResponse> generateBackground(@AuthenticationPrincipal VerseUserPrincipal owner,
                                                           @PathVariable String id,
                                                           @Valid @RequestBody(required = false) BackgroundRequest body) {
-        return ApiResponse.ok(DesignResponse.from(backgrounds.generate(owner.id(), id, body == null ? null : body.idea())));
+        return ApiResponse.ok(DesignResponse.from(backgrounds.generate(owner.id(), id,
+                body == null ? null : body.idea(), body == null ? null : body.style())));
     }
 
     @PutMapping("/designs/{id}/background")
@@ -183,7 +187,7 @@ public class DesignController {
                                               @PathVariable String id,
                                               @Valid @RequestBody UpdateDesignRequest body) {
         return ApiResponse.ok(DesignResponse.from(designs.update(owner.id(), id, body.name(), body.format(),
-                body.template(), body.style().toStyle(), body.lines(), body.expectedRevision())));
+                body.template(), body.style().toStyle(), body.lines(), body.expectedRevision(), body.carousel())));
     }
 
     @PostMapping("/designs/{id}/duplicate")

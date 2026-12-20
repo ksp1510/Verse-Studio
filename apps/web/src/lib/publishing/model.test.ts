@@ -52,6 +52,8 @@ describe("posts", () => {
     expect(formatProblem("FEED", "STORY")).toMatch(/can't be this tall/);
     expect(formatProblem("FEED", "LANDSCAPE")).toBeNull();
     expect(formatProblem("STORY", "STORY")).toBeNull();
+    expect(formatProblem("STORY", "STORY", true)).toMatch(/one image at a time/);
+    expect(formatProblem("FEED", "PORTRAIT", true)).toBeNull();
   });
 
   it("describes the image from its title and lines", () => {

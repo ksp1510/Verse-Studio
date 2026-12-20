@@ -3,6 +3,8 @@ package com.versestudio.ai.infrastructure;
 import com.versestudio.ai.application.AiUnavailableException;
 import com.versestudio.ai.application.GeminiProperties;
 import com.versestudio.ai.application.ImageProvider;
+import com.versestudio.common.error.DomainException;
+import com.versestudio.common.error.ErrorCode;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -13,6 +15,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import tools.jackson.core.JacksonException;
@@ -58,10 +61,11 @@ public class GeminiImageProvider implements ImageProvider {
     public GeneratedImage generate(String prompt, String aspectRatio) {
         HttpResponse<String> response = send(prompt, aspectRatio);
         if (response.statusCode() == 400 && FALLBACK_RATIO.containsKey(aspectRatio)
-                && response.body() != null && response.body().toLowerCase(java.util.Locale.ROOT).contains("aspect")) {
+                && response.body() != null && response.body().toLowerCase(Locale.ROOT).contains("aspect")) {
             response = send(prompt, FALLBACK_RATIO.get(aspectRatio));
         }
         if (response.statusCode() / 100 != 2) {
+            refusal(response.statusCode(), response.body());
             throw new AiUnavailableException("Gemini answered " + response.statusCode() + ": "
                     + abbreviate(response.body()), null);
         }
@@ -92,6 +96,25 @@ public class GeminiImageProvider implements ImageProvider {
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new AiUnavailableException("interrupted while waiting for Gemini", ex);
+        }
+    }
+
+    /**
+     * Refusals that trying again won't fix, told to the writer plainly: images on the free tier
+     * (Gemini's free tier makes none, so the quota is zero or billing is asked for) and a bad key.
+     */
+    static void refusal(int status, String body) {
+        String text = body == null ? "" : body.toLowerCase(Locale.ROOT);
+        boolean billing = text.contains("billing") || text.contains("free_tier") || text.contains("free tier")
+                || text.contains("limit: 0");
+        if ((status == 429 || status == 400 || status == 403) && billing) {
+            throw new DomainException(ErrorCode.AI_IMAGES_REFUSED, "Gemini makes pictures only for keys with billing"
+                    + " turned on, and this server's key is on the free tier. Turn on billing for the key in Google"
+                    + " AI Studio, then try again.");
+        }
+        if (status == 401 || status == 403 || text.contains("api_key_invalid") || text.contains("api key not valid")) {
+            throw new DomainException(ErrorCode.AI_IMAGES_REFUSED, "Gemini didn't accept this server's key. Check"
+                    + " VERSE_GEMINI_API_KEY in the server's settings.");
         }
     }
 

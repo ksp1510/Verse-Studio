@@ -76,11 +76,20 @@ public class DesignService {
 
     public Design update(String userId, String designId, String name, Design.Format format, String template,
                          DesignStyle style, List<Integer> lines, long expectedRevision) {
+        return update(userId, designId, name, format, template, style, lines, expectedRevision, null);
+    }
+
+    /** @param carousel null (older clients) leaves it as it is */
+    public Design update(String userId, String designId, String name, Design.Format format, String template,
+                         DesignStyle style, List<Integer> lines, long expectedRevision, Boolean carousel) {
         Design design = get(userId, designId);
         if (design.getRevision() != expectedRevision) {
             throw new RevisionConflictException(DESIGN, expectedRevision, design.getRevision());
         }
         design.update(name.strip(), format, template, style, lines);
+        if (carousel != null) {
+            design.setCarousel(carousel);
+        }
         try {
             return designs.save(design);
         } catch (OptimisticLockingFailureException ex) {
@@ -92,6 +101,10 @@ public class DesignService {
         Design original = get(userId, designId);
         Design copy = designs.save(new Design(userId, original.getPoemId(), copyName(original.getName()),
                 original.getFormat(), original.getTemplate(), original.getStyle(), original.getLines()));
+        if (original.isCarousel()) {
+            copy.setCarousel(true);
+            copy = designs.save(copy);
+        }
         audit.record(userId, "design.created", "design", copy.getId(), Map.of("poemId", original.getPoemId()));
         return copy;
     }

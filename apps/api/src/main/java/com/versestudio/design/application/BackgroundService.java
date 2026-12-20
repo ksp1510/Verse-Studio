@@ -15,6 +15,7 @@ import com.versestudio.common.error.ErrorCode;
 import com.versestudio.common.error.ResourceNotFoundException;
 import com.versestudio.common.event.DesignDeletedEvent;
 import com.versestudio.design.domain.BackgroundImage;
+import com.versestudio.design.domain.BackgroundStyle;
 import com.versestudio.design.domain.Design;
 import com.versestudio.design.domain.DesignStyle;
 import com.versestudio.design.infrastructure.DesignRepository;
@@ -98,6 +99,11 @@ public class BackgroundService {
 
     /** Paints a new background for the design, replacing any earlier one. */
     public Design generate(String userId, String designId, String idea) {
+        return generate(userId, designId, idea, null);
+    }
+
+    /** @param style a look chosen with one tap, or null to let the prompt writer choose */
+    public Design generate(String userId, String designId, String idea, BackgroundStyle style) {
         if (!companion.allows(userId)) {
             throw new DomainException(ErrorCode.AI_DISABLED,
                     "The companion is switched off. Turn it on in Settings → Preferences.");
@@ -113,7 +119,7 @@ public class BackgroundService {
             cleanIdea = cleanIdea.substring(0, MAX_IDEA_LENGTH);
         }
 
-        PromptReply reply = prompt(userId, design, poem, cleanIdea);
+        PromptReply reply = prompt(userId, design, poem, cleanIdea, style);
         ImageProvider.GeneratedImage image = gateway.image(
                 new AiCall(userId, null, AiPurpose.DESIGN_BACKGROUND, ModelTier.EVERYDAY),
                 reply.prompt().strip() + GUARD, RATIOS.get(design.getFormat()));
@@ -122,17 +128,17 @@ public class BackgroundService {
 
         Readability.Choice choice = Readability.over(kept.averageColor());
         BackgroundImage picture = new BackgroundImage(imageId, kept.averageColor(), choice.scrimColor(),
-                choice.scrimOpacity(), cleanIdea, reply.reason() == null ? "" : reply.reason().strip());
+                choice.scrimOpacity(), cleanIdea, reply.reason() == null ? "" : reply.reason().strip(), style);
         String[] previous = new String[1];
         Design saved;
         try {
             // The writer may have edited the design during the half minute of painting: apply to the latest copy.
             saved = applyToLatest(userId, designId, latest -> {
                 previous[0] = latest.getBackgroundImage() == null ? null : latest.getBackgroundImage().imageId();
-                DesignStyle style = latest.getStyle();
-                String accent = Readability.reads(style.accentColor(), kept.averageColor(), choice.scrimColor(),
-                        choice.scrimOpacity(), 3.0) ? style.accentColor() : choice.textColor();
-                latest.setBackgroundImage(picture, withColors(style, choice.textColor(), accent));
+                DesignStyle look = latest.getStyle();
+                String accent = Readability.reads(look.accentColor(), kept.averageColor(), choice.scrimColor(),
+                        choice.scrimOpacity(), 3.0) ? look.accentColor() : choice.textColor();
+                latest.setBackgroundImage(picture, withColors(look, choice.textColor(), accent));
             });
         } catch (RuntimeException ex) {
             deleteFile(imageId);
@@ -240,7 +246,8 @@ public class BackgroundService {
                 .and("metadata.poemId").is(event.poemId())));
     }
 
-    private PromptReply prompt(String userId, Design design, PoetryQueryService.PoemDetail poem, String idea) {
+    private PromptReply prompt(String userId, Design design, PoetryQueryService.PoemDetail poem, String idea,
+                               BackgroundStyle style) {
         List<String> lines = List.of(poem.body().split("\n", -1));
         List<String> shown = design.getLines() == null ? lines
                 : design.getLines().stream().filter(i -> i < lines.size()).map(lines::get).toList();
@@ -253,6 +260,9 @@ public class BackgroundService {
         sent.put("shape", design.getFormat().name().toLowerCase() + " (" + RATIOS.get(design.getFormat()) + ")");
         if (idea != null) {
             sent.put("writersIdea", idea);
+        }
+        if (style != null) {
+            sent.put("medium", style.medium());
         }
         var turn = gateway.respond(new AiCall(userId, null, AiPurpose.DESIGN_BACKGROUND, ModelTier.EVERYDAY),
                 new AiRequest(instructions, List.of(new AiItem.UserMessage(json.writeValueAsString(sent))), List.of(),

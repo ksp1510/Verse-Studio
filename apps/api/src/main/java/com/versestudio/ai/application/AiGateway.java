@@ -138,6 +138,10 @@ public class AiGateway {
             log.warn("Image call failed ({} {}): {}", call.purpose(), images.model(), ex.detail());
             record(call, spec, AiUsage.NONE, BigDecimal.ZERO, started, AiOutcome.FAILED);
             throw ex;
+        } catch (DomainException ex) {
+            log.warn("Image call refused ({} {}): {}", call.purpose(), images.model(), ex.getMessage());
+            record(call, spec, AiUsage.NONE, BigDecimal.ZERO, started, AiOutcome.FAILED);
+            throw ex;
         }
     }
 
